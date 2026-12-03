@@ -7,13 +7,19 @@ import { fetchSong } from "../lib/apple-music/client.ts";
 import { db } from "../lib/db.ts";
 import { rateLimit } from "../lib/rate-limit/middleware.ts";
 import { PostNotFoundError } from "./errors.ts";
-import { createPostInput, searchPostsQuery, similarPostsQuery } from "./schemas.ts";
+import {
+  createPostInput,
+  searchPostsQuery,
+  similarPostsQuery,
+  updatePostInput,
+} from "./schemas.ts";
 import { createPost } from "./usecases/create-post.ts";
 import { EmbeddingUnavailableError } from "../embeddings/errors.ts";
 import { currentTransform, embed, embedNewPost, store } from "../embeddings/worker.ts";
 import { deletePost } from "./usecases/delete-post.ts";
 import { getPost } from "./usecases/get-post.ts";
 import { setLike } from "./usecases/like-post.ts";
+import { setPostVisibility } from "./usecases/update-post-visibility.ts";
 import {
   getLocalSimulatedSimilarPosts,
   getSimilarPosts,
@@ -195,6 +201,36 @@ export const postsRoutes = new Hono<SessionEnv>()
         return c.json({ error: INTERNAL_ERROR }, 500);
       }
       return c.json(result);
+    },
+  )
+  // 自分の投稿の公開範囲（公開・非公開）を変える。
+  .patch(
+    "/:id",
+    requireAuth,
+    rateLimit("WRITE_RATE_LIMIT"),
+    zValidator("json", updatePostInput, (result, c) => {
+      if (!result.success) {
+        return c.json(
+          { error: "visibility は public か private にしてください", issues: result.error.issues },
+          400,
+        );
+      }
+    }),
+    async (c) => {
+      const updated = await setPostVisibility({
+        db,
+        postId: c.req.param("id"),
+        userId: c.get("user").id,
+        visibility: c.req.valid("json").visibility,
+      });
+      if (updated instanceof PostNotFoundError) {
+        return c.json({ error: updated.message }, 404);
+      }
+      if (updated instanceof Error) {
+        logError(updated);
+        return c.json({ error: INTERNAL_ERROR }, 500);
+      }
+      return c.json(updated);
     },
   )
   // 自分の投稿を削除する。

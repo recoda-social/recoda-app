@@ -23,6 +23,12 @@ export const USER_BIO_MAX = 300;
 
 /** 投稿の本文の上限（文字数。Unicode のコードポイントで数える）。 */
 export const POST_CONTENT_MAX = 140;
+/**
+ * 投稿の公開範囲。public は誰でも読め、private は投稿者本人だけが読める。
+ * private の投稿は、プロフィールの一覧・検索・似た感想に他人から見えず、いいねや通報もできない。
+ */
+export const POST_VISIBILITIES = ["public", "private"] as const;
+export type PostVisibility = (typeof POST_VISIBILITIES)[number];
 /** 投稿に対する類似検索結果キャッシュの有効期間（24 時間）。 */
 export const SIMILAR_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 /** ISRC の長さ。 */

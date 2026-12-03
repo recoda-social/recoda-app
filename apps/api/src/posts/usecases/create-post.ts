@@ -44,7 +44,13 @@ export async function createPost<FetchError extends Error>({
   const listenedOn = input.listenedOn ?? todayDateKeyJst();
   const post = await insertPostWithIpLog({
     db,
-    post: { id: createPublicId(), userId: user.id, songIsrc: song.isrc, content: input.content },
+    post: {
+      id: createPublicId(),
+      userId: user.id,
+      songIsrc: song.isrc,
+      content: input.content,
+      visibility: input.visibility,
+    },
     ipAddress,
     listeningLog: {
       id: createPublicId(),

@@ -4,7 +4,7 @@ import { ReportQueryError } from "./errors.ts";
 
 type NewReport = typeof reports.$inferInsert;
 
-/** 見せてよい投稿の投稿者の内部 ID を読む。投稿が無い・削除・非表示なら null。 */
+/** 見せてよい投稿の投稿者の内部 ID を読む。投稿が無い・削除・非表示・非公開なら null。 */
 export const findVisiblePostAuthorId = ({ db, postId }: { db: Database; postId: string }) =>
   db.query.posts
     .findFirst({
@@ -12,6 +12,7 @@ export const findVisiblePostAuthorId = ({ db, postId }: { db: Database; postId: 
         id: postId,
         deletedAt: { isNull: true },
         hiddenAt: { isNull: true },
+        visibility: "public",
         author: { suspendedAt: { isNull: true }, deletedAt: { isNull: true } },
       },
       columns: { userId: true },
