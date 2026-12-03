@@ -316,7 +316,10 @@ const styles = create({
     display: "inline-flex",
     gap: 6,
     alignItems: "center",
-    height: 30,
+    height: {
+      default: 30,
+      [chatMedia.compact]: 28,
+    },
     paddingBlock: 0,
     paddingInline: 10,
     fontSize: 13,

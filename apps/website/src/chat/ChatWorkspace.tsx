@@ -4,8 +4,6 @@ import type { Me } from "#/lib/auth";
 import { usePreviewPlayer } from "#/songs/preview-player";
 import { ChatComposer } from "./ChatComposer";
 import { useChat } from "./ChatContext";
-import { ChatHistoryProvider } from "./ChatHistoryProvider";
-import { ChatHistorySidebar } from "./ChatHistorySidebar";
 import { ChatProvider } from "./ChatProvider";
 import { ChatThread } from "./ChatThread";
 import { ChatTopChrome } from "./ChatTopChrome";
@@ -147,9 +145,6 @@ function ChatShell({ user }: { user: Me }) {
 
   return (
     <div data-chat-shell="" {...props(styles.shell)}>
-      <ChatHistorySidebar.Desktop />
-      <ChatHistorySidebar.MobileDrawer />
-
       <div {...props(styles.workspace)}>
         <div {...props(styles.upperStage)}>
           <ChatTopChrome.Root>
@@ -210,17 +205,15 @@ function ChatShell({ user }: { user: Me }) {
 
 export function ChatWorkspace({ user }: { user: Me }) {
   return (
-    <ChatHistoryProvider publicId={user.publicId}>
-      <ChatProvider userPublicId={user.publicId}>
-        <ListeningLogProvider>
-          <DraftAssistProvider>
-            <ChatTopChrome.Provider>
-              <ChatShell user={user} />
-            </ChatTopChrome.Provider>
-          </DraftAssistProvider>
-        </ListeningLogProvider>
-      </ChatProvider>
-    </ChatHistoryProvider>
+    <ChatProvider userPublicId={user.publicId}>
+      <ListeningLogProvider>
+        <DraftAssistProvider>
+          <ChatTopChrome.Provider>
+            <ChatShell user={user} />
+          </ChatTopChrome.Provider>
+        </DraftAssistProvider>
+      </ListeningLogProvider>
+    </ChatProvider>
   );
 }
 
