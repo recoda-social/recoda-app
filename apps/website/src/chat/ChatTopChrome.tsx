@@ -7,8 +7,6 @@ import { useAuth } from "#/auth/AuthContext";
 import { AppShell } from "#/shell/AppShell";
 import { MiniPlayerBar } from "#/songs/MiniPlayerBar";
 import { useChat } from "./ChatContext";
-import { useChatHistory } from "./ChatHistoryContext";
-import { ChatHistorySidebar } from "./ChatHistorySidebar";
 import { useListeningLog } from "./listening/ListeningLogContext";
 import { chatMedia, chatTokens as t } from "./tokens.stylex";
 
@@ -86,18 +84,10 @@ function Topbar({ children }: { children: ReactNode }) {
 }
 
 function Brand() {
-  const { state } = useChatHistory();
-  const showBrand = !(state.isDesktop && state.desktopOpen);
-
   return (
     <div {...props(styles.brand)}>
-      <ChatHistorySidebar.OpenTrigger />
-      {showBrand ? (
-        <>
-          <AppShell.BrandIcon />
-          <AppShell.BrandName />
-        </>
-      ) : null}
+      <AppShell.BrandIcon />
+      <AppShell.BrandName />
     </div>
   );
 }
@@ -177,16 +167,6 @@ const styles = create({
     zIndex: "auto",
     flexShrink: 0,
     gap: 8,
-    paddingTop: {
-      default: "max(6px, env(safe-area-inset-top, 0px))",
-      [chatMedia.compact]: "max(4px, env(safe-area-inset-top, 0px))",
-    },
-    paddingBottom: {
-      default: 6,
-      [chatMedia.compact]: 4,
-    },
-    backgroundColor: t.bg,
-    backdropFilter: "none",
   },
   // MiniPlayerBar も topChrome 内で背景スクロールを伴わないため、
   // 半透明＋backdrop-filter を外して topChrome と同一レイヤーで描画する。

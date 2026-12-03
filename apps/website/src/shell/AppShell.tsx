@@ -48,26 +48,25 @@ const styles = create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingTop: {
-      default: "max(12px, env(safe-area-inset-top, 0px))",
-      [chatMedia.compact]: "max(8px, env(safe-area-inset-top, 0px))",
+      default: "max(6px, env(safe-area-inset-top, 0px))",
+      [chatMedia.compact]: "max(4px, env(safe-area-inset-top, 0px))",
     },
     paddingRight: {
       default: "max(20px, env(safe-area-inset-right, 0px))",
       [chatMedia.compact]: "max(14px, env(safe-area-inset-right, 0px))",
     },
     paddingBottom: {
-      default: 12,
-      [chatMedia.compact]: 8,
+      default: 6,
+      [chatMedia.compact]: 4,
     },
     paddingLeft: {
       default: "max(20px, env(safe-area-inset-left, 0px))",
       [chatMedia.compact]: "max(14px, env(safe-area-inset-left, 0px))",
     },
-    backgroundColor: `color-mix(in srgb, ${t.bg} 88%, transparent)`,
+    backgroundColor: t.bg,
     borderBottomColor: t.border,
     borderBottomStyle: "solid",
     borderBottomWidth: 1,
-    backdropFilter: "blur(10px)",
   },
   brandIcon: {
     display: "block",
