@@ -324,9 +324,6 @@ export function ChatThread({ user }: { user: Me }) {
   if (state.turns.length === 0) {
     return (
       <section {...props(styles.welcome)} aria-label="はじめる">
-        <div {...props(styles.welcomeIcon)} aria-hidden="true">
-          <MusicNoteIcon />
-        </div>
         <h1 {...props(styles.welcomeTitle)}>どの曲の感想を残しますか？</h1>
         <p {...props(styles.welcomeDesc, styles.welcomeDescDesktop)}>
           入力欄で <code {...props(styles.inlineCode)}>@</code> または{" "}
@@ -424,27 +421,6 @@ const styles = create({
     marginBlock: "auto",
     marginInline: 0,
     textAlign: "center",
-  },
-  welcomeIcon: {
-    display: "grid",
-    placeItems: "center",
-    width: {
-      default: 44,
-      [chatMedia.compact]: 36,
-    },
-    height: {
-      default: 44,
-      [chatMedia.compact]: 36,
-    },
-    color: t.text,
-    backgroundColor: t.surface,
-    borderColor: t.border,
-    borderStyle: "solid",
-    borderWidth: 1,
-    borderRadius: {
-      default: 12,
-      [chatMedia.compact]: 10,
-    },
   },
   welcomeTitle: {
     margin: 0,

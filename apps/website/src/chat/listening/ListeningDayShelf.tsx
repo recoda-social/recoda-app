@@ -181,11 +181,7 @@ export function ListeningDayShelf() {
 
       {isLoading && selectedEntries.length === 0 ? (
         <p {...props(styles.emptyText)}>読み込み中…</p>
-      ) : selectedEntries.length === 0 ? (
-        <p {...props(styles.emptyText)}>
-          まだ記録がありません。下のバーを「聴いた曲を記録」にして追加できます。
-        </p>
-      ) : (
+      ) : selectedEntries.length === 0 ? null : (
         <div {...props(styles.stackWrap)}>
           {visible.map((log) =>
             compact ? (

@@ -356,8 +356,8 @@ const styles = create({
     },
     width: "min(100%, 760px)",
     paddingBlock: {
-      default: 10,
-      [chatMedia.compact]: 8,
+      default: 8,
+      [chatMedia.compact]: 6,
     },
     paddingRight: {
       default: "max(16px, env(safe-area-inset-right, 0px))",
@@ -492,12 +492,26 @@ const styles = create({
     minWidth: 0,
     height: "auto",
     minHeight: {
-      default: 62,
-      [chatMedia.compact]: 54,
+      default: 50,
+      [chatMedia.compact]: 44,
     },
-    padding: {
+    // 曜日の文字は左端に余白なしで置かれるので、上は行ボックス内の余白(約4px)の分だけ小さくして
+    // 見た目の上・左の余白をそろえる。
+    paddingTop: {
+      default: 3,
+      [chatMedia.compact]: 2,
+    },
+    paddingRight: {
       default: 7,
+      [chatMedia.compact]: 6,
+    },
+    paddingBottom: {
+      default: 6,
       [chatMedia.compact]: 5,
+    },
+    paddingLeft: {
+      default: 7,
+      [chatMedia.compact]: 6,
     },
     overflow: "hidden",
     fontFamily: "inherit",
@@ -523,11 +537,17 @@ const styles = create({
   },
   weekCellTop: {
     display: "flex",
+    gap: {
+      default: 4,
+      [chatMedia.compact]: 3,
+    },
     alignItems: "center",
-    justifyContent: "space-between",
+    justifyContent: "flex-start",
+    height: 16,
   },
   weekDayLabel: {
     fontSize: 11,
+    lineHeight: 1,
     color: t.muted,
   },
   weekVisual: {
@@ -539,15 +559,15 @@ const styles = create({
     },
     minWidth: 0,
     minHeight: 20,
-    marginTop: 4,
+    marginTop: 2,
     overflow: "hidden",
   },
   monthMatrix: {
     width: "100%",
     tableLayout: "fixed",
     borderSpacing: {
-      default: 5,
-      [chatMedia.compact]: 4,
+      default: 4,
+      [chatMedia.compact]: 3,
     },
     borderCollapse: "separate",
   },
@@ -575,7 +595,7 @@ const styles = create({
   matrixCell: {
     display: "flex",
     flexDirection: "column",
-    gap: 4,
+    gap: 2,
     alignItems: {
       default: "flex-start",
       [chatMedia.compact]: "center",
@@ -583,12 +603,12 @@ const styles = create({
     width: "100%",
     minWidth: 0,
     minHeight: {
-      default: 52,
-      [chatMedia.compact]: 48,
+      default: 42,
+      [chatMedia.compact]: 38,
     },
     padding: {
-      default: 6,
-      [chatMedia.compact]: 4,
+      default: 3,
+      [chatMedia.compact]: 2,
     },
     overflow: "hidden",
     fontFamily: "inherit",
@@ -619,12 +639,13 @@ const styles = create({
   dayBadge: {
     display: "inline-grid",
     placeItems: "center",
-    minWidth: 20,
-    height: 20,
-    paddingInline: 3,
+    minWidth: 16,
+    height: 16,
+    paddingInline: 2,
     fontSize: 11.5,
     fontWeight: 600,
     fontVariantNumeric: "tabular-nums",
+    lineHeight: 1,
     borderRadius: 9999,
   },
   dayToday: {
