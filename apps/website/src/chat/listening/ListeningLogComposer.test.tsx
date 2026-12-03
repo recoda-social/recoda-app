@@ -135,7 +135,7 @@ describe("ListeningLogComposer agent readiness", () => {
     expect(labels).toContain("聴いた曲を検索して追加");
 
     const modeResult = await agent.act({
-      steps: [{ ref: "入力モード", action: "setValue", args: ["聴いた曲を記録"] }],
+      steps: [{ ref: "入力モード", action: "setValue", args: ["曲だけを記録"] }],
     });
     expect(modeResult.ok, modeResult.error?.message).toBe(true);
     expect(

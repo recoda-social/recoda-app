@@ -450,7 +450,7 @@ function ModeSwitch() {
         )}
       >
         <MessageIcon />
-        <span>感想を残す</span>
+        <span>感想を書く</span>
       </SegmentedControlItem>
       <SegmentedControlItem
         value="log"
@@ -463,7 +463,7 @@ function ModeSwitch() {
         )}
       >
         <CalendarIcon />
-        <span>聴いた曲を記録</span>
+        <span>曲だけを記録</span>
       </SegmentedControlItem>
     </SegmentedControl>
   );

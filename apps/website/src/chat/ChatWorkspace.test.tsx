@@ -194,12 +194,12 @@ describe("ChatWorkspace header visibility during review writing", () => {
     expect(container.querySelector("header")).toBeNull();
     expect(container.querySelector("[data-mini-player]")).not.toBeNull();
 
-    // 6. 「聴いた曲を記録」モードへ切り替えるとヘッダーが復帰し、「感想を残す」へ戻すと再び隠れる
-    fireEvent.click(screen.getByRole("radio", { name: "聴いた曲を記録" }));
+    // 6. 「曲だけを記録」モードへ切り替えるとヘッダーが復帰し、「感想を書く」へ戻すと再び隠れる
+    fireEvent.click(screen.getByRole("radio", { name: "曲だけを記録" }));
     expect(container.querySelector("header")).not.toBeNull();
     expect(container.querySelector("[data-mini-player]")).not.toBeNull();
 
-    fireEvent.click(screen.getByRole("radio", { name: "感想を残す" }));
+    fireEvent.click(screen.getByRole("radio", { name: "感想を書く" }));
     expect(container.querySelector("header")).toBeNull();
     expect(container.querySelector("[data-mini-player]")).not.toBeNull();
 
