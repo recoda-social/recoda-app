@@ -9,7 +9,8 @@ import {
   users,
 } from "db";
 import type { NewListeningLog, NewPost } from "db";
-import { and, asc, eq, exists, gt, inArray, isNull, notExists, sql } from "drizzle-orm";
+import type { PostVisibility } from "db/constants";
+import { and, asc, eq, exists, gt, inArray, isNull, notExists, or, sql } from "drizzle-orm";
 import type { Database } from "../lib/db.ts";
 import { PostInsertError, PostQueryError } from "./errors.ts";
 
@@ -73,17 +74,27 @@ export async function insertPostWithIpLog({
   return inserted;
 }
 
-// 他人に見せてよい投稿の条件。投稿が削除・非表示でなく、投稿者が利用停止中・退会済みでない。
-const visible = {
-  deletedAt: { isNull: true },
-  hiddenAt: { isNull: true },
-  author: { suspendedAt: { isNull: true }, deletedAt: { isNull: true } },
-} as const;
+// 閲覧者に見せてよい投稿の条件。投稿が削除・非表示でなく、投稿者が利用停止中・退会済みでなく、
+// 公開されているか閲覧者本人の投稿である。
+const activeAuthor = { suspendedAt: { isNull: true }, deletedAt: { isNull: true } } as const;
+const visibleTo = (viewerId: string) => ({
+  deletedAt: { isNull: true as const },
+  hiddenAt: { isNull: true as const },
+  author: activeAuthor,
+  OR: [{ visibility: "public" as const }, { userId: viewerId }],
+});
 
 // 投稿 1 件として返す列と関連。likes は閲覧者自身のいいねだけを読み、いいね済みかの判定に使う。
 const postColumns = (viewerId: string) =>
   ({
-    columns: { id: true, content: true, songIsrc: true, likeCount: true, createdAt: true },
+    columns: {
+      id: true,
+      content: true,
+      songIsrc: true,
+      visibility: true,
+      likeCount: true,
+      createdAt: true,
+    },
     with: {
       author: { columns: { publicId: true, name: true, image: true } },
       song: true,
@@ -102,7 +113,7 @@ export const findVisiblePost = ({
   viewerId: string;
 }) =>
   db.query.posts
-    .findFirst({ where: { id: postId, ...visible }, ...postColumns(viewerId) })
+    .findFirst({ where: { id: postId, ...visibleTo(viewerId) }, ...postColumns(viewerId) })
     .then((post) => post ?? null)
     .catch((error: unknown) => new PostQueryError({ cause: error }));
 
@@ -126,12 +137,16 @@ export const findVisiblePostsByAuthor = ({
   db.query.posts
     .findMany({
       where: {
-        ...visible,
-        author: { ...visible.author, publicId },
+        ...visibleTo(viewerId),
+        author: { ...activeAuthor, publicId },
         ...(before && {
-          OR: [
-            { createdAt: { lt: before.createdAt } },
-            { createdAt: { eq: before.createdAt }, id: { lt: before.id } },
+          AND: [
+            {
+              OR: [
+                { createdAt: { lt: before.createdAt } },
+                { createdAt: { eq: before.createdAt }, id: { lt: before.id } },
+              ],
+            },
           ],
         }),
       },
@@ -155,7 +170,7 @@ export const findVisiblePostsByIds = async ({
     return [];
   }
   const rows = await db.query.posts
-    .findMany({ where: { id: { in: ids }, ...visible }, ...postColumns(viewerId) })
+    .findMany({ where: { id: { in: ids }, ...visibleTo(viewerId) }, ...postColumns(viewerId) })
     .catch((error: unknown) => new PostQueryError({ cause: error }));
   if (rows instanceof Error) {
     return rows;
@@ -164,12 +179,13 @@ export const findVisiblePostsByIds = async ({
   return ids.flatMap((id) => byId.get(id) ?? []);
 };
 
-// visible と同じ条件を、update と insert … select の where に書ける形にする。
-const visibleWhere = (db: Database, postId: string) =>
+// visibleTo と同じ条件を、update と insert … select の where に書ける形にする。
+const visibleWhere = (db: Database, postId: string, viewerId: string) =>
   and(
     eq(posts.id, postId),
     isNull(posts.deletedAt),
     isNull(posts.hiddenAt),
+    or(eq(posts.visibility, "public"), eq(posts.userId, viewerId)),
     inArray(
       posts.userId,
       db
@@ -179,15 +195,15 @@ const visibleWhere = (db: Database, postId: string) =>
     ),
   );
 
-// like_count を likes の行数に合わせ直し、見せてよい投稿なら新しい件数を返す。
+// like_count を likes の行数に合わせ直し、閲覧者に見せてよい投稿なら新しい件数を返す。
 // 増減ではなく数え直すので、同じ操作が重なっても件数がずれない。
 // いいねは投稿の内容の変更ではないので、updated_at を変えない。
 // set に updated_at を渡すと、Drizzle は $onUpdate を呼ばない。列そのものを渡して、今の値を保つ。
-const recountLikes = (db: Database, postId: string) =>
+const recountLikes = (db: Database, postId: string, viewerId: string) =>
   db
     .update(posts)
     .set({ likeCount: db.$count(likes, eq(likes.postId, posts.id)), updatedAt: posts.updatedAt })
-    .where(visibleWhere(db, postId))
+    .where(visibleWhere(db, postId, viewerId))
     .returning({ likeCount: posts.likeCount });
 
 /**
@@ -217,12 +233,12 @@ export const writeLike = async ({
               createdAt: sql<number>`${Date.now()}`.as("created_at"),
             })
             .from(posts)
-            .where(visibleWhere(db, postId)),
+            .where(visibleWhere(db, postId, userId)),
         )
         .onConflictDoNothing()
     : db.delete(likes).where(and(eq(likes.userId, userId), eq(likes.postId, postId)));
   const result = await db
-    .batch([write, recountLikes(db, postId)])
+    .batch([write, recountLikes(db, postId, userId)])
     .catch((error: unknown) => new PostQueryError({ cause: error }));
   if (result instanceof Error) {
     return result;
@@ -266,6 +282,30 @@ export const softDeletePost = async ({
   }
   return result[0][0]?.id ?? null;
 };
+
+/**
+ * 本人の投稿の公開範囲を変え、変えた後の公開範囲を返す。
+ * 他人の投稿、無い投稿、削除済みの投稿なら、何もせずに null を返す。
+ * 公開範囲は投稿の内容の変更ではないので、updated_at を変えない（recountLikes と同じ理由）。
+ */
+export const updatePostVisibility = ({
+  db,
+  postId,
+  userId,
+  visibility,
+}: {
+  db: Database;
+  postId: string;
+  userId: string;
+  visibility: PostVisibility;
+}) =>
+  db
+    .update(posts)
+    .set({ visibility, updatedAt: posts.updatedAt })
+    .where(and(eq(posts.id, postId), eq(posts.userId, userId), isNull(posts.deletedAt)))
+    .returning({ id: posts.id, visibility: posts.visibility })
+    .then(([row]) => row ?? null)
+    .catch((error: unknown) => new PostQueryError({ cause: error }));
 
 /** 有効期限内の類似検索キャッシュ（親行と順位付きアイテム行）を 1 バッチで読む。無ければ null。 */
 export const findValidSimilarCache = async ({

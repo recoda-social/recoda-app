@@ -8,7 +8,8 @@ import type { Metric } from "./metric.ts";
 const vector16 = (v: ArrayLike<number>) => sql`vector16(${JSON.stringify(Array.from(v))})`;
 
 /**
- * z に近い投稿を、計量 metric でのコサインが大きい順に返す。他人に見せてよい投稿だけを返す。
+ * z に近い投稿を、計量 metric でのコサインが大きい順に返す。他人に見せてよい投稿（公開の投稿）だけを返す。
+ * 非公開の投稿は、本人の投稿でも返さない（似た感想や検索は、他人の感想を探すためのものなので）。
  *
  * vector_top_k で候補を candidates 件取り、同じ SQL の中で次のスコアで並べ直す
  * （docs/adr/0019-embedding-search-in-raw-sql.md）。
@@ -62,6 +63,7 @@ export async function searchSimilarPosts({
         join ${posts} on ${posts.id} = ${postEmbeddings.postId}
         join ${users} on ${users.id} = ${posts.userId}
         where ${posts.deletedAt} is null and ${posts.hiddenAt} is null
+          and ${posts.visibility} = 'public'
           and ${users.suspendedAt} is null and ${users.deletedAt} is null
           and ${exclude ? sql`${posts.id} <> ${exclude.postId}` : sql`1`}
           and ${exclude?.songIsrc ? sql`${posts.songIsrc} is not ${exclude.songIsrc}` : sql`1`}

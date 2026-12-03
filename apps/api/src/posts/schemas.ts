@@ -13,8 +13,8 @@ const songInsert = createInsertSchema(songs, {
   isrc: (schema) => schema.length(ISRC_LENGTH).toUpperCase(),
 });
 
-/** POST /api/posts の入力。曲は Apple Music の ID と ISRC だけを受け取る（曲名などは受け取らない）。 */
-export const createPostInput = postInsert.pick({ content: true }).extend({
+/** POST /api/posts の入力。曲は Apple Music の ID と ISRC だけを受け取る（曲名などは受け取らない）。visibility を省くと公開にする。 */
+export const createPostInput = postInsert.pick({ content: true, visibility: true }).extend({
   songId: songInsert.shape.appleSongId,
   isrc: songInsert.shape.isrc,
   listenedOn: dateKeySchema.optional(),
@@ -22,12 +22,15 @@ export const createPostInput = postInsert.pick({ content: true }).extend({
 
 /** 投稿 1 件の応答。内部のユーザー ID や件数の列は含めない。 */
 export const postOutput = createSelectSchema(posts)
-  .pick({ id: true, content: true, createdAt: true })
+  .pick({ id: true, content: true, visibility: true, createdAt: true })
   .extend({ song: songOutput });
 
-/** 他人に見せる投稿 1 件の応答。投稿者、いいねの件数、閲覧者がいいね済みかを含める。 */
+/**
+ * 他人に見せる投稿 1 件の応答。投稿者、公開範囲、いいねの件数、閲覧者がいいね済みかを含める。
+ * 非公開の投稿は本人にしか返らないので、visibility が private なのは本人が読んだときだけである。
+ */
 export const postViewOutput = createSelectSchema(posts)
-  .pick({ id: true, content: true, likeCount: true, createdAt: true })
+  .pick({ id: true, content: true, visibility: true, likeCount: true, createdAt: true })
   .extend({
     author: createSelectSchema(users).pick({ publicId: true, name: true, image: true }),
     song: songOutput.nullable(),
@@ -50,6 +53,9 @@ const postCursor = z
 
 export const encodePostCursor = (post: { createdAt: Date; id: string }) =>
   `${post.createdAt.getTime()}_${post.id}`;
+
+/** PATCH /api/posts/:id の入力。今は公開範囲だけを変えられる。 */
+export const updatePostInput = createInsertSchema(posts).pick({ visibility: true }).required();
 
 /** GET /api/posts/search のクエリ。q は探したい感想を表す短い言葉（投稿の本文と同じ長さまで）。 */
 export const searchPostsQuery = z.object({ q: z.string().trim().min(1).max(POST_CONTENT_MAX) });

@@ -48,6 +48,7 @@ function buildDummySimilarPosts(now: number): Array<PostView> {
           "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/ee/6d/6e/ee6d6e99-ffc6-d4b6-9b20-58dc7a092072/711641064473.jpg/{w}x{h}bb.jpg",
         url: "https://music.apple.com/jp/album/killa/6831510043?i=6831510081",
       },
+      visibility: "public",
       likedByMe: false,
     },
     {
@@ -68,6 +69,7 @@ function buildDummySimilarPosts(now: number): Array<PostView> {
           "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/e9/ea/13/e9ea1310-a7c2-cc23-aa8a-7a9bfce24ee0/4547366864731.jpg/{w}x{h}bb.jpg",
         url: "https://music.apple.com/jp/album/suiatsu/6829772542?i=6829772605",
       },
+      visibility: "public",
       likedByMe: false,
     },
     {
@@ -88,6 +90,7 @@ function buildDummySimilarPosts(now: number): Array<PostView> {
           "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/7a/b6/54/7ab65434-d4b1-75b3-4f0d-db73506296c7/4511820-61987.jpg/{w}x{h}bb.jpg",
         url: "https://music.apple.com/jp/album/%E3%83%A1%E3%83%A2%E3%83%AA/6828710387?i=6828710388",
       },
+      visibility: "public",
       likedByMe: false,
     },
   ];

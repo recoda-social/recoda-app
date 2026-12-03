@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { inArray, sql } from "drizzle-orm";
 import {
   check,
   foreignKey,
@@ -9,13 +9,14 @@ import {
   snakeCase,
   text,
 } from "drizzle-orm/sqlite-core";
-import { EMBEDDING_DIMENSIONS, POST_CONTENT_MAX } from "../constants.ts";
+import { EMBEDDING_DIMENSIONS, POST_CONTENT_MAX, POST_VISIBILITIES } from "../constants.ts";
 import { users } from "./auth.ts";
 import { bytes, createdAt, float16Vector, timestamp, updatedAt } from "./columns.ts";
 import { songs } from "./music.ts";
 
 // 一覧系のクエリは必ず「deleted_at IS NULL AND hidden_at IS NULL」を条件に入れる。
-// リレーション（users.posts、songs.posts）には、この条件が既定で付いている（relations.ts）。
+// 他人に見せる一覧では、さらに「visibility = 'public'」（本人の投稿なら private も可）を条件に入れる。
+// リレーション（users.posts、songs.posts）には、削除・非表示・非公開を除く条件が既定で付いている（relations.ts）。
 
 export const posts = snakeCase.table(
   "posts",
@@ -30,6 +31,9 @@ export const posts = snakeCase.table(
     // length は drizzle-orm/zod が API の入力の検証（最大の文字数）に使う。DB では下の CHECK で守る。
     content: text({ length: POST_CONTENT_MAX }).notNull(),
 
+    // 公開範囲。private は本人だけが読める。埋め込みは残し、検索の SQL で除く（公開に戻したとき作り直さないため）
+    visibility: text({ enum: POST_VISIBILITIES }).notNull().default("public"),
+
     likeCount: integer().notNull().default(0),
     impressionCount: integer().notNull().default(0),
 
@@ -42,6 +46,7 @@ export const posts = snakeCase.table(
     index("posts_song_created_idx").on(t.songIsrc, t.createdAt), // 「曲で探す」
     index("posts_user_created_idx").on(t.userId, t.createdAt), // 自分の履歴
     index("posts_deleted_at_idx").on(t.deletedAt), // 物理削除バッチ用
+    check("posts_visibility", inArray(t.visibility, POST_VISIBILITIES).inlineParams()),
     check(
       "posts_content_length",
       sql`length(${t.content}) between 1 and ${POST_CONTENT_MAX}`.inlineParams(),

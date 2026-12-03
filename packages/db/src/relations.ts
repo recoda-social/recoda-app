@@ -3,8 +3,12 @@ import { defineRelations } from "drizzle-orm";
 // oxlint-disable-next-line import/no-namespace
 import * as schema from "./schema/index.ts";
 
-// 削除・非表示ではない投稿だけを返す条件。投稿の一覧を返すリレーションには、既定でこの条件を付ける。
-const visiblePost = { deletedAt: { isNull: true }, hiddenAt: { isNull: true } } as const;
+// 削除・非表示・非公開ではない投稿だけを返す条件。投稿の一覧を返すリレーションには、既定でこの条件を付ける。
+const visiblePost = {
+  deletedAt: { isNull: true },
+  hiddenAt: { isNull: true },
+  visibility: "public",
+} as const;
 
 // 次の表には、意図してリレーションを定義していない。
 // - postIpLogs：API の応答に絶対に含めないため。with で誤って読み出せないようにする
@@ -12,9 +16,9 @@ export const relations = defineRelations(schema, (r) => ({
   users: {
     sessions: r.many.sessions(),
     accounts: r.many.accounts(),
-    // 削除・非表示ではない投稿。プロフィールなど、他人に見せる一覧で使う
+    // 削除・非表示・非公開ではない投稿。プロフィールなど、他人に見せる一覧で使う
     posts: r.many.posts({ from: r.users.id, to: r.posts.userId, where: visiblePost }),
-    // 削除・非表示を含むすべての投稿。本人の履歴や管理画面など、条件を自分で決める場合だけ使う
+    // 削除・非表示・非公開を含むすべての投稿。本人の履歴や管理画面など、条件を自分で決める場合だけ使う
     allPosts: r.many.posts({ from: r.users.id, to: r.posts.userId }),
     likes: r.many.likes(),
     favoriteSongs: r.many.favoriteSongs(),
@@ -31,7 +35,7 @@ export const relations = defineRelations(schema, (r) => ({
     user: r.one.users({ from: r.accounts.userId, to: r.users.id, optional: false }),
   },
   songs: {
-    // 「曲で探す」で使う。削除・非表示の投稿は含めない
+    // 「曲で探す」で使う。削除・非表示・非公開の投稿は含めない
     posts: r.many.posts({ from: r.songs.isrc, to: r.posts.songIsrc, where: visiblePost }),
     listeningLogs: r.many.listeningLogs({ from: r.songs.isrc, to: r.listeningLogs.songIsrc }),
   },

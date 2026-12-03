@@ -7,6 +7,7 @@ function makePost(id: string, createdAt: string, title: string): PostView {
     id,
     content: "感想文はサイドバーに表示しない",
     createdAt,
+    visibility: "public",
     likeCount: 0,
     likedByMe: false,
     author: {

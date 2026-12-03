@@ -74,6 +74,7 @@ beforeAll(async () => {
       userId: i === 1 ? "banned" : "author",
       content: id,
       hiddenAt: i === 2 ? new Date() : null,
+      visibility: i === 7 ? ("private" as const) : ("public" as const),
       // post4〜post6 は同じ曲の投稿
       songIsrc: i >= 4 && i <= 6 ? "JPAB01234567" : null,
     })),
@@ -100,11 +101,11 @@ beforeAll(async () => {
   }
 });
 
-/** 見せてよい投稿（post1 は投稿者が停止中、post2 は非表示）を、スコアの大きい順に並べる。 */
+/** 見せてよい投稿（post1 は投稿者が停止中、post2 は非表示、post7 は非公開）を、スコアの大きい順に並べる。 */
 const rank = (score: (z: Array<number>) => number, exclude: Array<string> = []) =>
   [...stored]
     .flatMap(([postId, z]) =>
-      ["post1", "post2", ...exclude].includes(postId) ? [] : [{ postId, score: score(z) }],
+      ["post1", "post2", "post7", ...exclude].includes(postId) ? [] : [{ postId, score: score(z) }],
     )
     .sort((a, b) => b.score - a.score);
 
@@ -168,10 +169,10 @@ describe("searchSimilarPosts", () => {
       expect(ids).not.toContain(id);
     }
     // 曲の無い投稿（songIsrc が NULL）は除かない
-    expect(ids).toHaveLength(N - 2 - 3);
+    expect(ids).toHaveLength(N - 3 - 3);
   });
 
-  test("停止中のユーザーの投稿と、非表示の投稿は返さない", async () => {
+  test("停止中のユーザーの投稿と、非表示・非公開の投稿は返さない", async () => {
     const result = await searchSimilarPosts({
       db,
       z: stored.get("post1")!,
@@ -185,6 +186,7 @@ describe("searchSimilarPosts", () => {
     const ids = result.map((r) => r.postId);
     expect(ids).not.toContain("post1");
     expect(ids).not.toContain("post2");
-    expect(ids).toHaveLength(N - 2);
+    expect(ids).not.toContain("post7");
+    expect(ids).toHaveLength(N - 3);
   });
 });
