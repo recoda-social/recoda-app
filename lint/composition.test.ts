@@ -39,3 +39,47 @@ tester.run("composition/require-define-compound", rule, {
     },
   ],
 });
+
+tester.run("composition/no-prop-driven-structure", plugin.rules["no-prop-driven-structure"], {
+  valid: [
+    // データの件数で「+N」を出すのは、設定ではないので数えない
+    {
+      filename: "Covers.tsx",
+      code: "function Covers({ entries, label }) { return <span>{entries.length > 2 ? <b>+{entries.length - 2}</b> : null}{label}</span>; }",
+    },
+    // 分岐の中でその値を描くのは、データがあるかどうかの確認なので数えない
+    {
+      filename: "Message.tsx",
+      code: "function Message({ error, song }) { return <div>{error ? <p>{error}</p> : null}{song && <Card song={song} />}</div>; }",
+    },
+    // 設定用の prop が 1 つだけなら報告しない
+    {
+      filename: "Header.tsx",
+      code: "function Header({ compact }) { return <header>{compact ? null : <h1>見出し</h1>}</header>; }",
+    },
+    // 状態を注入する部品は検査しない
+    {
+      filename: "Drawer.tsx",
+      code: "function DrawerRoot({ open, modal }) { return <div>{open ? <Panel /> : null}{modal && <Backdrop />}</div>; }",
+    },
+    // 描く部品が変わらない分岐（JSX を含まない）は数えない
+    {
+      filename: "Art.tsx",
+      code: 'function Art({ dark, size }) { const color = dark ? "black" : "white"; const width = size === "large" ? 64 : 32; return <span style={{ color, width }} />; }',
+    },
+  ],
+  invalid: [
+    // スキルの Incorrect の例と同じ形：boolean の props で描く部品を切り替える
+    {
+      filename: "Composer.tsx",
+      code: "function Composer({ isThread, isEditing, channelId }) { return <form>{isThread ? <AlsoSend id={channelId} /> : null}{isEditing ? <EditActions /> : <DefaultActions />}</form>; }",
+      errors: [{ messageId: "propDrivenStructure" }],
+    },
+    // boolean を文字列に置き換えても同じ
+    {
+      filename: "Composer.tsx",
+      code: 'const Composer = ({ mode, showEmojis }) => { if (mode === "edit") { return <EditActions />; } return <form>{showEmojis && <Emojis />}</form>; };',
+      errors: [{ messageId: "propDrivenStructure" }],
+    },
+  ],
+});

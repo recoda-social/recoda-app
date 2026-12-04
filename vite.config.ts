@@ -57,8 +57,24 @@ export default defineConfig({
       { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
       { name: "@stylexjs", specifier: "@stylexjs/eslint-plugin" },
       { name: "composition", specifier: "./lint/composition.ts" },
+      { name: "errore", specifier: "./lint/errore.ts" },
     ],
     overrides: [
+      {
+        // errore の方式を website で守らせる。テストは対象にしない。
+        files: ["apps/website/src/**/*.{ts,tsx}"],
+        rules: { "errore/no-exceptions": "error" },
+      },
+      {
+        // 例外として残してよい場所（docs/adr/0009-errors-as-values-with-errore.md）：
+        // Provider の外で context の hook を呼んだとき、TanStack Query・ui-sdk との境目、テスト。
+        files: [
+          "apps/website/src/lib/compound.ts",
+          "apps/website/src/lib/query.ts",
+          "apps/website/src/**/*.test.{ts,tsx}",
+        ],
+        rules: { "errore/no-exceptions": "off" },
+      },
       ...(cloudflare.overrides ?? []),
       // vercel-composition-patterns の検査（レイヤー A：組み込みルール）。
       // overrides では no-restricted-imports の設定が丸ごと置き換わるので、残す制限をすべて並べ直す。
@@ -125,6 +141,7 @@ export default defineConfig({
         },
       ],
       "composition/require-define-compound": "error",
+      "composition/no-prop-driven-structure": "error",
       "react/no-clone-element": "error",
       "react/no-react-children": "error",
       // 既存のコードに違反が 12 件あるため、直し終えるまで warn にする。
