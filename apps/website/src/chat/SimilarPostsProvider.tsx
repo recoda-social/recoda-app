@@ -1,12 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { catalogSongsQuery } from "#/lib/musickit";
 import type { AppleSong } from "#/lib/musickit";
 import { similarPostsQuery } from "#/lib/posts";
 import type { PostView } from "#/lib/posts";
 import { useRecordTodayListeningLog } from "./listening/use-record-today-listening-log";
-import { useSearchingNotes } from "./SearchingNotes";
 import { SimilarPostsContext } from "./SimilarPostsContext";
 
 export function SimilarPostsProvider({
@@ -20,13 +19,6 @@ export function SimilarPostsProvider({
 }) {
   const [includeSameSong, setIncludeSameSong] = useState(false);
   const query = useQuery(similarPostsQuery(postId, includeSameSong));
-  const searchingNotes = useSearchingNotes();
-  const setNotesActive = searchingNotes.actions.setActive;
-
-  useEffect(() => {
-    setNotesActive(query.isPending);
-  }, [query.isPending, setNotesActive]);
-
   const posts = useMemo(() => query.data?.posts ?? [], [query.data?.posts]);
   const songIds = useMemo(
     () => posts.map((post) => post.song?.appleSongId).filter((id): id is string => Boolean(id)),
