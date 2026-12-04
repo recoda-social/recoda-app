@@ -1,7 +1,8 @@
-import { createContext, use, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { findSongIdByIsrc, getLoadedMusicKit, getMusicKit } from "#/lib/musickit";
 import type { AppleSong, MusicKitInstance } from "#/lib/musickit";
+import { createCompoundContext } from "#/lib/compound";
 
 export type PlayerMode = "preview" | "full";
 export type PlaybackStatus = "idle" | "loading" | "playing" | "paused";
@@ -34,7 +35,10 @@ type PreviewPlayerContextValue = {
 
 const EMPTY_META: Record<string, never> = {};
 
-const PreviewPlayerContext = createContext<PreviewPlayerContextValue | null>(null);
+export const [PreviewPlayerContext, usePreviewPlayer] =
+  createCompoundContext<PreviewPlayerContextValue>(
+    "usePreviewPlayer は PreviewPlayerProvider の中で使う",
+  );
 
 function mapPlaybackState(state: number | undefined): PlaybackStatus {
   const states = window.MusicKit?.PlaybackStates;
@@ -540,12 +544,4 @@ export function PreviewPlayerProvider({ children }: { children: ReactNode }) {
       {children}
     </PreviewPlayerContext>
   );
-}
-
-export function usePreviewPlayer() {
-  const value = use(PreviewPlayerContext);
-  if (!value) {
-    throw new Error("usePreviewPlayer は PreviewPlayerProvider の中で使う");
-  }
-  return value;
 }

@@ -32,7 +32,7 @@ import {
   SegmentedControlIndicator,
   SegmentedControlItem,
 } from "@ui-sdk/react/segmented-control";
-import { createContext, use, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { artworkUrl } from "#/lib/musickit";
 import { useMediaQuery } from "#/lib/use-media-query";
@@ -53,7 +53,7 @@ import { useComposerPopoverHeight } from "../use-composer-popover-height";
 import { BottomSheetDrawer } from "./BottomSheetDrawer";
 import { formatJapaneseDate, shiftDateKey } from "./calendar-utils";
 import { useListeningLog } from "./ListeningLogContext";
-import { defineCompound } from "#/lib/compound";
+import { createCompoundContext, defineCompound } from "#/lib/compound";
 
 type TargetDatePickerContextValue = {
   state: {
@@ -73,15 +73,10 @@ type TargetDatePickerContextValue = {
   };
 };
 
-const TargetDatePickerContext = createContext<TargetDatePickerContextValue | null>(null);
-
-function useTargetDatePicker() {
-  const value = use(TargetDatePickerContext);
-  if (!value) {
-    throw new Error("TargetDatePicker の部品は TargetDatePickerProvider の中で使う");
-  }
-  return value;
-}
+const [TargetDatePickerContext, useTargetDatePicker] =
+  createCompoundContext<TargetDatePickerContextValue>(
+    "TargetDatePicker の部品は TargetDatePickerProvider の中で使う",
+  );
 
 function TargetDatePickerProvider({ children }: { children: ReactNode }) {
   const { state, actions } = useListeningLog();

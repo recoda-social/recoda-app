@@ -11,29 +11,37 @@ export type CompoundContextValue<State, Actions, Meta> = {
   meta: Meta;
 };
 
+type ContextValueShape = CompoundContextValue<object, object, object>;
+
 /**
  * compound components の context と、それを読む hook を作る。
- * hook は Provider の外で呼ばれたら例外を投げる。Provider の外での呼び出しはプログラマーの誤りなので、
- * 値として返さない（docs/adr/0009-errors-as-values-with-errore.md）。
+ * 値の型は state・actions・meta の 3 つを持つものに限る（state-context-interface）。
  *
- * @param name context の名前。hook の名前（use + name）と Provider の名前（name + Provider）を表す。
+ * 戻り値は [context, hook, 省略できる hook] の 3 つ。
+ * - hook は Provider の外で呼ばれたら例外を投げる。Provider の外での呼び出しはプログラマーの誤りなので、
+ *   値として返さない（docs/adr/0009-errors-as-values-with-errore.md）。
+ * - 省略できる hook は Provider の外では null を返す。Provider がなくても動く部品のために使う。
+ *
+ * @param outsideProviderMessage hook が Provider の外で呼ばれたときの例外のメッセージ。
  */
-export function createCompoundContext<State, Actions, Meta>(name: string) {
-  const CompoundContext = createContext<CompoundContextValue<State, Actions, Meta> | null>(null);
-  CompoundContext.displayName = `${name}Context`;
+export function createCompoundContext<Value extends ContextValueShape>(
+  outsideProviderMessage: string,
+): readonly [Context<Value | null>, () => Value, () => Value | null] {
+  const CompoundContext = createContext<Value | null>(null);
 
-  function useCompoundContext() {
+  function useCompoundContext(): Value {
     const value = use(CompoundContext);
     if (!value) {
-      throw new Error(`use${name} は ${name}Provider の中で使う`);
+      throw new Error(outsideProviderMessage);
     }
     return value;
   }
 
-  return [CompoundContext, useCompoundContext] as const satisfies readonly [
-    Context<CompoundContextValue<State, Actions, Meta> | null>,
-    () => CompoundContextValue<State, Actions, Meta>,
-  ];
+  function useOptionalCompoundContext(): Value | null {
+    return use(CompoundContext);
+  }
+
+  return [CompoundContext, useCompoundContext, useOptionalCompoundContext];
 }
 
 type AnyComponent = (props: never) => ReactNode;

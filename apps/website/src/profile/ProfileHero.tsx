@@ -13,13 +13,14 @@ import {
 import { Field, FieldDescription, FieldError, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
 import { Textarea } from "@ui-sdk/react/textarea";
-import { createContext, use, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { CloseIcon } from "#/chat/icons";
 import { chatMedia, chatTokens as t } from "#/chat/tokens.stylex";
 import { motion } from "#/motion.stylex";
 import { EditIcon } from "./icons";
 import { useProfile } from "./ProfileContext";
+import { createCompoundContext } from "#/lib/compound";
 
 function initials(name: string) {
   return Array.from(name.trim()).slice(0, 2).join("") || "U";
@@ -53,15 +54,9 @@ type ProfileEditContextValue = {
   };
 };
 
-const ProfileEditContext = createContext<ProfileEditContextValue | null>(null);
-
-function useProfileEdit() {
-  const value = use(ProfileEditContext);
-  if (!value) {
-    throw new Error("useProfileEdit は ProfileEditProvider の中で使う");
-  }
-  return value;
-}
+const [ProfileEditContext, useProfileEdit] = createCompoundContext<ProfileEditContextValue>(
+  "useProfileEdit は ProfileEditProvider の中で使う",
+);
 
 function ProfileEditProvider({ children }: { children: ReactNode }) {
   const { state, actions, meta } = useProfile();

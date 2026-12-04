@@ -5,11 +5,16 @@ import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { createCompoundContext, defineCompound, defineVariants } from "./compound";
 
-const [SampleContext, useSample] = createCompoundContext<
-  { count: number },
-  { increment: () => void },
-  { label: string }
->("Sample");
+const [SampleContext, useSample, useOptionalSample] = createCompoundContext<{
+  state: { count: number };
+  actions: { increment: () => void };
+  meta: { label: string };
+}>("useSample は SampleProvider の中で使う");
+
+function OptionalCount() {
+  const value = useOptionalSample();
+  return <span>{value ? value.state.count : "Provider の外"}</span>;
+}
 
 function Count() {
   const { state, meta } = useSample();
@@ -101,6 +106,11 @@ describe("createCompoundContext", () => {
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     expect(() => render(<Count />)).toThrow("useSample は SampleProvider の中で使う");
     consoleError.mockRestore();
+  });
+
+  it("省略できる hook は、Provider の外では null を返す", () => {
+    const { getByText } = render(<OptionalCount />);
+    expect(getByText("Provider の外")).toBeTruthy();
   });
 });
 

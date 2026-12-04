@@ -1,5 +1,5 @@
-import { createContext, use } from "react";
 import type { AssistMessageItem, AssistPopupId, EmptyHintAngle } from "#/lib/draft-assist";
+import { createCompoundContext } from "#/lib/compound";
 
 export interface ActiveAssistPopup {
   id: AssistPopupId;
@@ -34,12 +34,6 @@ export type DraftAssistContextValue = {
   meta: DraftAssistMeta;
 };
 
-export const DraftAssistContext = createContext<DraftAssistContextValue | null>(null);
-
-export function useDraftAssist() {
-  const value = use(DraftAssistContext);
-  if (!value) {
-    throw new Error("useDraftAssist は DraftAssistProvider の中で使う");
-  }
-  return value;
-}
+export const [DraftAssistContext, useDraftAssist] = createCompoundContext<DraftAssistContextValue>(
+  "useDraftAssist は DraftAssistProvider の中で使う",
+);

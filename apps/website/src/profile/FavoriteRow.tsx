@@ -9,14 +9,14 @@ import {
   AlertDialogTrigger,
 } from "@ui-sdk/react/alert-dialog";
 import { Button } from "@ui-sdk/react/button";
-import { createContext, use } from "react";
+
 import type { ReactNode } from "react";
 import { artworkUrl } from "#/lib/musickit";
 import type { FavoriteDecoration } from "#/lib/profile";
 import { favoriteAccentStyles } from "./favorite-colors";
 import { favoriteStyles as styles } from "./favorite-styles";
 import { ChevronDownIcon, ChevronUpIcon, TrashIcon } from "./icons";
-import { defineCompound } from "#/lib/compound";
+import { createCompoundContext, defineCompound } from "#/lib/compound";
 
 type FavoriteRowContextValue = {
   state: {
@@ -34,15 +34,9 @@ type FavoriteRowContextValue = {
   };
 };
 
-const FavoriteRowContext = createContext<FavoriteRowContextValue | null>(null);
-
-function useFavoriteRow() {
-  const value = use(FavoriteRowContext);
-  if (!value) {
-    throw new Error("FavoriteRow の部品は FavoriteRow.Root の中で使う");
-  }
-  return value;
-}
+const [FavoriteRowContext, useFavoriteRow] = createCompoundContext<FavoriteRowContextValue>(
+  "FavoriteRow の部品は FavoriteRow.Root の中で使う",
+);
 
 function Root({
   color,

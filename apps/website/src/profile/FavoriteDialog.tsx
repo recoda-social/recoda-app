@@ -11,14 +11,14 @@ import {
 } from "@ui-sdk/react/dialog";
 import { Field, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
-import { createContext, use, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { CloseIcon } from "#/chat/icons";
 import type { FavoriteDecoration } from "#/lib/profile";
 import { FavoriteDecorationFields, validateDecoration } from "./FavoriteDecorationEditor";
 import { favoriteStyles as styles } from "./favorite-styles";
 import { EditIcon, SearchIcon } from "./icons";
-import { defineCompound } from "#/lib/compound";
+import { createCompoundContext, defineCompound } from "#/lib/compound";
 
 const EMPTY_DECORATION: FavoriteDecoration = { comment: null, emoji: null, color: null };
 const EMPTY_META: Record<string, never> = {};
@@ -46,15 +46,8 @@ type FavoriteDialogContextValue = {
   };
 };
 
-const FavoriteDialogContext = createContext<FavoriteDialogContextValue | null>(null);
-
-function useFavoriteDialog() {
-  const value = use(FavoriteDialogContext);
-  if (!value) {
-    throw new Error("FavoriteDialog の部品は Provider の中で使う");
-  }
-  return value;
-}
+const [FavoriteDialogContext, useFavoriteDialog] =
+  createCompoundContext<FavoriteDialogContextValue>("FavoriteDialog の部品は Provider の中で使う");
 
 type FavoriteSearchUiContextValue = {
   state: {
@@ -70,15 +63,10 @@ type FavoriteSearchUiContextValue = {
   meta: Record<string, never>;
 };
 
-const FavoriteSearchUiContext = createContext<FavoriteSearchUiContextValue | null>(null);
-
-function useFavoriteSearchUi() {
-  const value = use(FavoriteSearchUiContext);
-  if (!value) {
-    throw new Error("FavoriteDialog の検索部品は AddProvider の中で使う");
-  }
-  return value;
-}
+const [FavoriteSearchUiContext, useFavoriteSearchUi] =
+  createCompoundContext<FavoriteSearchUiContextValue>(
+    "FavoriteDialog の検索部品は AddProvider の中で使う",
+  );
 
 type TypedFavoriteSearchContextValue<T> = {
   state: {
@@ -94,15 +82,9 @@ type TypedFavoriteSearchContextValue<T> = {
 
 /** 検索対象の型 T ごとに型安全な AddProvider と Hook を生成する。 */
 export function createFavoriteAddContext<T>() {
-  const ItemContext = createContext<TypedFavoriteSearchContextValue<T> | null>(null);
-
-  function useFavoriteAdd() {
-    const value = use(ItemContext);
-    if (!value) {
-      throw new Error("useFavoriteAdd は AddProvider の中で使う");
-    }
-    return value;
-  }
+  const [ItemContext, useFavoriteAdd] = createCompoundContext<TypedFavoriteSearchContextValue<T>>(
+    "useFavoriteAdd は AddProvider の中で使う",
+  );
 
   function AddProvider({
     searchFn,

@@ -1,7 +1,7 @@
-import { createContext, use } from "react";
 import type { RefObject } from "react";
 import type { ListeningLogView } from "#/lib/listening-logs";
 import type { AppleSong } from "#/lib/musickit";
+import { createCompoundContext } from "#/lib/compound";
 
 export type ComposerMode = "review" | "log";
 
@@ -48,12 +48,7 @@ export type ListeningLogContextValue = {
   meta: ListeningLogMeta;
 };
 
-export const ListeningLogContext = createContext<ListeningLogContextValue | null>(null);
-
-export function useListeningLog() {
-  const value = use(ListeningLogContext);
-  if (!value) {
-    throw new Error("useListeningLog は ListeningLogProvider の中で使う");
-  }
-  return value;
-}
+export const [ListeningLogContext, useListeningLog] =
+  createCompoundContext<ListeningLogContextValue>(
+    "useListeningLog は ListeningLogProvider の中で使う",
+  );

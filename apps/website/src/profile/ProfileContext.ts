@@ -1,4 +1,3 @@
-import { createContext, use } from "react";
 import type { Me } from "#/lib/auth";
 import type { AppleArtist, AppleSong } from "#/lib/musickit";
 import type { PostView } from "#/lib/posts";
@@ -8,6 +7,7 @@ import type {
   FavoriteSongItem,
   ProfileView,
 } from "#/lib/profile";
+import { createCompoundContext } from "#/lib/compound";
 
 type ProfileState = {
   user: Me;
@@ -61,12 +61,6 @@ export type ProfileContextValue = {
   meta: ProfileMeta;
 };
 
-export const ProfileContext = createContext<ProfileContextValue | null>(null);
-
-export function useProfile() {
-  const value = use(ProfileContext);
-  if (!value) {
-    throw new Error("useProfile は ProfileProvider の中で使う");
-  }
-  return value;
-}
+export const [ProfileContext, useProfile] = createCompoundContext<ProfileContextValue>(
+  "useProfile は ProfileProvider の中で使う",
+);

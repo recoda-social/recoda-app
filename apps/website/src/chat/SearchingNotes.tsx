@@ -1,8 +1,9 @@
 import { create, props as stylexProps } from "@stylexjs/stylex";
-import { createContext, use, useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 import { chatTokens as t } from "./tokens.stylex";
 import { defineCompound } from "#/lib/compound";
+import { createCompoundContext } from "#/lib/compound";
 
 type NoteGlyphKind = "eighth" | "beamed" | "quarter" | "double";
 type SpawnSide = "top" | "left" | "bottom" | "right";
@@ -43,10 +44,14 @@ type SearchingNotesContextValue = {
   };
 };
 
-const SearchingNotesContext = createContext<SearchingNotesContextValue | null>(null);
+// Provider がなくても Overlay は止まった状態で描けるので、Provider の外では null を返す hook を使う。
+const [SearchingNotesContext, , useOptionalSearchingNotes] =
+  createCompoundContext<SearchingNotesContextValue>(
+    "useSearchingNotes は SearchingNotes.Provider の中で使う",
+  );
 
 export function useSearchingNotes(): SearchingNotesContextValue | null {
-  return use(SearchingNotesContext);
+  return useOptionalSearchingNotes();
 }
 
 const MAX_CONCURRENT_NOTES = 10;
@@ -387,7 +392,7 @@ function Provider({
 }
 
 function Overlay() {
-  const ctx = use(SearchingNotesContext);
+  const ctx = useOptionalSearchingNotes();
   const active = ctx?.state.active ?? false;
   const speedScale = ctx?.state.speedScale ?? 1;
   const targetRef = ctx?.meta.targetRef;

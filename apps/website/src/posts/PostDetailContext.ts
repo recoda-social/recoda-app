@@ -1,6 +1,6 @@
-import { createContext, use } from "react";
 import type { AppleSong } from "#/lib/musickit";
 import type { PostView } from "#/lib/posts";
+import { createCompoundContext } from "#/lib/compound";
 
 type PostDetailState = {
   post: PostView | null;
@@ -30,12 +30,6 @@ export type PostDetailContextValue = {
   meta: PostDetailMeta;
 };
 
-export const PostDetailContext = createContext<PostDetailContextValue | null>(null);
-
-export function usePostDetail() {
-  const value = use(PostDetailContext);
-  if (!value) {
-    throw new Error("usePostDetail は PostDetailProvider の中で使う");
-  }
-  return value;
-}
+export const [PostDetailContext, usePostDetail] = createCompoundContext<PostDetailContextValue>(
+  "usePostDetail は PostDetailProvider の中で使う",
+);

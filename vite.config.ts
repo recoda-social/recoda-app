@@ -27,24 +27,7 @@ const TANSTACK_QUERY_RESTRICTION = {
 };
 // 制限に違反している既存のファイル。移し終えたファイルから外す。
 // ここに載っているファイルだけ warn にし、新しいファイルは最初から error にする。
-const COMPOSITION_MIGRATION_FILES = [
-  "apps/website/src/auth/AuthContext.ts",
-  "apps/website/src/chat/ChatTopChrome.tsx",
-  "apps/website/src/chat/DraftAssistContext.ts",
-  "apps/website/src/chat/SearchingNotes.tsx",
-  "apps/website/src/chat/SimilarPostsContext.ts",
-  "apps/website/src/chat/listening/BottomSheetDrawer.tsx",
-  "apps/website/src/chat/listening/ListeningLogComposer.tsx",
-  "apps/website/src/chat/listening/ListeningLogContext.ts",
-  "apps/website/src/history/HistoryScreen.tsx",
-  "apps/website/src/posts/PostDetailContext.ts",
-  "apps/website/src/profile/FavoriteDialog.tsx",
-  "apps/website/src/profile/FavoriteRow.tsx",
-  "apps/website/src/profile/ProfileContext.ts",
-  "apps/website/src/profile/ProfileHero.tsx",
-  "apps/website/src/shell/AppToasts.tsx",
-  "apps/website/src/songs/preview-player.tsx",
-];
+const COMPOSITION_MIGRATION_FILES = ["apps/website/src/history/HistoryScreen.tsx"];
 
 export default defineConfig({
   test: {

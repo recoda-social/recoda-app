@@ -1,5 +1,5 @@
-import { createContext, use } from "react";
 import type { Me } from "#/lib/auth";
+import { createCompoundContext } from "#/lib/compound";
 
 type AuthState = {
   user: Me | null;
@@ -19,12 +19,6 @@ export type AuthContextValue = {
   meta: AuthMeta;
 };
 
-export const AuthContext = createContext<AuthContextValue | null>(null);
-
-export function useAuth() {
-  const value = use(AuthContext);
-  if (!value) {
-    throw new Error("useAuth は AuthProvider の中で使う");
-  }
-  return value;
-}
+export const [AuthContext, useAuth] = createCompoundContext<AuthContextValue>(
+  "useAuth は AuthProvider の中で使う",
+);
