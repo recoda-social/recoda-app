@@ -11,7 +11,7 @@ import {
 } from "@ui-sdk/react/alert-dialog";
 import { Button } from "@ui-sdk/react/button";
 import { Toggle } from "@ui-sdk/react/toggle";
-import { MusicNoteIcon } from "#/chat/icons";
+import { EyeSlashIcon, MusicNoteIcon } from "#/chat/icons";
 import { chatMedia, chatTokens as t } from "#/chat/tokens.stylex";
 import { artworkUrl } from "#/lib/musickit";
 import type { AppleSong } from "#/lib/musickit";
@@ -86,9 +86,18 @@ function PostCard({ post, catalogSong }: { post: PostView; catalogSong?: AppleSo
       <p {...props(styles.content)}>{post.content}</p>
 
       <footer {...props(styles.footer)}>
-        <time dateTime={post.createdAt} {...props(styles.date)}>
-          {formatDate(post.createdAt)}
-        </time>
+        <div {...props(styles.meta)}>
+          <time dateTime={post.createdAt} {...props(styles.date)}>
+            {formatDate(post.createdAt)}
+          </time>
+          {/* 公開がふつうなので、非公開の投稿にだけ印を付ける */}
+          {post.visibility === "private" ? (
+            <span {...props(styles.privateMark)}>
+              <EyeSlashIcon size={13} />
+              非公開
+            </span>
+          ) : null}
+        </div>
 
         <div {...props(styles.actions)}>
           <Toggle
@@ -334,6 +343,26 @@ const styles = create({
     borderTopColor: t.border,
     borderTopStyle: "solid",
     borderTopWidth: 1,
+  },
+  meta: {
+    display: "flex",
+    gap: 8,
+    alignItems: "center",
+    minWidth: 0,
+  },
+  privateMark: {
+    display: "inline-flex",
+    gap: 4,
+    alignItems: "center",
+    height: 22,
+    paddingBlock: 0,
+    paddingInline: 8,
+    fontSize: 11,
+    fontWeight: 600,
+    color: t.text,
+    whiteSpace: "nowrap",
+    backgroundColor: t.hover,
+    borderRadius: 9999,
   },
   date: {
     fontSize: 12,
