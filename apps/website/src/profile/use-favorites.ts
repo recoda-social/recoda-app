@@ -15,6 +15,7 @@ import type {
   ReplaceFavoriteArtistInput,
   ReplaceFavoriteSongInput,
 } from "#/lib/profile";
+import type { AppQueryError } from "#/lib/query";
 
 function toSongInputs(items: Array<FavoriteSongItem>): Array<ReplaceFavoriteSongInput> {
   return items.map((item) => ({
@@ -68,7 +69,7 @@ export function useFavoriteSongs(publicId: string, favoriteSongs: Array<Favorite
   const addFavoriteSong = async (
     song: AppleSong,
     decoration: FavoriteDecoration,
-  ): Promise<Error | undefined> => {
+  ): Promise<AppQueryError | undefined> => {
     const isrc = song.attributes.isrc;
     if (!isrc) {
       toaster.error("この曲は登録できません");
@@ -102,7 +103,7 @@ export function useFavoriteSongs(publicId: string, favoriteSongs: Array<Favorite
   const updateFavoriteSong = async (
     isrc: string,
     decoration: FavoriteDecoration,
-  ): Promise<Error | undefined> => {
+  ): Promise<AppQueryError | undefined> => {
     const next = toSongInputs(favoriteSongs).map((item) =>
       item.isrc === isrc
         ? { ...item, comment: decoration.comment, emoji: decoration.emoji, color: decoration.color }
@@ -115,7 +116,7 @@ export function useFavoriteSongs(publicId: string, favoriteSongs: Array<Favorite
     toaster.success("好きな曲のメモを更新しました");
   };
 
-  const removeFavoriteSong = async (isrc: string): Promise<Error | undefined> => {
+  const removeFavoriteSong = async (isrc: string): Promise<AppQueryError | undefined> => {
     const next = toSongInputs(favoriteSongs).filter((item) => item.isrc !== isrc);
     const saved = await fromMutateAsync(saveSongsMutation.mutateAsync(next));
     if (saved instanceof Error) {
@@ -124,7 +125,10 @@ export function useFavoriteSongs(publicId: string, favoriteSongs: Array<Favorite
     toaster.success("好きな曲から削除しました");
   };
 
-  const moveFavoriteSong = async (index: number, direction: -1 | 1): Promise<Error | undefined> => {
+  const moveFavoriteSong = async (
+    index: number,
+    direction: -1 | 1,
+  ): Promise<AppQueryError | undefined> => {
     const reordered = moveItem(favoriteSongs, index, direction);
     if (!reordered) {
       return undefined;
@@ -163,7 +167,7 @@ export function useFavoriteArtists(publicId: string, favoriteArtists: Array<Favo
   const addFavoriteArtist = async (
     artist: AppleArtist,
     decoration: FavoriteDecoration,
-  ): Promise<Error | undefined> => {
+  ): Promise<AppQueryError | undefined> => {
     if (favoriteArtists.length >= FAVORITE_LIMIT) {
       toaster.error(`好きなアーティストは最大 ${FAVORITE_LIMIT} 件までです`);
       return undefined;
@@ -191,7 +195,7 @@ export function useFavoriteArtists(publicId: string, favoriteArtists: Array<Favo
   const updateFavoriteArtist = async (
     artistId: string,
     decoration: FavoriteDecoration,
-  ): Promise<Error | undefined> => {
+  ): Promise<AppQueryError | undefined> => {
     const next = toArtistInputs(favoriteArtists).map((item) =>
       item.artistId === artistId
         ? { ...item, comment: decoration.comment, emoji: decoration.emoji, color: decoration.color }
@@ -204,7 +208,7 @@ export function useFavoriteArtists(publicId: string, favoriteArtists: Array<Favo
     toaster.success("好きなアーティストのメモを更新しました");
   };
 
-  const removeFavoriteArtist = async (artistId: string): Promise<Error | undefined> => {
+  const removeFavoriteArtist = async (artistId: string): Promise<AppQueryError | undefined> => {
     const next = toArtistInputs(favoriteArtists).filter((item) => item.artistId !== artistId);
     const saved = await fromMutateAsync(saveArtistsMutation.mutateAsync(next));
     if (saved instanceof Error) {
@@ -216,7 +220,7 @@ export function useFavoriteArtists(publicId: string, favoriteArtists: Array<Favo
   const moveFavoriteArtist = async (
     index: number,
     direction: -1 | 1,
-  ): Promise<Error | undefined> => {
+  ): Promise<AppQueryError | undefined> => {
     const reordered = moveItem(favoriteArtists, index, direction);
     if (!reordered) {
       return undefined;

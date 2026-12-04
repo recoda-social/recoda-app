@@ -1,5 +1,5 @@
 import { createTaggedError, matchError } from "errore";
-import type { MusicKitSetupError } from "#/lib/musickit";
+import type { MusicKitSetupError } from "#/lib/musickit-errors";
 
 // 再生の失敗。preview-player の state.error に、文言ではなくこの Error の値として持つ。
 // 画面に出す文言は describePlaybackError で、失敗の種類ごとに決める。

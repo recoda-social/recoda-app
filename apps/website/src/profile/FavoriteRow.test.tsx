@@ -4,6 +4,7 @@ import { render } from "@testing-library/react";
 import { createAgent } from "@ui-sdk/react/agent";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { FavoriteRow } from "./FavoriteRow";
+import type { AppQueryError } from "#/lib/query";
 
 let approveConfirm = false;
 const agent = createAgent({
@@ -13,7 +14,7 @@ const agent = createAgent({
 describe("FavoriteRow agent readiness", () => {
   it("exposes named controls and gates removal behind data-agent-confirm", async () => {
     const onMove = vi.fn();
-    const onRemove = vi.fn(async (): Promise<Error | undefined> => undefined);
+    const onRemove = vi.fn(async (): Promise<AppQueryError | undefined> => undefined);
 
     render(
       <ul>

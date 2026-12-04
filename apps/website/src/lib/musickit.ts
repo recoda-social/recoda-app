@@ -1,6 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
-import { createTaggedError } from "errore";
 import { client, readApi } from "#/lib/api";
+import { MusicKitRequestError, MusicKitSetupError } from "#/lib/musickit-errors";
 import { toQueryFn } from "#/lib/query";
 
 // MusicKit on the Web（v3）のうち、この画面で使う部分だけの型。
@@ -153,16 +153,6 @@ let loadedInstance: MusicKitInstance | null = null;
 export function getLoadedMusicKit() {
   return loadedInstance;
 }
-
-export class MusicKitSetupError extends createTaggedError({
-  name: "MusicKitSetupError",
-  message: "Apple Music を使う準備ができませんでした",
-}) {}
-
-export class MusicKitRequestError extends createTaggedError({
-  name: "MusicKitRequestError",
-  message: "Apple Music のカタログを読めませんでした",
-}) {}
 
 async function setUpMusicKit(): Promise<MusicKitSetupError | MusicKitInstance> {
   const body = await readApi(client.api.music.token.$get());

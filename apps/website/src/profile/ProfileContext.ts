@@ -8,6 +8,7 @@ import type {
   ProfileView,
 } from "#/lib/profile";
 import { createCompoundContext } from "#/lib/compound";
+import type { AppQueryError } from "#/lib/query";
 
 type ProfileState = {
   user: Me;
@@ -33,23 +34,29 @@ type ProfileState = {
 };
 
 type ProfileActions = {
-  updateProfile: (input: { name: string; bio: string }) => Promise<Error | undefined>;
-  addFavoriteSong: (song: AppleSong, decoration: FavoriteDecoration) => Promise<Error | undefined>;
-  updateFavoriteSong: (isrc: string, decoration: FavoriteDecoration) => Promise<Error | undefined>;
-  removeFavoriteSong: (isrc: string) => Promise<Error | undefined>;
-  moveFavoriteSong: (index: number, direction: -1 | 1) => Promise<Error | undefined>;
+  updateProfile: (input: { name: string; bio: string }) => Promise<AppQueryError | undefined>;
+  addFavoriteSong: (
+    song: AppleSong,
+    decoration: FavoriteDecoration,
+  ) => Promise<AppQueryError | undefined>;
+  updateFavoriteSong: (
+    isrc: string,
+    decoration: FavoriteDecoration,
+  ) => Promise<AppQueryError | undefined>;
+  removeFavoriteSong: (isrc: string) => Promise<AppQueryError | undefined>;
+  moveFavoriteSong: (index: number, direction: -1 | 1) => Promise<AppQueryError | undefined>;
   addFavoriteArtist: (
     artist: AppleArtist,
     decoration: FavoriteDecoration,
-  ) => Promise<Error | undefined>;
+  ) => Promise<AppQueryError | undefined>;
   updateFavoriteArtist: (
     artistId: string,
     decoration: FavoriteDecoration,
-  ) => Promise<Error | undefined>;
-  removeFavoriteArtist: (artistId: string) => Promise<Error | undefined>;
-  moveFavoriteArtist: (index: number, direction: -1 | 1) => Promise<Error | undefined>;
-  deletePost: (postId: string) => Promise<Error | undefined>;
-  toggleLike: (postId: string, liked: boolean) => Promise<Error | undefined>;
+  ) => Promise<AppQueryError | undefined>;
+  removeFavoriteArtist: (artistId: string) => Promise<AppQueryError | undefined>;
+  moveFavoriteArtist: (index: number, direction: -1 | 1) => Promise<AppQueryError | undefined>;
+  deletePost: (postId: string) => Promise<AppQueryError | undefined>;
+  toggleLike: (postId: string, liked: boolean) => Promise<AppQueryError | undefined>;
   fetchMorePosts: () => void;
   recordPlayedSong: (song: { songId: string; isrc: string }) => void;
 };

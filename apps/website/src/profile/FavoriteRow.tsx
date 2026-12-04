@@ -18,6 +18,7 @@ import { favoriteStyles as styles } from "./favorite-styles";
 import { ChevronDownIcon, ChevronUpIcon, TrashIcon } from "./icons";
 import { createCompoundContext, defineCompound } from "#/lib/compound";
 import { orThrow } from "#/lib/query";
+import type { AppQueryError } from "#/lib/query";
 
 type FavoriteRowContextValue = {
   state: {
@@ -27,7 +28,7 @@ type FavoriteRowContextValue = {
   };
   actions: {
     move: (direction: -1 | 1) => void;
-    remove: () => Promise<Error | undefined>;
+    remove: () => Promise<AppQueryError | undefined>;
   };
   meta: {
     label: string;
@@ -57,7 +58,7 @@ function Root({
   label: string;
   noun: string;
   onMove: (direction: -1 | 1) => void;
-  onRemove: () => Promise<Error | undefined>;
+  onRemove: () => Promise<AppQueryError | undefined>;
   children: ReactNode;
 }) {
   const accentStyle = color ? favoriteAccentStyles[color] : null;

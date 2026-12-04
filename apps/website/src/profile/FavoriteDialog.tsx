@@ -20,6 +20,7 @@ import { favoriteStyles as styles } from "./favorite-styles";
 import { EditIcon, SearchIcon } from "./icons";
 import { createCompoundContext, defineCompound } from "#/lib/compound";
 import type { NotFunction } from "#/lib/compound";
+import type { AppQueryError } from "#/lib/query";
 
 const EMPTY_DECORATION: FavoriteDecoration = { comment: null, emoji: null, color: null };
 const EMPTY_META: Record<string, never> = {};
@@ -99,7 +100,7 @@ export function createFavoriteAddContext<T extends NotFunction>() {
     isSelectable?: (item: T) => boolean;
     saving: boolean;
     fieldPrefix: string;
-    onAdd: (item: T, decoration: FavoriteDecoration) => Promise<Error | undefined>;
+    onAdd: (item: T, decoration: FavoriteDecoration) => Promise<AppQueryError | undefined>;
     children: ReactNode;
   }) {
     const [open, setOpen] = useState(false);
@@ -244,7 +245,7 @@ function EditProvider({
   initial: FavoriteDecoration;
   saving: boolean;
   fieldPrefix: string;
-  onSave: (decoration: FavoriteDecoration) => Promise<Error | undefined>;
+  onSave: (decoration: FavoriteDecoration) => Promise<AppQueryError | undefined>;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -450,7 +451,7 @@ export function EditFavoriteDialog({
   initial: FavoriteDecoration;
   fieldPrefix: string;
   saving: boolean;
-  onSave: (decoration: FavoriteDecoration) => Promise<Error | undefined>;
+  onSave: (decoration: FavoriteDecoration) => Promise<AppQueryError | undefined>;
 }) {
   return (
     <FavoriteDialog.EditProvider
