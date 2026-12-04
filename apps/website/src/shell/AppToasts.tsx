@@ -13,6 +13,7 @@ import { createContext, use, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { chatMedia, chatTokens as t } from "#/chat/tokens.stylex";
 import { motion } from "#/motion.stylex";
+import { defineCompound } from "#/lib/compound";
 
 type AppToastState = Record<string, never>;
 
@@ -95,10 +96,7 @@ function Viewport({ side = "bottom", align = "end", regionStyle }: ViewportProps
   );
 }
 
-export const AppToasts = {
-  Provider,
-  Viewport,
-};
+export const AppToasts = defineCompound({ Provider, Viewport });
 
 const styles = create({
   region: {

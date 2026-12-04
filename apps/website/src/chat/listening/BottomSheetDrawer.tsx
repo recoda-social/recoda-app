@@ -11,6 +11,7 @@ import { createContext, use, useCallback, useLayoutEffect, useRef } from "react"
 import type { ReactNode } from "react";
 import { motion } from "#/motion.stylex";
 import { chatTokens as t } from "../tokens.stylex";
+import { defineCompound } from "#/lib/compound";
 
 type BottomSheetContextValue = {
   state: {
@@ -140,13 +141,10 @@ function Content({ children }: { children: ReactNode }) {
   );
 }
 
-export const BottomSheetDrawer = {
-  Root,
-  Trigger: DrawerTrigger,
-  Content,
-  Title: DrawerTitle,
-  Close: DrawerClose,
-};
+export const BottomSheetDrawer = defineCompound(
+  { Root, Content },
+  { Trigger: DrawerTrigger, Title: DrawerTitle, Close: DrawerClose },
+);
 
 const styles = create({
   backdrop: {

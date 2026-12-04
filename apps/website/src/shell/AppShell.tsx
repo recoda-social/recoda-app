@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { useAuth } from "#/auth/AuthContext";
 import { chatMedia, chatTokens as t } from "#/chat/tokens.stylex";
 import { motion } from "#/motion.stylex";
+import { defineCompound } from "#/lib/compound";
 
 /** 画面上部のバー。position（固定・sticky など）は style で渡す。 */
 function Topbar({ style, children }: { style?: StyleXStyles; children: ReactNode }) {
@@ -38,7 +39,7 @@ function SignOutButton() {
 }
 
 /** チャット画面とプロフィール画面で共通の、上部バーの部品。 */
-export const AppShell = { Topbar, BrandIcon, BrandName, SignOutButton };
+export const AppShell = defineCompound({ Topbar, BrandIcon, BrandName, SignOutButton });
 
 const styles = create({
   topbar: {

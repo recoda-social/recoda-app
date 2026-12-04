@@ -1,5 +1,6 @@
 import { create, props } from "@stylexjs/stylex";
 import type { StyleXStyles } from "@stylexjs/stylex";
+import { defineVariants } from "#/lib/compound";
 
 const baseStyles = create({
   base: {
@@ -78,4 +79,4 @@ function Labeled({
   );
 }
 
-export const TrackArt = { Decorative, Labeled };
+export const TrackArt = defineVariants({ Decorative, Labeled });

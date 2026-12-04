@@ -18,6 +18,7 @@ import type { FavoriteDecoration } from "#/lib/profile";
 import { FavoriteDecorationFields, validateDecoration } from "./FavoriteDecorationEditor";
 import { favoriteStyles as styles } from "./favorite-styles";
 import { EditIcon, SearchIcon } from "./icons";
+import { defineCompound } from "#/lib/compound";
 
 const EMPTY_DECORATION: FavoriteDecoration = { comment: null, emoji: null, color: null };
 const EMPTY_META: Record<string, never> = {};
@@ -451,16 +452,10 @@ function SearchSection({
   );
 }
 
-export const FavoriteDialog = {
-  EditProvider,
-  Trigger: DialogTrigger,
-  Content,
-  Form,
-  DecorationFields,
-  Footer,
-  SelectedBox,
-  SearchSection,
-};
+export const FavoriteDialog = defineCompound(
+  { EditProvider, Content, Form, DecorationFields, Footer, SelectedBox, SearchSection },
+  { Trigger: DialogTrigger },
+);
 
 /** 既存のお気に入りのメモ・絵文字・色を編集する明示的バリアント。 */
 export function EditFavoriteDialog({

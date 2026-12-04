@@ -16,6 +16,7 @@ import type { FavoriteDecoration } from "#/lib/profile";
 import { favoriteAccentStyles } from "./favorite-colors";
 import { favoriteStyles as styles } from "./favorite-styles";
 import { ChevronDownIcon, ChevronUpIcon, TrashIcon } from "./icons";
+import { defineCompound } from "#/lib/compound";
 
 type FavoriteRowContextValue = {
   state: {
@@ -215,7 +216,7 @@ function Comment({ children }: { children: string | null }) {
 }
 
 /** お気に入り 1 件分の行。Root が共有コンテキストを提供し、内部の部品を組み合わせる。 */
-export const FavoriteRow = {
+export const FavoriteRow = defineCompound({
   Root,
   Main,
   Rank,
@@ -226,4 +227,4 @@ export const FavoriteRow = {
   MoveButtons,
   RemoveDialog,
   Comment,
-};
+});

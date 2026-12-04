@@ -53,6 +53,7 @@ import { useComposerPopoverHeight } from "../use-composer-popover-height";
 import { BottomSheetDrawer } from "./BottomSheetDrawer";
 import { formatJapaneseDate, shiftDateKey } from "./calendar-utils";
 import { useListeningLog } from "./ListeningLogContext";
+import { defineCompound } from "#/lib/compound";
 
 type TargetDatePickerContextValue = {
   state: {
@@ -469,11 +470,11 @@ function ModeSwitch() {
   );
 }
 
-export const ListeningComposer = {
+export const ListeningComposer = defineCompound({
   ModeSwitch,
   TargetDatePicker: TargetDatePickerPill,
   SearchCombobox,
-};
+});
 
 const styles = create({
   modeSwitch: {

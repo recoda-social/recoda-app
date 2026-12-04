@@ -2,6 +2,7 @@ import { create, props as stylexProps } from "@stylexjs/stylex";
 import { createContext, use, useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 import { chatTokens as t } from "./tokens.stylex";
+import { defineCompound } from "#/lib/compound";
 
 type NoteGlyphKind = "eighth" | "beamed" | "quarter" | "double";
 type SpawnSide = "top" | "left" | "bottom" | "right";
@@ -508,10 +509,7 @@ function Overlay() {
   );
 }
 
-export const SearchingNotes = {
-  Provider,
-  Overlay,
-};
+export const SearchingNotes = defineCompound({ Provider, Overlay });
 
 const styles = create({
   layer: {

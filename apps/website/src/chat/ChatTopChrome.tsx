@@ -9,6 +9,7 @@ import { MiniPlayerBar } from "#/songs/MiniPlayerBar";
 import { useChat } from "./ChatContext";
 import { useListeningLog } from "./listening/ListeningLogContext";
 import { chatMedia, chatTokens as t } from "./tokens.stylex";
+import { defineCompound } from "#/lib/compound";
 
 type ChatTopChromeState = {
   isHeaderHidden: boolean;
@@ -127,7 +128,7 @@ function Player() {
   return <MiniPlayerBar style={styles.miniPlayer} />;
 }
 
-export const ChatTopChrome = {
+export const ChatTopChrome = defineCompound({
   Provider,
   Root,
   Bar,
@@ -135,7 +136,7 @@ export const ChatTopChrome = {
   Brand,
   Account,
   Player,
-};
+});
 
 const styles = create({
   // ChatWorkspace の upperStage 合成レイヤー内で描画され、複数行入力時は
