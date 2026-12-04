@@ -25,9 +25,6 @@ const TANSTACK_QUERY_RESTRICTION = {
   message:
     "TanStack Query は *Provider.tsx・lib/*.ts・use-*.ts でだけ使う。UI のコンポーネントは Provider の context から読む。",
 };
-// 制限に違反している既存のファイル。移し終えたファイルから外す。
-// ここに載っているファイルだけ warn にし、新しいファイルは最初から error にする。
-const COMPOSITION_MIGRATION_FILES = ["apps/website/src/history/HistoryScreen.tsx"];
 
 export default defineConfig({
   test: {
@@ -102,17 +99,6 @@ export default defineConfig({
         },
       },
       {
-        files: COMPOSITION_MIGRATION_FILES,
-        rules: {
-          "no-restricted-imports": [
-            "warn",
-            {
-              paths: [REACT19_RESTRICTION, CREATE_CONTEXT_RESTRICTION, TANSTACK_QUERY_RESTRICTION],
-            },
-          ],
-        },
-      },
-      {
         files: ["apps/website/src/**/*.tsx"],
         rules: {
           // しきい値は 2026-12-05 時点の分布から決めた（深さ 7 以上は 3 か所、150 行を超えるコンポーネントは 6 個）。
@@ -144,8 +130,6 @@ export default defineConfig({
       "composition/no-prop-driven-structure": "error",
       "react/no-clone-element": "error",
       "react/no-react-children": "error",
-      // 既存のコードに違反が 12 件あるため、直し終えるまで warn にする。
-      "react/jsx-no-constructed-context-values": "warn",
       "react/no-deriving-state-in-effects": "error",
       "vite-plus/prefer-vite-plus-imports": "error",
       // StyleX の公式の例（examples/example-vite-react の eslint.config.js）と同じルール。

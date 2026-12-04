@@ -1,16 +1,13 @@
 import { create, props } from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Button } from "@ui-sdk/react/button";
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 import { MusicNoteIcon } from "#/chat/icons";
-import { groupPostsByDate } from "#/chat/history-groups";
 import { chatMedia, chatTokens as t } from "#/chat/tokens.stylex";
 import type { Me } from "#/lib/auth";
-import { artworkUrl, catalogSongsQuery } from "#/lib/musickit";
+import { artworkUrl } from "#/lib/musickit";
 import type { AppleSong } from "#/lib/musickit";
 import type { PostView } from "#/lib/posts";
-import { authorPostsInfiniteQuery } from "#/lib/profile";
 import { motion } from "#/motion.stylex";
 import { ArrowLeftIcon } from "#/profile/icons";
 import { AppShell } from "#/shell/AppShell";
@@ -18,6 +15,7 @@ import { MiniPlayerBar } from "#/songs/MiniPlayerBar";
 import { PreviewToggle } from "#/songs/PreviewToggle";
 import { useRootBackground } from "#/lib/use-root-background";
 import { usePreviewPlayer } from "#/songs/preview-player";
+import { useHistoryPosts } from "./use-history-posts";
 
 function HistorySongItem({ post, catalogSong }: { post: PostView; catalogSong?: AppleSong }) {
   const songTitle = post.song?.title ?? "（曲名なし）";
@@ -53,33 +51,10 @@ function HistorySongItem({ post, catalogSong }: { post: PostView; catalogSong?: 
 }
 
 function HistoryList({ publicId }: { publicId: string }) {
-  const postsQuery = useInfiniteQuery(authorPostsInfiniteQuery(publicId));
+  const history = useHistoryPosts(publicId);
+  const { groups, catalogSongs } = history;
 
-  const posts = useMemo(
-    () => postsQuery.data?.pages.flatMap((page) => page.posts) ?? [],
-    [postsQuery.data],
-  );
-  const groups = useMemo(() => groupPostsByDate(posts), [posts]);
-
-  const songIds = useMemo(
-    () => posts.map((post) => post.song?.appleSongId).filter((id): id is string => Boolean(id)),
-    [posts],
-  );
-  const catalogQuery = useQuery(catalogSongsQuery(songIds));
-
-  const catalogSongs = useMemo(() => {
-    const byId = new Map<string, AppleSong>();
-    const byIsrc = new Map<string, AppleSong>();
-    for (const song of catalogQuery.data ?? []) {
-      byId.set(song.id, song);
-      if (song.attributes.isrc) {
-        byIsrc.set(song.attributes.isrc.toUpperCase(), song);
-      }
-    }
-    return { byId, byIsrc };
-  }, [catalogQuery.data]);
-
-  if (postsQuery.isPending) {
+  if (history.isPending) {
     return (
       <div {...props(styles.stateText)} aria-busy="true">
         履歴を読み込んでいます…
@@ -87,10 +62,10 @@ function HistoryList({ publicId }: { publicId: string }) {
     );
   }
 
-  if (postsQuery.isError) {
+  if (history.error) {
     return (
       <div role="alert" {...props(styles.errorText)}>
-        {postsQuery.error.message}
+        {history.error.message}
       </div>
     );
   }
@@ -126,15 +101,15 @@ function HistoryList({ publicId }: { publicId: string }) {
         );
       })}
 
-      {postsQuery.hasNextPage ? (
+      {history.hasNextPage ? (
         <div {...props(styles.moreWrap)}>
           <Button
             type="button"
-            disabled={postsQuery.isFetchingNextPage}
-            onClick={() => void postsQuery.fetchNextPage()}
+            disabled={history.isFetchingNextPage}
+            onClick={history.fetchNextPage}
             {...props(styles.moreBtn)}
           >
-            {postsQuery.isFetchingNextPage ? "読み込み中…" : "さらに読み込む"}
+            {history.isFetchingNextPage ? "読み込み中…" : "さらに読み込む"}
           </Button>
         </div>
       ) : null}
