@@ -48,6 +48,7 @@ function ComposerHarness({ onAddSong }: { onAddSong: (song: AppleSong) => void }
           songs: [],
           songsLoading: false,
           highlightedIndex: 0,
+          visibility: "public",
         },
         actions: {
           selectSong: vi.fn(),
@@ -62,6 +63,7 @@ function ComposerHarness({ onAddSong }: { onAddSong: (song: AppleSong) => void }
           moveHighlight: vi.fn(),
           registerTextarea: vi.fn(),
           registerComposer: vi.fn(),
+          setVisibility: vi.fn(),
         },
         meta: {
           maxLength: 500,

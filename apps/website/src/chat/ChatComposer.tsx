@@ -1,6 +1,12 @@
 import { create, props } from "@stylexjs/stylex";
 import { Button } from "@ui-sdk/react/button";
+import {
+  SegmentedControl,
+  SegmentedControlIndicator,
+  SegmentedControlItem,
+} from "@ui-sdk/react/segmented-control";
 import { Textarea } from "@ui-sdk/react/textarea";
+import type { PostVisibility } from "db/constants";
 import { useCallback, useLayoutEffect, useRef } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { artworkUrl } from "#/lib/musickit";
@@ -12,7 +18,15 @@ import { ChatDraftAssist } from "./ChatDraftAssist";
 import { ChatEmptyHints } from "./ChatEmptyHints";
 import { ChatSongPicker } from "./ChatSongPicker";
 import { useDraftAssist } from "./DraftAssistContext";
-import { ArrowUpIcon, CloseIcon, MusicNoteIcon, PlusIcon, SparklesIcon } from "./icons";
+import {
+  ArrowUpIcon,
+  CloseIcon,
+  EyeIcon,
+  EyeSlashIcon,
+  MusicNoteIcon,
+  PlusIcon,
+  SparklesIcon,
+} from "./icons";
 import { chatMedia, chatTokens as t } from "./tokens.stylex";
 
 function Form({ children }: { children: ReactNode }) {
@@ -256,11 +270,16 @@ function AssistButton() {
       onClick={actions.requestAssist}
     >
       <SparklesIcon />
-      <span>
-        {state.isLoading
-          ? "考え中…"
-          : `感想を書き足すヒント (${state.remainingCount}/${meta.maxAssistCount})`}
-      </span>
+      {state.isLoading ? (
+        <span>考え中…</span>
+      ) : (
+        <span>
+          {/* 狭い画面では送信ボタンが入力欄からはみ出さないよう、短い表記にする */}
+          <span {...props(styles.assistLabelLong)}>感想を書き足すヒント</span>
+          <span {...props(styles.assistLabelShort)}>ヒント</span> ({state.remainingCount}/
+          {meta.maxAssistCount})
+        </span>
+      )}
     </Button>
   );
 }
@@ -287,6 +306,64 @@ function Submit() {
   );
 }
 
+/**
+ * 次に送る感想の公開範囲を選ぶ。開いた目が「全員に公開」、斜線の入った目が「非公開」。
+ * 二つを並べて選ばれている方を塗るので、もう一方に切り替えられることが見て分かる。
+ * 形と色は、左に並ぶ ListeningComposer.ModeSwitch と同じにする。
+ */
+function VisibilitySwitch() {
+  const { state, actions } = useChat();
+
+  return (
+    <SegmentedControl
+      aria-label="公開範囲"
+      value={state.visibility}
+      onValueChange={(next) => {
+        if (next === "public" || next === "private") {
+          actions.setVisibility(next);
+        }
+      }}
+      {...props(styles.visibilitySwitch)}
+    >
+      <SegmentedControlIndicator {...props(styles.visibilityIndicator)} />
+      <VisibilityOption value="public" label="全員に公開">
+        <EyeIcon />
+      </VisibilityOption>
+      <VisibilityOption value="private" label="非公開">
+        <EyeSlashIcon />
+      </VisibilityOption>
+    </SegmentedControl>
+  );
+}
+
+/** 公開範囲の選択肢を一つ描く。アイコンだけを見せ、label は読み上げとホバー時の説明に使う。 */
+function VisibilityOption({
+  value,
+  label,
+  children,
+}: {
+  value: PostVisibility;
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <SegmentedControlItem
+      value={value}
+      aria-label={label}
+      render={(itemProps, itemState) => (
+        <button
+          type="button"
+          title={label}
+          {...itemProps}
+          {...props(styles.visibilityBtn, itemState.checked && styles.visibilityBtnActive)}
+        />
+      )}
+    >
+      {children}
+    </SegmentedControlItem>
+  );
+}
+
 export const ChatComposer = {
   Form,
   DraftAssist: ChatDraftAssist,
@@ -299,6 +376,7 @@ export const ChatComposer = {
   PickSongButton,
   AssistButton,
   Submit,
+  VisibilitySwitch,
 };
 
 const styles = create({
@@ -518,6 +596,75 @@ const styles = create({
       [chatMedia.reducedMotion]: "background-color 120ms ease",
     },
   },
+  // visibilitySwitch・visibilityIndicator・visibilityBtn は ListeningComposer.ModeSwitch と同じ値。
+  // ボタンはアイコンだけなので、幅を固定する。
+  visibilitySwitch: {
+    position: "relative",
+    display: "inline-flex",
+    gap: 2,
+    padding: 2,
+    pointerEvents: "auto",
+    backgroundColor: t.bg,
+    borderColor: t.border,
+    borderStyle: "solid",
+    borderWidth: 1,
+    borderRadius: 9999,
+    isolation: "isolate",
+  },
+  // 位置は left ではなく transform で動かす（レイアウトを計算し直さずに GPU で動く）。
+  // 二つの選択肢は同じ幅なので、幅は動かさない。
+  visibilityIndicator: {
+    position: "absolute",
+    top: "var(--segmented-control-indicator-top)",
+    left: 0,
+    zIndex: -1,
+    width: "var(--segmented-control-indicator-width)",
+    height: "var(--segmented-control-indicator-height)",
+    backgroundColor: t.primary,
+    borderRadius: 9999,
+    transform: "translateX(var(--segmented-control-indicator-left))",
+    transition: {
+      default: `transform 180ms ${motion.easeInOut}`,
+      [chatMedia.reducedMotion]: "none",
+      // 最初に置かれたとき（data-activation-direction="none"）は動かさない。
+      // 「曲だけを記録」から戻ったときなど、作り直された直後に左端から滑ってくるのを防ぐ。
+      ':is([data-activation-direction="none"])': "none",
+    },
+  },
+  visibilityBtn: {
+    display: "grid",
+    placeItems: "center",
+    width: 36,
+    height: 26,
+    padding: 0,
+    color: t.muted,
+    touchAction: "manipulation",
+    cursor: "pointer",
+    backgroundColor: "transparent",
+    borderStyle: "none",
+    borderWidth: 0,
+    borderRadius: 9999,
+    // 背景が着くのと同時に色が変わるよう、背景と同じ長さと曲線にする。
+    transition: {
+      default: `color 180ms ${motion.easeInOut}`,
+      [chatMedia.reducedMotion]: "none",
+    },
+  },
+  visibilityBtnActive: {
+    color: t.primaryFg,
+  },
+  assistLabelLong: {
+    display: {
+      default: "inline",
+      [chatMedia.compact]: "none",
+    },
+  },
+  assistLabelShort: {
+    display: {
+      default: "none",
+      [chatMedia.compact]: "inline",
+    },
+  },
   assistBtn: {
     cursor: {
       default: "pointer",
@@ -530,6 +677,7 @@ const styles = create({
   },
   submitGroup: {
     display: "flex",
+    flexShrink: 0,
     gap: {
       default: 10,
       [chatMedia.compact]: 8,

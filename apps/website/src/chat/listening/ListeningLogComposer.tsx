@@ -489,18 +489,24 @@ const styles = create({
     borderRadius: 9999,
     isolation: "isolate",
   },
+  // 位置は left ではなく transform で動かす（レイアウトを計算し直さずに GPU で動く）。
+  // 二つの選択肢は文字数が違い幅も違うので、幅だけは width で合わせる。
   modeIndicator: {
     position: "absolute",
     top: "var(--segmented-control-indicator-top)",
-    left: "var(--segmented-control-indicator-left)",
+    left: 0,
     zIndex: -1,
     width: "var(--segmented-control-indicator-width)",
     height: "var(--segmented-control-indicator-height)",
     backgroundColor: t.primary,
     borderRadius: 9999,
+    transform: "translateX(var(--segmented-control-indicator-left))",
     transition: {
-      default: `left 180ms ${motion.easeOut}, width 180ms ${motion.easeOut}`,
+      default: `transform 180ms ${motion.easeInOut}, width 180ms ${motion.easeInOut}`,
       [chatMedia.reducedMotion]: "none",
+      // 最初に置かれたとき（data-activation-direction="none"）は動かさない。
+      // 「曲だけを記録」から戻ったときなど、作り直された直後に左端から滑ってくるのを防ぐ。
+      ':is([data-activation-direction="none"])': "none",
     },
   },
   modeBtn: {
@@ -519,7 +525,11 @@ const styles = create({
     borderStyle: "none",
     borderWidth: 0,
     borderRadius: 9999,
-    transition: "color 150ms ease",
+    // 背景が着くのと同時に色が変わるよう、背景と同じ長さと曲線にする。
+    transition: {
+      default: `color 180ms ${motion.easeInOut}`,
+      [chatMedia.reducedMotion]: "none",
+    },
   },
   modeBtnActive: {
     color: t.primaryFg,
