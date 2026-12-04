@@ -307,7 +307,7 @@ function Submit() {
 }
 
 /**
- * 次に送る感想の公開範囲を選ぶ。開いた目が「全員に公開」、斜線の入った目が「自分だけ」。
+ * 次に送る感想の公開範囲を選ぶ。開いた目が「全員に公開」、斜線の入った目が「非公開」。
  * 二つを並べて選ばれている方を塗るので、もう一方に切り替えられることが見て分かる。
  * 形と色は、左に並ぶ ListeningComposer.ModeSwitch と同じにする。
  */
@@ -329,7 +329,7 @@ function VisibilitySwitch() {
       <VisibilityOption value="public" label="全員に公開">
         <EyeIcon />
       </VisibilityOption>
-      <VisibilityOption value="private" label="自分だけ">
+      <VisibilityOption value="private" label="非公開">
         <EyeSlashIcon />
       </VisibilityOption>
     </SegmentedControl>
