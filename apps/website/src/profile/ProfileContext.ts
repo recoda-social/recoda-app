@@ -33,17 +33,23 @@ type ProfileState = {
 };
 
 type ProfileActions = {
-  updateProfile: (input: { name: string; bio: string }) => Promise<void>;
-  addFavoriteSong: (song: AppleSong, decoration: FavoriteDecoration) => Promise<void>;
-  updateFavoriteSong: (isrc: string, decoration: FavoriteDecoration) => Promise<void>;
-  removeFavoriteSong: (isrc: string) => Promise<void>;
-  moveFavoriteSong: (index: number, direction: -1 | 1) => Promise<void>;
-  addFavoriteArtist: (artist: AppleArtist, decoration: FavoriteDecoration) => Promise<void>;
-  updateFavoriteArtist: (artistId: string, decoration: FavoriteDecoration) => Promise<void>;
-  removeFavoriteArtist: (artistId: string) => Promise<void>;
-  moveFavoriteArtist: (index: number, direction: -1 | 1) => Promise<void>;
-  deletePost: (postId: string) => Promise<void>;
-  toggleLike: (postId: string, liked: boolean) => Promise<void>;
+  updateProfile: (input: { name: string; bio: string }) => Promise<Error | undefined>;
+  addFavoriteSong: (song: AppleSong, decoration: FavoriteDecoration) => Promise<Error | undefined>;
+  updateFavoriteSong: (isrc: string, decoration: FavoriteDecoration) => Promise<Error | undefined>;
+  removeFavoriteSong: (isrc: string) => Promise<Error | undefined>;
+  moveFavoriteSong: (index: number, direction: -1 | 1) => Promise<Error | undefined>;
+  addFavoriteArtist: (
+    artist: AppleArtist,
+    decoration: FavoriteDecoration,
+  ) => Promise<Error | undefined>;
+  updateFavoriteArtist: (
+    artistId: string,
+    decoration: FavoriteDecoration,
+  ) => Promise<Error | undefined>;
+  removeFavoriteArtist: (artistId: string) => Promise<Error | undefined>;
+  moveFavoriteArtist: (index: number, direction: -1 | 1) => Promise<Error | undefined>;
+  deletePost: (postId: string) => Promise<Error | undefined>;
+  toggleLike: (postId: string, liked: boolean) => Promise<Error | undefined>;
   fetchMorePosts: () => void;
   recordPlayedSong: (song: { songId: string; isrc: string }) => void;
 };

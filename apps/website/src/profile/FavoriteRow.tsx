@@ -17,6 +17,7 @@ import { favoriteAccentStyles } from "./favorite-colors";
 import { favoriteStyles as styles } from "./favorite-styles";
 import { ChevronDownIcon, ChevronUpIcon, TrashIcon } from "./icons";
 import { createCompoundContext, defineCompound } from "#/lib/compound";
+import { orThrow } from "#/lib/query";
 
 type FavoriteRowContextValue = {
   state: {
@@ -26,7 +27,7 @@ type FavoriteRowContextValue = {
   };
   actions: {
     move: (direction: -1 | 1) => void;
-    remove: () => Promise<void>;
+    remove: () => Promise<Error | undefined>;
   };
   meta: {
     label: string;
@@ -56,7 +57,7 @@ function Root({
   label: string;
   noun: string;
   onMove: (direction: -1 | 1) => void;
-  onRemove: () => Promise<void>;
+  onRemove: () => Promise<Error | undefined>;
   children: ReactNode;
 }) {
   const accentStyle = color ? favoriteAccentStyles[color] : null;
@@ -194,7 +195,7 @@ function RemoveDialog() {
           <AlertDialogClose
             value="confirm"
             data-agent-confirm={`「${meta.label}」を${meta.noun}から削除します`}
-            action={actions.remove}
+            action={() => orThrow(actions.remove())}
             {...props(styles.dangerBtn)}
           >
             リストから外す

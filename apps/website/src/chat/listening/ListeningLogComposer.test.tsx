@@ -87,7 +87,7 @@ function ComposerHarness({ onAddSong }: { onAddSong: (song: AppleSong) => void }
             logsByDate: new Map(),
             selectedEntries: [],
             isLoading: false,
-            errorMessage: null,
+            error: null,
             searchQuery,
             searchResults: searchQuery.trim() ? [sampleSong] : [],
             searchLoading: false,

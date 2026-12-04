@@ -37,22 +37,19 @@ type SearchingNotesContextValue = {
   };
   actions: {
     setActive: (active: boolean) => void;
+    registerTarget: (node: HTMLElement | null) => void;
   };
   meta: {
     targetRef: RefObject<HTMLElement | null>;
-    registerTarget: (node: HTMLElement | null) => void;
   };
 };
 
-// Provider がなくても Overlay は止まった状態で描けるので、Provider の外では null を返す hook を使う。
-const [SearchingNotesContext, , useOptionalSearchingNotes] =
+const [SearchingNotesContext, useSearchingNotes] =
   createCompoundContext<SearchingNotesContextValue>(
     "useSearchingNotes は SearchingNotes.Provider の中で使う",
   );
 
-export function useSearchingNotes(): SearchingNotesContextValue | null {
-  return useOptionalSearchingNotes();
-}
+export { useSearchingNotes };
 
 const MAX_CONCURRENT_NOTES = 10;
 const KEYFRAME_SAMPLES = 36;
@@ -382,8 +379,8 @@ function Provider({
     <SearchingNotesContext
       value={{
         state: { active, speedScale },
-        actions: { setActive: setInternalActive },
-        meta: { targetRef, registerTarget },
+        actions: { setActive: setInternalActive, registerTarget },
+        meta: { targetRef },
       }}
     >
       {children}
@@ -392,10 +389,9 @@ function Provider({
 }
 
 function Overlay() {
-  const ctx = useOptionalSearchingNotes();
-  const active = ctx?.state.active ?? false;
-  const speedScale = ctx?.state.speedScale ?? 1;
-  const targetRef = ctx?.meta.targetRef;
+  const { state, meta } = useSearchingNotes();
+  const { active, speedScale } = state;
+  const { targetRef } = meta;
 
   const reducedMotion = useReducedMotion();
   const layerRef = useRef<HTMLDivElement | null>(null);
@@ -424,7 +420,7 @@ function Overlay() {
       const width = layerRect && layerRect.width > 0 ? layerRect.width : 420;
       const height = layerRect && layerRect.height > 0 ? layerRect.height : 130;
 
-      const targetEl = targetRef?.current;
+      const targetEl = targetRef.current;
       let target: Point;
       if (layerRect && targetEl) {
         const targetRect = targetEl.getBoundingClientRect();

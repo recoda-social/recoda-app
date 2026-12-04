@@ -14,19 +14,44 @@ export type CompoundContextValue<State, Actions, Meta> = {
 type ContextValueShape = CompoundContextValue<object, object, object>;
 
 /**
+ * 関数でない値。関数は apply・call・bind を持つので、それらを持たない値として表す。
+ * 型の引数（FavoriteDialog の T など）にも、この型を制約として付けられる。
+ */
+export type NotFunction =
+  | string
+  | number
+  | boolean
+  | bigint
+  | symbol
+  | null
+  | undefined
+  | (object & { apply?: never; call?: never; bind?: never });
+
+/**
+ * context の値の契約（state-context-interface）。
+ * state は描画に使う値だけを持ち、関数を置かない。actions は操作だけを持ち、関数以外を置かない。
+ * meta（ref、ライブラリのインスタンス、固定の設定）は縛らない。
+ */
+type ContextValueContract<Value extends ContextValueShape> = {
+  // 外から来る値の辞書ではなく、state の各キーに「関数でない」という制約をかけるための型なので、値が和でよい。
+  // oxlint-disable-next-line quality/no-unsafe-dictionary-type
+  state: Record<keyof Value["state"], NotFunction>;
+  actions: { [Key in keyof Value["actions"]]: (...args: never) => void };
+  meta: object;
+};
+
+/**
  * compound components の context と、それを読む hook を作る。
  * 値の型は state・actions・meta の 3 つを持つものに限る（state-context-interface）。
  *
- * 戻り値は [context, hook, 省略できる hook] の 3 つ。
- * - hook は Provider の外で呼ばれたら例外を投げる。Provider の外での呼び出しはプログラマーの誤りなので、
- *   値として返さない（docs/adr/0009-errors-as-values-with-errore.md）。
- * - 省略できる hook は Provider の外では null を返す。Provider がなくても動く部品のために使う。
+ * 戻り値は [context, hook] の 2 つ。hook は Provider の外で呼ばれたら例外を投げる。
+ * Provider の外での呼び出しはプログラマーの誤りなので、値として返さない（docs/adr/0009-errors-as-values-with-errore.md）。
  *
  * @param outsideProviderMessage hook が Provider の外で呼ばれたときの例外のメッセージ。
  */
-export function createCompoundContext<Value extends ContextValueShape>(
-  outsideProviderMessage: string,
-): readonly [Context<Value | null>, () => Value, () => Value | null] {
+export function createCompoundContext<
+  Value extends ContextValueShape & ContextValueContract<Value>,
+>(outsideProviderMessage: string): readonly [Context<Value | null>, () => Value] {
   const CompoundContext = createContext<Value | null>(null);
 
   function useCompoundContext(): Value {
@@ -37,11 +62,7 @@ export function createCompoundContext<Value extends ContextValueShape>(
     return value;
   }
 
-  function useOptionalCompoundContext(): Value | null {
-    return use(CompoundContext);
-  }
-
-  return [CompoundContext, useCompoundContext, useOptionalCompoundContext];
+  return [CompoundContext, useCompoundContext];
 }
 
 type AnyComponent = (props: never) => ReactNode;

@@ -13,7 +13,7 @@ const agent = createAgent({
 describe("FavoriteRow agent readiness", () => {
   it("exposes named controls and gates removal behind data-agent-confirm", async () => {
     const onMove = vi.fn();
-    const onRemove = vi.fn(async () => {});
+    const onRemove = vi.fn(async (): Promise<Error | undefined> => undefined);
 
     render(
       <ul>

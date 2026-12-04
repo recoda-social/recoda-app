@@ -69,7 +69,7 @@ export function PostDetailProvider({ postId, children }: { postId: string; child
         state: {
           post: postResult.data ?? null,
           isPostPending: postResult.isPending,
-          postError: postResult.isError ? postResult.error.message : null,
+          postError: postResult.isError ? postResult.error : null,
           similarPosts,
           isSimilarPending: similarResult.isPending,
           similarError: similarResult.isError ? similarResult.error.message : null,

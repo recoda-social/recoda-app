@@ -5,7 +5,8 @@ import { createCompoundContext } from "#/lib/compound";
 type SimilarPostsState = {
   posts: Array<PostView>;
   isPending: boolean;
-  error: string | null;
+  /** 取得の失敗。API が返した失敗の文言は message に入っている。 */
+  error: Error | null;
   includeSameSong: boolean;
 };
 

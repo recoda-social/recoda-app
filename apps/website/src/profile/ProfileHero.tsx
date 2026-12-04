@@ -106,12 +106,12 @@ function ProfileEditProvider({ children }: { children: ReactNode }) {
     if (bioLength > meta.userBioMax) {
       return;
     }
-    void actions
-      .updateProfile({ name: trimmedName, bio: bio.trim() })
-      .then(() => setOpen(false))
-      .catch(() => {
-        // エラー通知は Provider 側の toast で行う。
-      });
+    void actions.updateProfile({ name: trimmedName, bio: bio.trim() }).then((result) => {
+      // 失敗の通知は Provider 側の toast で行う。ダイアログは開いたままにする。
+      if (!(result instanceof Error)) {
+        setOpen(false);
+      }
+    });
   };
 
   return (

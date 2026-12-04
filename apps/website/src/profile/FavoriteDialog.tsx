@@ -19,6 +19,7 @@ import { FavoriteDecorationFields, validateDecoration } from "./FavoriteDecorati
 import { favoriteStyles as styles } from "./favorite-styles";
 import { EditIcon, SearchIcon } from "./icons";
 import { createCompoundContext, defineCompound } from "#/lib/compound";
+import type { NotFunction } from "#/lib/compound";
 
 const EMPTY_DECORATION: FavoriteDecoration = { comment: null, emoji: null, color: null };
 const EMPTY_META: Record<string, never> = {};
@@ -54,7 +55,7 @@ type FavoriteSearchUiContextValue = {
     query: string;
     resultCount: number;
     searching: boolean;
-    error: string | null;
+    error: Error | null;
   };
   actions: {
     setQuery: (value: string) => void;
@@ -68,7 +69,7 @@ const [FavoriteSearchUiContext, useFavoriteSearchUi] =
     "FavoriteDialog の検索部品は AddProvider の中で使う",
   );
 
-type TypedFavoriteSearchContextValue<T> = {
+type TypedFavoriteSearchContextValue<T extends NotFunction> = {
   state: {
     results: Array<T>;
     selected: T | null;
@@ -81,7 +82,7 @@ type TypedFavoriteSearchContextValue<T> = {
 };
 
 /** 検索対象の型 T ごとに型安全な AddProvider と Hook を生成する。 */
-export function createFavoriteAddContext<T>() {
+export function createFavoriteAddContext<T extends NotFunction>() {
   const [ItemContext, useFavoriteAdd] = createCompoundContext<TypedFavoriteSearchContextValue<T>>(
     "useFavoriteAdd は AddProvider の中で使う",
   );
@@ -94,11 +95,11 @@ export function createFavoriteAddContext<T>() {
     onAdd,
     children,
   }: {
-    searchFn: (query: string) => Promise<Array<T>>;
+    searchFn: (query: string) => Promise<Error | Array<T>>;
     isSelectable?: (item: T) => boolean;
     saving: boolean;
     fieldPrefix: string;
-    onAdd: (item: T, decoration: FavoriteDecoration) => Promise<void>;
+    onAdd: (item: T, decoration: FavoriteDecoration) => Promise<Error | undefined>;
     children: ReactNode;
   }) {
     const [open, setOpen] = useState(false);
@@ -107,7 +108,7 @@ export function createFavoriteAddContext<T>() {
     const [query, setQuery] = useState("");
     const [results, setResults] = useState<Array<T>>([]);
     const [searching, setSearching] = useState(false);
-    const [error, setError] = useState<string | null>(null);
+    const [error, setError] = useState<Error | null>(null);
     const savedScrollYRef = useRef<number | null>(null);
 
     const trimmedQuery = open ? query.trim() : "";
@@ -122,22 +123,18 @@ export function createFavoriteAddContext<T>() {
       const timer = window.setTimeout(() => {
         setSearching(true);
         setError(null);
-        searchFn(trimmedQuery)
-          .then((found) => {
-            if (cancelled) {
-              return;
-            }
-            setResults(found);
-            setSearching(false);
-          })
-          .catch((error_: unknown) => {
-            if (cancelled) {
-              return;
-            }
+        void searchFn(trimmedQuery).then((found) => {
+          if (cancelled) {
+            return;
+          }
+          setSearching(false);
+          if (found instanceof Error) {
             setResults([]);
-            setSearching(false);
-            setError(error_ instanceof Error ? error_.message : "検索に失敗しました");
-          });
+            setError(found);
+            return;
+          }
+          setResults(found);
+        });
       }, 220);
 
       return () => {
@@ -181,11 +178,12 @@ export function createFavoriteAddContext<T>() {
       if (!canSave || !selected) {
         return;
       }
-      void onAdd(selected, normalizeDecoration(decoration))
-        .then(() => onOpenChange(false))
-        .catch(() => {
-          // エラー通知は Provider 側の toast で行う。
-        });
+      void onAdd(selected, normalizeDecoration(decoration)).then((result) => {
+        // 失敗の通知は Provider 側の toast で行う。ダイアログは開いたままにする。
+        if (!(result instanceof Error)) {
+          onOpenChange(false);
+        }
+      });
     };
 
     const visibleResults = trimmedQuery ? results : [];
@@ -246,7 +244,7 @@ function EditProvider({
   initial: FavoriteDecoration;
   saving: boolean;
   fieldPrefix: string;
-  onSave: (decoration: FavoriteDecoration) => Promise<void>;
+  onSave: (decoration: FavoriteDecoration) => Promise<Error | undefined>;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -280,11 +278,12 @@ function EditProvider({
     if (!canSave) {
       return;
     }
-    void onSave(normalizeDecoration(decoration))
-      .then(() => setOpen(false))
-      .catch(() => {
-        // エラー通知は Provider 側の toast で行う。
-      });
+    void onSave(normalizeDecoration(decoration)).then((result) => {
+      // 失敗の通知は Provider 側の toast で行う。ダイアログは開いたままにする。
+      if (!(result instanceof Error)) {
+        setOpen(false);
+      }
+    });
   };
 
   return (
@@ -400,7 +399,7 @@ function SearchSection({
   const { query, resultCount, searching, error } = state;
   const status = searching
     ? "検索中…"
-    : (error ??
+    : (error?.message ??
       (query.trim() && resultCount === 0
         ? notFoundMessage
         : resultCount > 0
@@ -451,7 +450,7 @@ export function EditFavoriteDialog({
   initial: FavoriteDecoration;
   fieldPrefix: string;
   saving: boolean;
-  onSave: (decoration: FavoriteDecoration) => Promise<void>;
+  onSave: (decoration: FavoriteDecoration) => Promise<Error | undefined>;
 }) {
   return (
     <FavoriteDialog.EditProvider

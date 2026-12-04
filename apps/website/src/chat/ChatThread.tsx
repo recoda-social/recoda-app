@@ -207,12 +207,12 @@ function SimilarPostCard({
 
 function AssistantSimilarReplyContent() {
   const { state, actions, meta } = useSimilarPosts();
-  const searchingNotes = useSearchingNotes();
+  const { registerTarget } = useSearchingNotes().actions;
 
   return (
     <article {...props(styles.turn, styles.turnAssistant, styles.turnAssistantEnter)}>
       <img
-        ref={searchingNotes?.meta.registerTarget}
+        ref={registerTarget}
         src="/recoda-icon.png"
         alt=""
         aria-hidden="true"
@@ -241,7 +241,7 @@ function AssistantSimilarReplyContent() {
 
         {state.error ? (
           <p role="alert" {...props(styles.errorText)}>
-            {state.error}
+            {state.error.message}
           </p>
         ) : null}
 

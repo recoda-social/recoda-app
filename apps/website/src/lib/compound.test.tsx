@@ -5,16 +5,11 @@ import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { createCompoundContext, defineCompound, defineVariants } from "./compound";
 
-const [SampleContext, useSample, useOptionalSample] = createCompoundContext<{
+const [SampleContext, useSample] = createCompoundContext<{
   state: { count: number };
   actions: { increment: () => void };
   meta: { label: string };
 }>("useSample は SampleProvider の中で使う");
-
-function OptionalCount() {
-  const value = useOptionalSample();
-  return <span>{value ? value.state.count : "Provider の外"}</span>;
-}
 
 function Count() {
   const { state, meta } = useSample();
@@ -107,11 +102,6 @@ describe("createCompoundContext", () => {
     expect(() => render(<Count />)).toThrow("useSample は SampleProvider の中で使う");
     consoleError.mockRestore();
   });
-
-  it("省略できる hook は、Provider の外では null を返す", () => {
-    const { getByText } = render(<OptionalCount />);
-    expect(getByText("Provider の外")).toBeTruthy();
-  });
 });
 
 describe("defineCompound", () => {
@@ -141,5 +131,38 @@ describe("defineVariants", () => {
   it("boolean の props を受け取る変種は型エラーになる", () => {
     // @ts-expect-error 変種は boolean の props を受け取れない
     defineVariants({ Decorative, Art });
+  });
+});
+
+describe("createCompoundContext の値の契約", () => {
+  it("state に関数を置くと、型エラーになる", () => {
+    type StateWithFunction = {
+      state: { open: boolean; toggle: () => void };
+      actions: { close: () => void };
+      meta: object;
+    };
+    // @ts-expect-error state.toggle は関数なので、actions に置く
+    const result = createCompoundContext<StateWithFunction>("x");
+    expect(result).toHaveLength(2);
+  });
+
+  it("actions に関数以外を置くと、型エラーになる", () => {
+    type ActionsWithValue = {
+      state: { open: boolean };
+      actions: { count: number; close: () => void };
+      meta: object;
+    };
+    // @ts-expect-error actions.count は関数でないので、state に置く
+    const result = createCompoundContext<ActionsWithValue>("x");
+    expect(result).toHaveLength(2);
+  });
+
+  it("meta には ref やライブラリのインスタンス（関数を含む）を置ける", () => {
+    type WithInstance = {
+      state: { items: Array<{ id: string }> };
+      actions: Record<string, never>;
+      meta: { toaster: () => void; inputRef: { current: null } };
+    };
+    expect(createCompoundContext<WithInstance>("x")).toHaveLength(2);
   });
 });

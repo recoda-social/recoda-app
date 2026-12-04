@@ -16,7 +16,8 @@ type ListeningLogState = {
   logsByDate: Map<string, Array<ListeningLogView>>;
   selectedEntries: Array<ListeningLogView>;
   isLoading: boolean;
-  errorMessage: string | null;
+  /** 読み込みか保存の失敗。API が返した失敗の文言は message に入っている。 */
+  error: Error | null;
   searchQuery: string;
   searchResults: Array<AppleSong>;
   searchLoading: boolean;

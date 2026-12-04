@@ -5,7 +5,8 @@ import { createCompoundContext } from "#/lib/compound";
 type PostDetailState = {
   post: PostView | null;
   isPostPending: boolean;
-  postError: string | null;
+  /** 投稿の取得の失敗。API が返した失敗の文言は message に入っている。 */
+  postError: Error | null;
   similarPosts: Array<PostView>;
   isSimilarPending: boolean;
   similarError: string | null;
