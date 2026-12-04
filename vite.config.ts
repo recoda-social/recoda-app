@@ -60,7 +60,12 @@ export default defineConfig({
       {
         // errore の方式を website で守らせる。テストは対象にしない。
         files: ["apps/website/src/**/*.{ts,tsx}"],
-        rules: { "errore/no-exceptions": "error" },
+        rules: {
+          "errore/no-exceptions": "error",
+          "errore/wrap-query-fn": "error",
+          "errore/wrap-api-call": "error",
+          "errore/wrap-mutate-async": "error",
+        },
       },
       {
         // 例外として残してよい場所（docs/adr/0009-errors-as-values-with-errore.md）：
@@ -70,7 +75,12 @@ export default defineConfig({
           "apps/website/src/lib/query.ts",
           "apps/website/src/**/*.test.{ts,tsx}",
         ],
-        rules: { "errore/no-exceptions": "off" },
+        rules: {
+          "errore/no-exceptions": "off",
+          "errore/wrap-query-fn": "off",
+          "errore/wrap-api-call": "off",
+          "errore/wrap-mutate-async": "off",
+        },
       },
       ...(cloudflare.overrides ?? []),
       // vercel-composition-patterns の検査（レイヤー A：組み込みルール）。
