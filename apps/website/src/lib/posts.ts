@@ -1,4 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
+import type { PostVisibility } from "db/constants";
 import type { InferResponseType } from "hono/client";
 import { client } from "#/lib/api";
 
@@ -13,6 +14,7 @@ export async function createPost(input: {
   isrc: string;
   content: string;
   listenedOn?: string;
+  visibility?: PostVisibility;
 }) {
   const res = await client.api.posts.$post({ json: input });
   const body = await res.json();

@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { POST_CONTENT_MAX } from "db/constants";
+import type { PostVisibility } from "db/constants";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { searchSongs } from "#/lib/musickit";
@@ -47,6 +48,7 @@ export function ChatProvider({
   const [songs, setSongs] = useState<Array<AppleSong>>([]);
   const [songsLoading, setSongsLoading] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(0);
+  const [visibility, setVisibility] = useState<PostVisibility>("public");
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const composerRef = useRef<HTMLElement | null>(null);
   const [composerEl, setComposerEl] = useState<HTMLElement | null>(null);
@@ -211,7 +213,13 @@ export function ChatProvider({
     setSelectedSong(null);
     setDraft("");
 
-    mutation.mutate({ songId: song.id, isrc, content, listenedOn: getTodayDateKey() });
+    mutation.mutate({
+      songId: song.id,
+      isrc,
+      content,
+      listenedOn: getTodayDateKey(),
+      visibility,
+    });
   };
 
   return (
@@ -233,6 +241,7 @@ export function ChatProvider({
           songs: visibleSongs,
           songsLoading: visibleSongsLoading,
           highlightedIndex: visibleHighlightedIndex,
+          visibility,
         },
         actions: {
           selectSong,
@@ -247,6 +256,7 @@ export function ChatProvider({
           moveHighlight,
           registerTextarea,
           registerComposer,
+          setVisibility,
         },
         meta: {
           maxLength: POST_CONTENT_MAX,

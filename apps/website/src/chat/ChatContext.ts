@@ -1,5 +1,6 @@
 import { createContext, use } from "react";
 import type { RefObject } from "react";
+import type { PostVisibility } from "db/constants";
 import type { AppleSong } from "#/lib/musickit";
 import type { ChatTurn } from "./types";
 
@@ -21,6 +22,8 @@ type ChatState = {
   songs: Array<AppleSong>;
   songsLoading: boolean;
   highlightedIndex: number;
+  /** 次に送る感想の公開範囲。投稿したあとも、変えるまで同じ値を使う */
+  visibility: PostVisibility;
 };
 
 type ChatActions = {
@@ -36,6 +39,7 @@ type ChatActions = {
   moveHighlight: (direction: -1 | 1) => void;
   registerTextarea: (el: HTMLTextAreaElement | null) => void;
   registerComposer: (el: HTMLElement | null) => void;
+  setVisibility: (visibility: PostVisibility) => void;
 };
 
 type ChatMeta = {

@@ -1,7 +1,8 @@
 import { create, keyframes, props } from "@stylexjs/stylex";
 import { Avatar, AvatarFallback, AvatarImage } from "@ui-sdk/react/avatar";
 import { Toggle } from "@ui-sdk/react/toggle";
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import type { Me } from "#/lib/auth";
 import { artworkUrl } from "#/lib/musickit";
 import type { AppleSong } from "#/lib/musickit";
@@ -9,7 +10,7 @@ import type { PostView } from "#/lib/posts";
 import { motion } from "#/motion.stylex";
 import { PreviewToggle } from "#/songs/PreviewToggle";
 import { useChat } from "./ChatContext";
-import { MusicNoteIcon } from "./icons";
+import { EyeSlashIcon, MusicNoteIcon } from "./icons";
 import { SearchingNotes, useSearchingNotes } from "./SearchingNotes";
 import { useSimilarPosts } from "./SimilarPostsContext";
 import { SimilarPostsProvider } from "./SimilarPostsProvider";
@@ -312,6 +313,46 @@ function groupExchanges(turns: ReadonlyArray<ChatTurn>): Array<ChatExchange> {
   return exchanges;
 }
 
+/**
+ * 公開範囲を切り替えたときだけ、新しい案内を下から浮かび上がらせる（状態の変化を伝えるため）。
+ * ページを開いたときの案内には付けない。トップページは日に何度も開くので、毎回動くと邪魔になる。
+ */
+function WelcomeSwap({ children }: { children: ReactNode }) {
+  return <div {...props(styles.welcomeSwap)}>{children}</div>;
+}
+
+/** 投稿がまだないときの案内。公開範囲が「全員に公開」のときに出す。 */
+function PublicWelcome() {
+  return (
+    <section {...props(styles.welcome)} aria-label="はじめる">
+      <h1 {...props(styles.welcomeTitle)}>どの曲の感想を残しますか？</h1>
+      <p {...props(styles.welcomeDesc, styles.welcomeDescDesktop)}>
+        入力欄で <code {...props(styles.inlineCode)}>@</code> または{" "}
+        <code {...props(styles.inlineCode)}>/</code>{" "}
+        を押して曲を検索し、感想を送ると近い感覚の曲が返ってきます。
+      </p>
+      <p {...props(styles.welcomeDesc, styles.welcomeDescMobile)}>
+        曲を選んで感想を送ると、近い感覚の曲が返ってきます。
+      </p>
+    </section>
+  );
+}
+
+/** 投稿がまだないときの案内。公開範囲が「自分だけ」のときに出し、だれに見えるのかを説明する。 */
+function PrivateWelcome() {
+  return (
+    <section {...props(styles.welcome)} aria-label="自分だけの記録">
+      <span {...props(styles.welcomeBadge)}>
+        <EyeSlashIcon size={18} />
+      </span>
+      <h1 {...props(styles.welcomeTitle)}>自分だけの記録</h1>
+      <p {...props(styles.welcomeDesc)}>
+        ここで送る感想はあなたにだけ見えます。プロフィールや検索、ほかの人の「似た感想」には出ません。
+      </p>
+    </section>
+  );
+}
+
 export function ChatThread({ user }: { user: Me }) {
   const { state } = useChat();
   const bottomRef = useRef<HTMLDivElement | null>(null);
@@ -321,20 +362,18 @@ export function ChatThread({ user }: { user: Me }) {
     bottomRef.current?.scrollIntoView({ block: "end" });
   }, [state.turns.length]);
 
+  // 公開範囲が切り替わったかを、前の値と比べて覚えておく（ページを開いた直後は false）。
+  const [shownVisibility, setShownVisibility] = useState(state.visibility);
+  const [hasSwapped, setHasSwapped] = useState(false);
+  if (shownVisibility !== state.visibility) {
+    setShownVisibility(state.visibility);
+    setHasSwapped(true);
+  }
+
   if (state.turns.length === 0) {
-    return (
-      <section {...props(styles.welcome)} aria-label="はじめる">
-        <h1 {...props(styles.welcomeTitle)}>どの曲の感想を残しますか？</h1>
-        <p {...props(styles.welcomeDesc, styles.welcomeDescDesktop)}>
-          入力欄で <code {...props(styles.inlineCode)}>@</code> または{" "}
-          <code {...props(styles.inlineCode)}>/</code>{" "}
-          を押して曲を検索し、感想を送ると近い感覚の曲が返ってきます。
-        </p>
-        <p {...props(styles.welcomeDesc, styles.welcomeDescMobile)}>
-          曲を選んで感想を送ると、近い感覚の曲が返ってきます。
-        </p>
-      </section>
-    );
+    const welcome = state.visibility === "private" ? <PrivateWelcome /> : <PublicWelcome />;
+    // key を公開範囲にして、切り替えるたびに作り直し、入ってくる動きを毎回出す。
+    return hasSwapped ? <WelcomeSwap key={state.visibility}>{welcome}</WelcomeSwap> : welcome;
   }
 
   return (
@@ -421,6 +460,30 @@ const styles = create({
     marginBlock: "auto",
     marginInline: 0,
     textAlign: "center",
+  },
+  welcomeSwap: {
+    marginBlock: "auto",
+    opacity: { "@starting-style": 0, default: 1 },
+    transform: {
+      "@starting-style": { default: "translateY(6px)", [chatMedia.reducedMotion]: "none" },
+      default: "translateY(0)",
+    },
+    transition: {
+      default: `opacity 200ms ${motion.easeOut}, transform 200ms ${motion.easeOut}`,
+      [chatMedia.reducedMotion]: "opacity 150ms ease",
+    },
+  },
+  welcomeBadge: {
+    display: "grid",
+    placeItems: "center",
+    width: 40,
+    height: 40,
+    color: t.text,
+    backgroundColor: t.surface,
+    borderColor: t.border,
+    borderStyle: "solid",
+    borderWidth: 1,
+    borderRadius: 9999,
   },
   welcomeTitle: {
     margin: 0,

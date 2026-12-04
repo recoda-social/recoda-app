@@ -173,6 +173,9 @@ function ChatShell({ user }: { user: Me }) {
             <ComposerDock.Panel mode="log">
               <ListeningComposer.TargetDatePicker />
             </ComposerDock.Panel>
+            <ComposerDock.Panel mode="review">
+              <ChatComposer.VisibilitySwitch />
+            </ComposerDock.Panel>
           </ComposerDock.Header>
 
           <ComposerDock.Surface>
