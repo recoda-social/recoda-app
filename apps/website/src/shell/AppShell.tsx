@@ -30,11 +30,18 @@ function BrandName({ style }: { style?: StyleXStyles }) {
 }
 
 function SignOutButton() {
-  const { actions } = useAuth();
+  const { state, actions } = useAuth();
   return (
-    <Button type="button" onClick={() => void actions.signOut()} {...props(styles.signoutBtn)}>
-      ログアウト
-    </Button>
+    <>
+      <Button type="button" onClick={() => void actions.signOut()} {...props(styles.signoutBtn)}>
+        ログアウト
+      </Button>
+      {state.signOutError ? (
+        <span role="alert" {...props(styles.signoutError)}>
+          {state.signOutError.message}
+        </span>
+      ) : null}
+    </>
   );
 }
 
@@ -81,6 +88,10 @@ const styles = create({
     fontSize: 15,
     fontWeight: 600,
     letterSpacing: "-0.01em",
+  },
+  signoutError: {
+    fontSize: 12,
+    color: "light-dark(#b42318, #ff8a80)",
   },
   signoutBtn: {
     height: {

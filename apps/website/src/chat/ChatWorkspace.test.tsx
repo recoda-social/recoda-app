@@ -134,10 +134,10 @@ function renderWorkspace() {
       <PreviewPlayerProvider>
         <AuthContext
           value={{
-            state: { user: testUser, isPending: false },
+            state: { user: testUser, isPending: false, signOutError: null },
             actions: {
               signInWithGoogle: vi.fn(),
-              signOut: vi.fn(async () => {}),
+              signOut: vi.fn(async () => undefined),
             },
             meta: {},
           }}
