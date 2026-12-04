@@ -1,5 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
-import { client } from "#/lib/api";
+import { client, readApi } from "#/lib/api";
+import { MusicKitRequestError, MusicKitSetupError } from "#/lib/musickit-errors";
+import { toQueryFn } from "#/lib/query";
 
 // MusicKit on the Web（v3）のうち、この画面で使う部分だけの型。
 // https://js-cdn.music.apple.com/musickit/v3/docs/
@@ -144,7 +146,7 @@ const loadScript = () =>
     document.head.append(script);
   });
 
-let instance: Promise<MusicKitInstance> | null = null;
+let instance: Promise<MusicKitSetupError | MusicKitInstance> | null = null;
 let loadedInstance: MusicKitInstance | null = null;
 
 /** すでに初期化済みの MusicKit を同期的に返す。Safari でクリック直後に呼ぶために使う。 */
@@ -152,31 +154,42 @@ export function getLoadedMusicKit() {
   return loadedInstance;
 }
 
+async function setUpMusicKit(): Promise<MusicKitSetupError | MusicKitInstance> {
+  const body = await readApi(client.api.music.token.$get());
+  if (body instanceof Error) {
+    return new MusicKitSetupError({ cause: body });
+  }
+  const loaded = await loadScript().catch(
+    (error: unknown) => new MusicKitSetupError({ cause: error }),
+  );
+  if (loaded instanceof Error) {
+    return loaded;
+  }
+  if (!window.MusicKit) {
+    return new MusicKitSetupError();
+  }
+  const configured = await window.MusicKit.configure({
+    developerToken: body.token,
+    app: { name: "Recoda", build: "0.0.0" },
+  }).catch((error: unknown) => new MusicKitSetupError({ cause: error }));
+  if (configured instanceof Error) {
+    return configured;
+  }
+  loadedInstance = configured;
+  return configured;
+}
+
 /**
  * 設定済みの MusicKit を返す。開発者トークンは API から受け取る（このページのオリジンでだけ使える）。
- * ページを開いている間は同じインスタンスを使う。
+ * ページを開いている間は同じインスタンスを使う。失敗したときは、次の呼び出しでやり直す。
  */
-export function getMusicKit() {
-  instance ??= (async () => {
-    const res = await client.api.music.token.$get();
-    if (!res.ok) {
-      throw new Error("Apple Music を使う準備ができませんでした");
+export function getMusicKit(): Promise<MusicKitSetupError | MusicKitInstance> {
+  instance ??= setUpMusicKit().then((result) => {
+    if (result instanceof Error) {
+      instance = null;
+      loadedInstance = null;
     }
-    const { token } = await res.json();
-    await loadScript();
-    if (!window.MusicKit) {
-      throw new Error("MusicKit を読み込めませんでした");
-    }
-    const configured = await window.MusicKit.configure({
-      developerToken: token,
-      app: { name: "Recoda", build: "0.0.0" },
-    });
-    loadedInstance = configured;
-    return configured;
-  })().catch((error: unknown) => {
-    instance = null;
-    loadedInstance = null;
-    throw error;
+    return result;
   });
   return instance;
 }
@@ -184,11 +197,15 @@ export function getMusicKit() {
 /** ユーザーのストアフロントが異なる場合に ISRC から再生可能な曲 ID を引き直す。 */
 export async function findSongIdByIsrc(music: MusicKitInstance, isrc: string) {
   const storefront = music.storefrontId || "jp";
-  const { data } = await music.api.music<{ data?: Array<{ id: string }> }>(
-    `/v1/catalog/${storefront}/songs`,
-    { "filter[isrc]": isrc },
-  );
-  return data.data?.[0]?.id ?? null;
+  const response = await music.api
+    .music<{ data?: Array<{ id: string }> }>(`/v1/catalog/${storefront}/songs`, {
+      "filter[isrc]": isrc,
+    })
+    .catch((error: unknown) => new MusicKitRequestError({ cause: error }));
+  if (response instanceof Error) {
+    return response;
+  }
+  return response.data.data?.[0]?.id ?? null;
 }
 
 /** 検索の種類と、返るリソースの型。 */
@@ -198,13 +215,21 @@ type SearchResults = { [Type in keyof SearchTypes]?: { data: Array<SearchTypes[T
 /** カタログを 1 つの種類で検索する。ストアフロントは jp に固定する（API と同じ）。 */
 async function searchCatalog<Type extends keyof SearchTypes>(term: string, type: Type) {
   const music = await getMusicKit();
-  const { data } = await music.api.music<{ results: SearchResults }>("/v1/catalog/jp/search", {
-    term,
-    types: type,
-    limit: 10,
-    l: "ja",
-  });
-  const results: SearchResults = data.results;
+  if (music instanceof Error) {
+    return music;
+  }
+  const response = await music.api
+    .music<{ results: SearchResults }>("/v1/catalog/jp/search", {
+      term,
+      types: type,
+      limit: 10,
+      l: "ja",
+    })
+    .catch((error: unknown) => new MusicKitRequestError({ cause: error }));
+  if (response instanceof Error) {
+    return response;
+  }
+  const results: SearchResults = response.data.results;
   return results[type]?.data ?? [];
 }
 
@@ -215,16 +240,23 @@ export const searchSongs = (term: string) => searchCatalog(term, "songs");
 export const searchArtists = (term: string) => searchCatalog(term, "artists");
 
 /** カタログの曲を Apple Music の ID でまとめて取得する。 */
-async function fetchSongsByIds(ids: Array<string>): Promise<Array<AppleSong>> {
+async function fetchSongsByIds(
+  ids: Array<string>,
+): Promise<MusicKitSetupError | MusicKitRequestError | Array<AppleSong>> {
   if (ids.length === 0) {
     return [];
   }
   const music = await getMusicKit();
-  const { data } = await music.api.music<{ data?: Array<AppleSong> }>("/v1/catalog/jp/songs", {
-    ids: ids.join(","),
-    l: "ja",
-  });
-  return data.data ?? [];
+  if (music instanceof Error) {
+    return music;
+  }
+  const response = await music.api
+    .music<{ data?: Array<AppleSong> }>("/v1/catalog/jp/songs", { ids: ids.join(","), l: "ja" })
+    .catch((error: unknown) => new MusicKitRequestError({ cause: error }));
+  if (response instanceof Error) {
+    return response;
+  }
+  return response.data.data ?? [];
 }
 
 /** Apple Music の ID の一覧から、試聴 URL を含む曲の情報をまとめて取得するクエリ。 */
@@ -232,7 +264,7 @@ export const catalogSongsQuery = (ids: Array<string>) => {
   const normalizedIds = Array.from(new Set(ids.filter(Boolean))).sort();
   return queryOptions({
     queryKey: ["musickit", "songs", normalizedIds],
-    queryFn: () => fetchSongsByIds(normalizedIds),
+    queryFn: toQueryFn(() => fetchSongsByIds(normalizedIds)),
     enabled: normalizedIds.length > 0,
     staleTime: 10 * 60 * 1000,
     retry: false,

@@ -9,10 +9,11 @@ import {
   ToastRegion,
   ToastTitle,
 } from "@ui-sdk/react/toast";
-import { createContext, use, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { chatMedia, chatTokens as t } from "#/chat/tokens.stylex";
 import { motion } from "#/motion.stylex";
+import { createCompoundContext, defineCompound } from "#/lib/compound";
 
 type AppToastState = Record<string, never>;
 
@@ -34,15 +35,9 @@ export type AppToastContextValue = {
 
 const EMPTY_STATE: AppToastState = {};
 
-const AppToastContext = createContext<AppToastContextValue | null>(null);
-
-export function useAppToast() {
-  const value = use(AppToastContext);
-  if (!value) {
-    throw new Error("useAppToast は AppToasts.Provider の中で使う");
-  }
-  return value;
-}
+export const [AppToastContext, useAppToast] = createCompoundContext<AppToastContextValue>(
+  "useAppToast は AppToasts.Provider の中で使う",
+);
 
 function Provider({ duration = 4000, children }: { duration?: number; children: ReactNode }) {
   const [toaster] = useState(() => createToaster({ duration }));
@@ -95,10 +90,7 @@ function Viewport({ side = "bottom", align = "end", regionStyle }: ViewportProps
   );
 }
 
-export const AppToasts = {
-  Provider,
-  Viewport,
-};
+export const AppToasts = defineCompound({ Provider, Viewport });
 
 const styles = create({
   region: {

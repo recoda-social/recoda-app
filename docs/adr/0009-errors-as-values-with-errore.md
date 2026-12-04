@@ -1,6 +1,6 @@
 # 想定される失敗は、例外ではなく errore の方式で値として返す
 
-API のコードでは、想定される失敗（外部の API の 404 や 429、入力の不正、DB の失敗など）を例外として投げず、`Error | T` の型の値として返す。書き方は errore（https://errore.org）に従う。例外を使うと、関数がどのような失敗を起こすかが型に現れず、呼び出し側が失敗の扱いを書き漏らしても型チェックで見つからないからである。
+API と website のコードでは、想定される失敗（外部の API の 404 や 429、入力の不正、DB の失敗など）を例外として投げず、`Error | T` の型の値として返す。書き方は errore（https://errore.org）に従う。例外を使うと、関数がどのような失敗を起こすかが型に現れず、呼び出し側が失敗の扱いを書き漏らしても型チェックで見つからないからである。
 
 ## 前提
 
@@ -30,6 +30,8 @@ API のコードでは、想定される失敗（外部の API の 404 や 429�
 
 - 起動時の設定不備（`apps/api/src/lib/env.ts` の `requireEnv`）は、例外のまま残す。必要なシークレットがないと、Worker はどのリクエストにも正しく応答できず、値として返しても呼び出し側にできる処理がないからである。
 - また、モジュールの読み込み時に例外が起きると、Cloudflare はアップロード時の確認でその版を拒否する（2026-11-17 に、エラー 10021 で拒否されることを確認した）。そのため、シークレットが足りない版は公開されない。
+- React の context を読む hook（compound components の `useX()`）は、Provider の外で呼ばれたら例外を投げる。Provider の外での呼び出しは、実行時の状態によって起きる失敗ではなく、コンポーネントの組み立てを誤ったプログラマーの誤りであり、正しいコードでは起きない。値として返すと、すべてのパーツが起きない失敗のために `instanceof Error` で分岐することになり、パーツを組み合わせて使う書き方が損なわれる。例外は開発中の描画ですぐに表に出るので、見逃されない（2026-12-05 に決定した）。
+- website の、Promise の拒否で失敗を表すライブラリとの境目では、Error を例外に変える。TanStack Query は queryFn・mutationFn が例外を投げたときにだけ失敗の状態（isError・error・onError）にし、ui-sdk の Close part の action は Promise が拒否されたときにだけダイアログを開いたままにするからである。変換は apps/website/src/lib/query.ts（toQueryFn・toMutationFn・orThrow）だけで行い、逆に mutateAsync が投げる例外は fromMutateAsync・errorOf で Error の値に戻す。境目より内側（API を呼ぶ関数）と外側（hook とコンポーネント）は、Error | T の値で扱う。website では lint のルール errore/no-exceptions（lint/errore.ts）が throw と try を禁じる（2026-12-05 に決定した）。
 
 ## 検討した他の案
 

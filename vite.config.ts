@@ -2,6 +2,30 @@ import cloudflare from "@cloudflare/oxlint-config";
 import { defineConfig } from "vite-plus";
 import { configDefaults } from "vite-plus/test/config";
 
+// vercel-composition-patterns の検査で使う import の制限。
+// react19-no-forwardref：React 19 では ref は通常の prop で、context は use() で読む。
+const REACT19_RESTRICTION = {
+  name: "react",
+  importNames: ["forwardRef", "useContext"],
+  message:
+    "React 19 では forwardRef の代わりに ref を通常の prop として受け取り、useContext の代わりに use() を使う。",
+};
+// state-context-interface：context の値の型を { state, actions, meta } にそろえる。
+const CREATE_CONTEXT_RESTRICTION = {
+  name: "react",
+  importNames: ["createContext"],
+  message:
+    "context は #/lib/compound の createCompoundContext で作る。値の型を { state, actions, meta } にそろえるため。",
+};
+// state-decouple-implementation：状態の取得と管理を知るのは Provider だけにする。
+// hook の名前ではなく import 元で制限するので、TanStack Query に hook が増えても一覧を直す必要がない。
+const TANSTACK_QUERY_RESTRICTION = {
+  name: "@tanstack/react-query",
+  allowTypeImports: true,
+  message:
+    "TanStack Query は *Provider.tsx・lib/*.ts・use-*.ts でだけ使う。UI のコンポーネントは Provider の context から読む。",
+};
+
 export default defineConfig({
   test: {
     exclude: [...configDefaults.exclude, "**/*.browser.test.*"],
@@ -29,9 +53,73 @@ export default defineConfig({
       ...(cloudflare.jsPlugins ?? []),
       { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
       { name: "@stylexjs", specifier: "@stylexjs/eslint-plugin" },
+      { name: "composition", specifier: "./lint/composition.ts" },
+      { name: "errore", specifier: "./lint/errore.ts" },
     ],
     overrides: [
+      {
+        // errore の方式を website で守らせる。テストは対象にしない。
+        files: ["apps/website/src/**/*.{ts,tsx}"],
+        rules: {
+          "errore/no-exceptions": "error",
+          "errore/wrap-query-fn": "error",
+          "errore/wrap-api-call": "error",
+          "errore/wrap-mutate-async": "error",
+        },
+      },
+      {
+        // 例外として残してよい場所（docs/adr/0009-errors-as-values-with-errore.md）：
+        // Provider の外で context の hook を呼んだとき、TanStack Query・ui-sdk との境目、テスト。
+        files: [
+          "apps/website/src/lib/compound.ts",
+          "apps/website/src/lib/query.ts",
+          "apps/website/src/**/*.test.{ts,tsx}",
+        ],
+        rules: {
+          "errore/no-exceptions": "off",
+          "errore/wrap-query-fn": "off",
+          "errore/wrap-api-call": "off",
+          "errore/wrap-mutate-async": "off",
+        },
+      },
       ...(cloudflare.overrides ?? []),
+      // vercel-composition-patterns の検査（レイヤー A：組み込みルール）。
+      // overrides では no-restricted-imports の設定が丸ごと置き換わるので、残す制限をすべて並べ直す。
+      {
+        // TanStack Query を使ってよいファイル。
+        files: [
+          "apps/website/src/**/*Provider.tsx",
+          "apps/website/src/lib/**/*.ts",
+          "apps/website/src/**/use-*.ts",
+          "apps/website/src/main.tsx",
+          "apps/website/src/**/*.test.tsx",
+        ],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            { paths: [REACT19_RESTRICTION, CREATE_CONTEXT_RESTRICTION] },
+          ],
+        },
+      },
+      {
+        // context を作ってよい唯一のファイル。
+        files: ["apps/website/src/lib/compound.ts"],
+        rules: {
+          "no-restricted-imports": ["error", { paths: [REACT19_RESTRICTION] }],
+        },
+      },
+      {
+        files: ["apps/website/src/**/*.tsx"],
+        rules: {
+          // しきい値は 2026-12-05 時点の分布から決めた（深さ 7 以上は 3 か所、150 行を超えるコンポーネントは 6 個）。
+          // 既存の違反を直し終えるまで warn にする。
+          "react/jsx-max-depth": ["warn", { max: 6 }],
+          "max-lines-per-function": [
+            "warn",
+            { max: 150, skipBlankLines: true, skipComments: true },
+          ],
+        },
+      },
       {
         files: ["**/scripts/**", "apps/api/src/lib/log.ts"],
         rules: {
@@ -42,6 +130,17 @@ export default defineConfig({
     rules: {
       ...cloudflare.rules,
       "@nkzw/no-instanceof": "off",
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [REACT19_RESTRICTION, CREATE_CONTEXT_RESTRICTION, TANSTACK_QUERY_RESTRICTION],
+        },
+      ],
+      "composition/require-define-compound": "error",
+      "composition/no-prop-driven-structure": "error",
+      "react/no-clone-element": "error",
+      "react/no-react-children": "error",
+      "react/no-deriving-state-in-effects": "error",
       "vite-plus/prefer-vite-plus-imports": "error",
       // StyleX の公式の例（examples/example-vite-react の eslint.config.js）と同じルール。
       "@stylexjs/valid-styles": "error",

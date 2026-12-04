@@ -20,6 +20,7 @@ import { motion } from "#/motion.stylex";
 import { PreviewToggle } from "#/songs/PreviewToggle";
 import { HeartFilledIcon, HeartIcon, TrashIcon } from "./icons";
 import { useProfile } from "./ProfileContext";
+import { orThrow } from "#/lib/query";
 
 const dateFormatter = new Intl.DateTimeFormat("ja-JP", {
   year: "numeric",
@@ -134,7 +135,7 @@ function PostCard({ post, catalogSong }: { post: PostView; catalogSong?: AppleSo
                 <AlertDialogClose
                   value="confirm"
                   data-agent-confirm={`「${songTitle}」の投稿を削除します`}
-                  action={() => actions.deletePost(post.id)}
+                  action={() => orThrow(actions.deletePost(post.id))}
                   {...props(styles.dangerBtn)}
                 >
                   完全に削除

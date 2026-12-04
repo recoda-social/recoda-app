@@ -1,5 +1,5 @@
 import type { InferRequestType, InferResponseType } from "hono/client";
-import { client } from "#/lib/api";
+import { client, readApi } from "#/lib/api";
 
 export type AssistPopupId =
   | "B_ABSTRACT"
@@ -47,16 +47,11 @@ export async function requestDraftAssist(
   input: DraftAssistRequest,
   signal?: AbortSignal,
 ): Promise<DraftAssistResponse | null> {
-  try {
-    const res = await client.api["draft-assist"].$post({ json: input }, { init: { signal } });
-    if (!res.ok) {
-      return null;
-    }
-    const body = await res.json();
-    return body;
-  } catch {
-    return null;
-  }
+  // 下書きの手伝いは補助の機能なので、失敗（中断を含む）は null にして、画面には出さない。
+  const body = await readApi(
+    client.api["draft-assist"].$post({ json: input }, { init: { signal } }),
+  );
+  return body instanceof Error ? null : body;
 }
 
 export function sendDraftAssistEvent(

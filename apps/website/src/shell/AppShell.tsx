@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { useAuth } from "#/auth/AuthContext";
 import { chatMedia, chatTokens as t } from "#/chat/tokens.stylex";
 import { motion } from "#/motion.stylex";
+import { defineCompound } from "#/lib/compound";
 
 /** 画面上部のバー。position（固定・sticky など）は style で渡す。 */
 function Topbar({ style, children }: { style?: StyleXStyles; children: ReactNode }) {
@@ -29,16 +30,23 @@ function BrandName({ style }: { style?: StyleXStyles }) {
 }
 
 function SignOutButton() {
-  const { actions } = useAuth();
+  const { state, actions } = useAuth();
   return (
-    <Button type="button" onClick={() => void actions.signOut()} {...props(styles.signoutBtn)}>
-      ログアウト
-    </Button>
+    <>
+      <Button type="button" onClick={() => void actions.signOut()} {...props(styles.signoutBtn)}>
+        ログアウト
+      </Button>
+      {state.signOutError ? (
+        <span role="alert" {...props(styles.signoutError)}>
+          {state.signOutError.message}
+        </span>
+      ) : null}
+    </>
   );
 }
 
 /** チャット画面とプロフィール画面で共通の、上部バーの部品。 */
-export const AppShell = { Topbar, BrandIcon, BrandName, SignOutButton };
+export const AppShell = defineCompound({ Topbar, BrandIcon, BrandName, SignOutButton });
 
 const styles = create({
   topbar: {
@@ -80,6 +88,10 @@ const styles = create({
     fontSize: 15,
     fontWeight: 600,
     letterSpacing: "-0.01em",
+  },
+  signoutError: {
+    fontSize: 12,
+    color: "light-dark(#b42318, #ff8a80)",
   },
   signoutBtn: {
     height: {

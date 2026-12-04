@@ -1,11 +1,12 @@
-import { createContext, use } from "react";
 import type { AppleSong } from "#/lib/musickit";
 import type { PostView } from "#/lib/posts";
+import { createCompoundContext } from "#/lib/compound";
 
 type SimilarPostsState = {
   posts: Array<PostView>;
   isPending: boolean;
-  error: string | null;
+  /** 取得の失敗。API が返した失敗の文言は message に入っている。 */
+  error: Error | null;
   includeSameSong: boolean;
 };
 
@@ -26,12 +27,7 @@ export type SimilarPostsContextValue = {
   meta: SimilarPostsMeta;
 };
 
-export const SimilarPostsContext = createContext<SimilarPostsContextValue | null>(null);
-
-export function useSimilarPosts() {
-  const value = use(SimilarPostsContext);
-  if (!value) {
-    throw new Error("useSimilarPosts は SimilarPostsProvider の中で使う");
-  }
-  return value;
-}
+export const [SimilarPostsContext, useSimilarPosts] =
+  createCompoundContext<SimilarPostsContextValue>(
+    "useSimilarPosts は SimilarPostsProvider の中で使う",
+  );

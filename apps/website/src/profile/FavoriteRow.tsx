@@ -9,13 +9,16 @@ import {
   AlertDialogTrigger,
 } from "@ui-sdk/react/alert-dialog";
 import { Button } from "@ui-sdk/react/button";
-import { createContext, use } from "react";
+
 import type { ReactNode } from "react";
 import { artworkUrl } from "#/lib/musickit";
 import type { FavoriteDecoration } from "#/lib/profile";
 import { favoriteAccentStyles } from "./favorite-colors";
 import { favoriteStyles as styles } from "./favorite-styles";
 import { ChevronDownIcon, ChevronUpIcon, TrashIcon } from "./icons";
+import { createCompoundContext, defineCompound } from "#/lib/compound";
+import { orThrow } from "#/lib/query";
+import type { AppQueryError } from "#/lib/query";
 
 type FavoriteRowContextValue = {
   state: {
@@ -25,7 +28,7 @@ type FavoriteRowContextValue = {
   };
   actions: {
     move: (direction: -1 | 1) => void;
-    remove: () => Promise<void>;
+    remove: () => Promise<AppQueryError | undefined>;
   };
   meta: {
     label: string;
@@ -33,15 +36,9 @@ type FavoriteRowContextValue = {
   };
 };
 
-const FavoriteRowContext = createContext<FavoriteRowContextValue | null>(null);
-
-function useFavoriteRow() {
-  const value = use(FavoriteRowContext);
-  if (!value) {
-    throw new Error("FavoriteRow の部品は FavoriteRow.Root の中で使う");
-  }
-  return value;
-}
+const [FavoriteRowContext, useFavoriteRow] = createCompoundContext<FavoriteRowContextValue>(
+  "FavoriteRow の部品は FavoriteRow.Root の中で使う",
+);
 
 function Root({
   color,
@@ -61,7 +58,7 @@ function Root({
   label: string;
   noun: string;
   onMove: (direction: -1 | 1) => void;
-  onRemove: () => Promise<void>;
+  onRemove: () => Promise<AppQueryError | undefined>;
   children: ReactNode;
 }) {
   const accentStyle = color ? favoriteAccentStyles[color] : null;
@@ -199,7 +196,7 @@ function RemoveDialog() {
           <AlertDialogClose
             value="confirm"
             data-agent-confirm={`「${meta.label}」を${meta.noun}から削除します`}
-            action={actions.remove}
+            action={() => orThrow(actions.remove())}
             {...props(styles.dangerBtn)}
           >
             リストから外す
@@ -215,7 +212,7 @@ function Comment({ children }: { children: string | null }) {
 }
 
 /** お気に入り 1 件分の行。Root が共有コンテキストを提供し、内部の部品を組み合わせる。 */
-export const FavoriteRow = {
+export const FavoriteRow = defineCompound({
   Root,
   Main,
   Rank,
@@ -226,4 +223,4 @@ export const FavoriteRow = {
   MoveButtons,
   RemoveDialog,
   Comment,
-};
+});

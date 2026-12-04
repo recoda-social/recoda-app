@@ -1,153 +1,33 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { createListeningLog, deleteListeningLog, listeningLogsQuery } from "#/lib/listening-logs";
 import type { ListeningLogView } from "#/lib/listening-logs";
-import { searchSongs } from "#/lib/musickit";
 import type { AppleSong } from "#/lib/musickit";
 import { useChat } from "../ChatContext";
-import {
-  getQueryRangeForMonth,
-  getTodayDateKey,
-  parseDateKey,
-  shiftDateKey,
-} from "./calendar-utils";
 import { ListeningLogContext } from "./ListeningLogContext";
 import type { ComposerMode } from "./ListeningLogContext";
+import { useListeningCalendar } from "./use-listening-calendar";
+import { useListeningLogs } from "./use-listening-logs";
+import { useSongSearch } from "./use-song-search";
 
 export function ListeningLogProvider({ children }: { children: ReactNode }) {
-  const queryClient = useQueryClient();
   const chat = useChat();
-  const [todayKey] = useState(() => getTodayDateKey());
-  const initialParts = parseDateKey(todayKey);
-
   const [composerMode, setComposerMode] = useState<ComposerMode>("review");
-  const [selectedDate, setSelectedDate] = useState(todayKey);
-  const [visibleYear, setVisibleYear] = useState(initialParts.year);
-  const [visibleMonthIndex, setVisibleMonthIndex] = useState(initialParts.monthIndex);
-  const [calendarExpanded, setCalendarExpanded] = useState(false);
-  const [shelfExpanded, setShelfExpanded] = useState(false);
+  const calendar = useListeningCalendar();
+  const logs = useListeningLogs({
+    visibleYear: calendar.visibleYear,
+    visibleMonthIndex: calendar.visibleMonthIndex,
+    selectedDate: calendar.selectedDate,
+  });
+  const search = useSongSearch(composerMode === "log");
 
-  const [searchQuery, setSearchQuery] = useState("");
-  const [searchResults, setSearchResults] = useState<Array<AppleSong>>([]);
-  const [searchLoading, setSearchLoading] = useState(false);
-  const [mutationError, setMutationError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const registerInput = useCallback((el: HTMLInputElement | null) => {
     inputRef.current = el;
   }, []);
 
-  const range = useMemo(
-    () => getQueryRangeForMonth(visibleYear, visibleMonthIndex),
-    [visibleYear, visibleMonthIndex],
-  );
-
-  const query = useQuery(listeningLogsQuery(range.from, range.to));
-
-  const logsByDate = useMemo(() => {
-    const map = new Map<string, Array<ListeningLogView>>();
-    for (const log of query.data?.logs ?? []) {
-      const list = map.get(log.listenedOn);
-      if (list) {
-        list.push(log);
-      } else {
-        map.set(log.listenedOn, [log]);
-      }
-    }
-    return map;
-  }, [query.data?.logs]);
-
-  const selectedEntries = useMemo(
-    () => logsByDate.get(selectedDate) ?? [],
-    [logsByDate, selectedDate],
-  );
-
-  const trimmedQuery = composerMode === "log" ? searchQuery.trim() : "";
-
-  useEffect(() => {
-    if (!trimmedQuery) {
-      return;
-    }
-
-    let cancelled = false;
-    const timer = window.setTimeout(() => {
-      setSearchLoading(true);
-      searchSongs(trimmedQuery)
-        .then((songs) => {
-          if (cancelled) {
-            return;
-          }
-          setSearchResults(songs);
-          setSearchLoading(false);
-        })
-        .catch(() => {
-          if (cancelled) {
-            return;
-          }
-          setSearchResults([]);
-          setSearchLoading(false);
-        });
-    }, 180);
-
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [trimmedQuery]);
-
-  const addMutation = useMutation({
-    mutationFn: createListeningLog,
-    onSuccess: () => {
-      setMutationError(null);
-      void queryClient.invalidateQueries({ queryKey: ["listening-logs"] });
-    },
-    onError: (error) => {
-      setMutationError(error.message);
-    },
-  });
-
-  const removeMutation = useMutation({
-    mutationFn: deleteListeningLog,
-    onSuccess: () => {
-      setMutationError(null);
-      void queryClient.invalidateQueries({ queryKey: ["listening-logs"] });
-    },
-    onError: (error) => {
-      setMutationError(error.message);
-    },
-  });
-
-  const selectDate = useCallback((dateKey: string) => {
-    const parts = parseDateKey(dateKey);
-    setSelectedDate(dateKey);
-    setVisibleYear(parts.year);
-    setVisibleMonthIndex(parts.monthIndex);
-    setShelfExpanded(false);
-  }, []);
-
-  const toggleShelfExpanded = useCallback(() => {
-    setShelfExpanded((prev) => !prev);
-  }, []);
-
-  const shiftWeek = useCallback(
-    (deltaWeeks: number) => {
-      selectDate(shiftDateKey(selectedDate, deltaWeeks * 7));
-    },
-    [selectDate, selectedDate],
-  );
-
-  const shiftMonth = useCallback(
-    (deltaMonths: number) => {
-      const next = new Date(visibleYear, visibleMonthIndex + deltaMonths, 1);
-      setVisibleYear(next.getFullYear());
-      setVisibleMonthIndex(next.getMonth());
-    },
-    [visibleMonthIndex, visibleYear],
-  );
-
-  const visibleSearchResults = trimmedQuery ? searchResults : [];
-  const visibleSearchLoading = trimmedQuery ? searchLoading : false;
-
+  const { selectedDate } = calendar;
+  const { addLog } = logs;
+  const { setSearchQuery } = search;
   const addSong = useCallback(
     (song: AppleSong) => {
       const isrc = song.attributes.isrc;
@@ -155,20 +35,9 @@ export function ListeningLogProvider({ children }: { children: ReactNode }) {
         return;
       }
       setSearchQuery("");
-      addMutation.mutate({
-        songId: song.id,
-        isrc,
-        listenedOn: selectedDate,
-      });
+      addLog({ songId: song.id, isrc, listenedOn: selectedDate });
     },
-    [addMutation, selectedDate],
-  );
-
-  const removeLog = useCallback(
-    (logId: string) => {
-      removeMutation.mutate(logId);
-    },
-    [removeMutation],
+    [addLog, selectedDate, setSearchQuery],
   );
 
   const writeReviewForLog = useCallback(
@@ -196,32 +65,32 @@ export function ListeningLogProvider({ children }: { children: ReactNode }) {
       value={{
         state: {
           composerMode,
-          todayKey,
+          todayKey: calendar.todayKey,
           selectedDate,
-          visibleYear,
-          visibleMonthIndex,
-          calendarExpanded,
-          shelfExpanded,
-          logsByDate,
-          selectedEntries,
-          isLoading: query.isPending,
-          errorMessage: mutationError ?? (query.isError ? query.error.message : null),
-          searchQuery,
-          searchResults: visibleSearchResults,
-          searchLoading: visibleSearchLoading,
-          isSaving: addMutation.isPending || removeMutation.isPending,
+          visibleYear: calendar.visibleYear,
+          visibleMonthIndex: calendar.visibleMonthIndex,
+          calendarExpanded: calendar.calendarExpanded,
+          shelfExpanded: calendar.shelfExpanded,
+          logsByDate: logs.logsByDate,
+          selectedEntries: logs.selectedEntries,
+          isLoading: logs.isLoading,
+          error: logs.error,
+          searchQuery: search.searchQuery,
+          searchResults: search.searchResults,
+          searchLoading: search.searchLoading,
+          isSaving: logs.isSaving,
         },
         actions: {
           setComposerMode,
-          selectDate,
-          shiftWeek,
-          shiftMonth,
-          setCalendarExpanded,
-          setShelfExpanded,
-          toggleShelfExpanded,
+          selectDate: calendar.selectDate,
+          shiftWeek: calendar.shiftWeek,
+          shiftMonth: calendar.shiftMonth,
+          setCalendarExpanded: calendar.setCalendarExpanded,
+          setShelfExpanded: calendar.setShelfExpanded,
+          toggleShelfExpanded: calendar.toggleShelfExpanded,
           setSearchQuery,
           addSong,
-          removeLog,
+          removeLog: logs.removeLog,
           writeReviewForLog,
           registerInput,
         },

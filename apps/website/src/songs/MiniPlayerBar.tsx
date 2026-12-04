@@ -13,6 +13,7 @@ import { chatMedia, chatTokens as t } from "#/chat/tokens.stylex";
 import { artworkUrl } from "#/lib/musickit";
 import { motion } from "#/motion.stylex";
 import { usePreviewPlayer } from "./preview-player";
+import { describePlaybackError } from "./playback-errors";
 
 function formatTime(seconds: number) {
   if (!Number.isFinite(seconds) || seconds < 0) {
@@ -22,6 +23,38 @@ function formatTime(seconds: number) {
   const m = Math.floor(total / 60);
   const s = total % 60;
   return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+/** 再生位置のスライダー。 */
+function SeekSlider({
+  value,
+  max,
+  disabled,
+  onSeek,
+}: {
+  value: number;
+  max: number;
+  disabled: boolean;
+  onSeek: (seconds: number) => void;
+}) {
+  return (
+    <Slider
+      value={value}
+      min={0}
+      max={max}
+      step={1}
+      disabled={disabled}
+      onValueChange={(next) => onSeek(next)}
+      {...props(styles.slider)}
+    >
+      <SliderControl {...props(styles.sliderControl)}>
+        <SliderTrack {...props(styles.sliderTrack)}>
+          <SliderIndicator {...props(styles.sliderIndicator)} />
+          <SliderThumb aria-label="再生位置" {...props(styles.sliderThumb)} />
+        </SliderTrack>
+      </SliderControl>
+    </Slider>
+  );
 }
 
 export function MiniPlayerBar({ style }: { style?: StyleXStyles }) {
@@ -78,22 +111,12 @@ export function MiniPlayerBar({ style }: { style?: StyleXStyles }) {
 
           <div {...props(styles.seekGroup)}>
             <span {...props(styles.time)}>{formatTime(clampedTime)}</span>
-            <Slider
+            <SeekSlider
               value={clampedTime}
-              min={0}
               max={maxDuration}
-              step={1}
               disabled={isLoading || duration <= 0}
-              onValueChange={(value) => actions.seek(value)}
-              {...props(styles.slider)}
-            >
-              <SliderControl {...props(styles.sliderControl)}>
-                <SliderTrack {...props(styles.sliderTrack)}>
-                  <SliderIndicator {...props(styles.sliderIndicator)} />
-                  <SliderThumb aria-label="再生位置" {...props(styles.sliderThumb)} />
-                </SliderTrack>
-              </SliderControl>
-            </Slider>
+              onSeek={actions.seek}
+            />
             <span {...props(styles.time)}>{duration > 0 ? formatTime(duration) : "--:--"}</span>
           </div>
         </div>
@@ -123,7 +146,7 @@ export function MiniPlayerBar({ style }: { style?: StyleXStyles }) {
 
       {error ? (
         <p role="alert" {...props(styles.error)}>
-          {error}
+          {describePlaybackError(error)}
         </p>
       ) : null}
     </section>

@@ -1,7 +1,7 @@
-import { createContext, use } from "react";
 import type { RefObject } from "react";
 import type { ListeningLogView } from "#/lib/listening-logs";
 import type { AppleSong } from "#/lib/musickit";
+import { createCompoundContext } from "#/lib/compound";
 
 export type ComposerMode = "review" | "log";
 
@@ -16,7 +16,8 @@ type ListeningLogState = {
   logsByDate: Map<string, Array<ListeningLogView>>;
   selectedEntries: Array<ListeningLogView>;
   isLoading: boolean;
-  errorMessage: string | null;
+  /** 読み込みか保存の失敗。API が返した失敗の文言は message に入っている。 */
+  error: Error | null;
   searchQuery: string;
   searchResults: Array<AppleSong>;
   searchLoading: boolean;
@@ -48,12 +49,7 @@ export type ListeningLogContextValue = {
   meta: ListeningLogMeta;
 };
 
-export const ListeningLogContext = createContext<ListeningLogContextValue | null>(null);
-
-export function useListeningLog() {
-  const value = use(ListeningLogContext);
-  if (!value) {
-    throw new Error("useListeningLog は ListeningLogProvider の中で使う");
-  }
-  return value;
-}
+export const [ListeningLogContext, useListeningLog] =
+  createCompoundContext<ListeningLogContextValue>(
+    "useListeningLog は ListeningLogProvider の中で使う",
+  );

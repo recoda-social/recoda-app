@@ -148,7 +148,7 @@ function DesktopLoggedSongPill({ log }: LoggedSongPillProps) {
 
 export function ListeningDayShelf() {
   const { state, actions } = useListeningLog();
-  const { selectedDate, selectedEntries, errorMessage, isLoading, shelfExpanded } = state;
+  const { selectedDate, selectedEntries, error, isLoading, shelfExpanded } = state;
   const compact = useMediaQuery("(max-width: 540px)");
 
   const visible = shelfExpanded ? selectedEntries : selectedEntries.slice(0, 2);
@@ -173,9 +173,9 @@ export function ListeningDayShelf() {
         </div>
       </div>
 
-      {errorMessage ? (
+      {error ? (
         <p role="alert" {...props(styles.errorText)}>
-          {errorMessage}
+          {error.message}
         </p>
       ) : null}
 

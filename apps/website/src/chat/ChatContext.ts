@@ -1,7 +1,8 @@
-import { createContext, use } from "react";
 import type { RefObject } from "react";
 import type { PostVisibility } from "db/constants";
 import type { AppleSong } from "#/lib/musickit";
+import { createCompoundContext } from "#/lib/compound";
+import type { CompoundContextValue } from "#/lib/compound";
 import type { ChatTurn } from "./types";
 
 export type SongSearchTrigger = "@" | "/";
@@ -50,18 +51,8 @@ type ChatMeta = {
   pickerId: string;
 };
 
-export type ChatContextValue = {
-  state: ChatState;
-  actions: ChatActions;
-  meta: ChatMeta;
-};
+type ChatContextValue = CompoundContextValue<ChatState, ChatActions, ChatMeta>;
 
-export const ChatContext = createContext<ChatContextValue | null>(null);
-
-export function useChat() {
-  const value = use(ChatContext);
-  if (!value) {
-    throw new Error("useChat は ChatProvider の中で使う");
-  }
-  return value;
-}
+export const [ChatContext, useChat] = createCompoundContext<ChatContextValue>(
+  "useChat は ChatProvider の中で使う",
+);

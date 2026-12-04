@@ -1,7 +1,7 @@
 import { create, props } from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
 import { Avatar, AvatarFallback, AvatarImage } from "@ui-sdk/react/avatar";
-import { createContext, use } from "react";
+
 import type { ReactNode } from "react";
 import { useAuth } from "#/auth/AuthContext";
 import { AppShell } from "#/shell/AppShell";
@@ -9,6 +9,7 @@ import { MiniPlayerBar } from "#/songs/MiniPlayerBar";
 import { useChat } from "./ChatContext";
 import { useListeningLog } from "./listening/ListeningLogContext";
 import { chatMedia, chatTokens as t } from "./tokens.stylex";
+import { createCompoundContext, defineCompound } from "#/lib/compound";
 
 type ChatTopChromeState = {
   isHeaderHidden: boolean;
@@ -22,15 +23,9 @@ type ChatTopChromeContextValue = {
 
 const EMPTY_RECORD: Record<string, never> = {};
 
-const ChatTopChromeContext = createContext<ChatTopChromeContextValue | null>(null);
-
-function useChatTopChrome() {
-  const value = use(ChatTopChromeContext);
-  if (!value) {
-    throw new Error("ChatTopChrome の部品は ChatTopChrome.Provider の中で使う");
-  }
-  return value;
-}
+const [ChatTopChromeContext, useChatTopChrome] = createCompoundContext<ChatTopChromeContextValue>(
+  "ChatTopChrome の部品は ChatTopChrome.Provider の中で使う",
+);
 
 function initials(name: string) {
   return Array.from(name.trim()).slice(0, 2).join("") || "U";
@@ -127,7 +122,7 @@ function Player() {
   return <MiniPlayerBar style={styles.miniPlayer} />;
 }
 
-export const ChatTopChrome = {
+export const ChatTopChrome = defineCompound({
   Provider,
   Root,
   Bar,
@@ -135,7 +130,7 @@ export const ChatTopChrome = {
   Brand,
   Account,
   Player,
-};
+});
 
 const styles = create({
   // ChatWorkspace の upperStage 合成レイヤー内で描画され、複数行入力時は

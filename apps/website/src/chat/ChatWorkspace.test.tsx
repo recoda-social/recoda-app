@@ -47,8 +47,8 @@ vi.mock("#/lib/listening-logs", () => ({
     queryKey: ["listening-logs", from, to],
     queryFn: async () => ({ logs: [] }),
   }),
-  createListeningLog: vi.fn(async () => ({ id: "log-1" })),
-  deleteListeningLog: vi.fn(async () => undefined),
+  createListeningLogMutation: { mutationFn: vi.fn(async () => ({ id: "log-1" })) },
+  deleteListeningLogMutation: { mutationFn: vi.fn(async () => undefined) },
 }));
 
 vi.mock("#/lib/profile", () => ({
@@ -61,16 +61,18 @@ vi.mock("#/lib/profile", () => ({
 }));
 
 vi.mock("#/lib/posts", () => ({
-  createPost: vi.fn(async (input: { songId: string; isrc: string; content: string }) => ({
-    id: "post-1",
-    content: input.content,
-    song: {
-      appleSongId: input.songId,
-      isrc: input.isrc,
-      title: sampleSong.attributes.name,
-      artistName: sampleSong.attributes.artistName,
-    },
-  })),
+  createPostMutation: {
+    mutationFn: vi.fn(async (input: { songId: string; isrc: string; content: string }) => ({
+      id: "post-1",
+      content: input.content,
+      song: {
+        appleSongId: input.songId,
+        isrc: input.isrc,
+        title: sampleSong.attributes.name,
+        artistName: sampleSong.attributes.artistName,
+      },
+    })),
+  },
   similarPostsQuery: (postId: string, includeSameSong: boolean) => ({
     queryKey: ["posts", "similar", postId, includeSameSong],
     queryFn: async () => ({ posts: [] }),
@@ -132,10 +134,10 @@ function renderWorkspace() {
       <PreviewPlayerProvider>
         <AuthContext
           value={{
-            state: { user: testUser, isPending: false },
+            state: { user: testUser, isPending: false, signOutError: null },
             actions: {
               signInWithGoogle: vi.fn(),
-              signOut: vi.fn(async () => {}),
+              signOut: vi.fn(async () => undefined),
             },
             meta: {},
           }}

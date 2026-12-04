@@ -265,7 +265,7 @@ function PostDetailBody() {
           </div>
         ) : state.postError ? (
           <div role="alert" {...props(styles.errorBox)}>
-            <p {...props(styles.errorMessage)}>{state.postError}</p>
+            <p {...props(styles.errorMessage)}>{state.postError.message}</p>
             <Button render={<Link to="/" />} {...props(styles.errorAction)}>
               ホームに戻る
             </Button>

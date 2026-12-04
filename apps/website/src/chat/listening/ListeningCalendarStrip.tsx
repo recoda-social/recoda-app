@@ -146,6 +146,27 @@ function CalendarTopBar({
   );
 }
 
+/** 月表示の 1 日分のマスに並べるジャケット。広い画面では 2 枚と残りの数、狭い画面では重ねた小さなジャケットを出す。 */
+function MonthDayCovers({ entries }: { entries: ReadonlyArray<ListeningLogView> }) {
+  return (
+    <div {...props(styles.matrixVisual)}>
+      <span {...props(styles.visualDesktop)}>
+        {entries.slice(0, 2).map((item, idx) => (
+          <span key={item.id} {...props(idx > 0 && styles.miniOverlap)}>
+            <CoverTile song={item.song} size={18} radius={4} />
+          </span>
+        ))}
+        {entries.length > 2 ? (
+          <span {...props(styles.extraDesktop)}>+{entries.length - 2}</span>
+        ) : null}
+      </span>
+      <span {...props(styles.visualCompact)}>
+        <CompactCovers entries={entries} />
+      </span>
+    </div>
+  );
+}
+
 function MonthCalendarView() {
   const { state, actions } = useListeningLog();
   const { todayKey, selectedDate, visibleYear, visibleMonthIndex, logsByDate } = state;
@@ -235,21 +256,7 @@ function MonthCalendarView() {
                     <span {...props(styles.dayBadge, dayState.today && styles.dayToday)}>
                       {dayNum}
                     </span>
-                    <div {...props(styles.matrixVisual)}>
-                      <span {...props(styles.visualDesktop)}>
-                        {entries.slice(0, 2).map((item, idx) => (
-                          <span key={item.id} {...props(idx > 0 && styles.miniOverlap)}>
-                            <CoverTile song={item.song} size={18} radius={4} />
-                          </span>
-                        ))}
-                        {entries.length > 2 ? (
-                          <span {...props(styles.extraDesktop)}>+{entries.length - 2}</span>
-                        ) : null}
-                      </span>
-                      <span {...props(styles.visualCompact)}>
-                        <CompactCovers entries={entries} />
-                      </span>
-                    </div>
+                    <MonthDayCovers entries={entries} />
                   </div>
                 )}
               </CalendarDay>

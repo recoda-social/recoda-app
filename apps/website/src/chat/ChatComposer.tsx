@@ -9,6 +9,7 @@ import { Textarea } from "@ui-sdk/react/textarea";
 import type { PostVisibility } from "db/constants";
 import { useCallback, useLayoutEffect, useRef } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
+import { defineCompound } from "#/lib/compound";
 import { artworkUrl } from "#/lib/musickit";
 import { useMediaQuery } from "#/lib/use-media-query";
 import { motion } from "#/motion.stylex";
@@ -364,7 +365,7 @@ function VisibilityOption({
   );
 }
 
-export const ChatComposer = {
+export const ChatComposer = defineCompound({
   Form,
   DraftAssist: ChatDraftAssist,
   EmptyHints: ChatEmptyHints,
@@ -377,7 +378,7 @@ export const ChatComposer = {
   AssistButton,
   Submit,
   VisibilitySwitch,
-};
+});
 
 const styles = create({
   form: {

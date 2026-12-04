@@ -1,4 +1,3 @@
-import { createContext, use } from "react";
 import type { Me } from "#/lib/auth";
 import type { AppleArtist, AppleSong } from "#/lib/musickit";
 import type { PostView } from "#/lib/posts";
@@ -8,6 +7,8 @@ import type {
   FavoriteSongItem,
   ProfileView,
 } from "#/lib/profile";
+import { createCompoundContext } from "#/lib/compound";
+import type { AppQueryError } from "#/lib/query";
 
 type ProfileState = {
   user: Me;
@@ -33,17 +34,29 @@ type ProfileState = {
 };
 
 type ProfileActions = {
-  updateProfile: (input: { name: string; bio: string }) => Promise<void>;
-  addFavoriteSong: (song: AppleSong, decoration: FavoriteDecoration) => Promise<void>;
-  updateFavoriteSong: (isrc: string, decoration: FavoriteDecoration) => Promise<void>;
-  removeFavoriteSong: (isrc: string) => Promise<void>;
-  moveFavoriteSong: (index: number, direction: -1 | 1) => Promise<void>;
-  addFavoriteArtist: (artist: AppleArtist, decoration: FavoriteDecoration) => Promise<void>;
-  updateFavoriteArtist: (artistId: string, decoration: FavoriteDecoration) => Promise<void>;
-  removeFavoriteArtist: (artistId: string) => Promise<void>;
-  moveFavoriteArtist: (index: number, direction: -1 | 1) => Promise<void>;
-  deletePost: (postId: string) => Promise<void>;
-  toggleLike: (postId: string, liked: boolean) => Promise<void>;
+  updateProfile: (input: { name: string; bio: string }) => Promise<AppQueryError | undefined>;
+  addFavoriteSong: (
+    song: AppleSong,
+    decoration: FavoriteDecoration,
+  ) => Promise<AppQueryError | undefined>;
+  updateFavoriteSong: (
+    isrc: string,
+    decoration: FavoriteDecoration,
+  ) => Promise<AppQueryError | undefined>;
+  removeFavoriteSong: (isrc: string) => Promise<AppQueryError | undefined>;
+  moveFavoriteSong: (index: number, direction: -1 | 1) => Promise<AppQueryError | undefined>;
+  addFavoriteArtist: (
+    artist: AppleArtist,
+    decoration: FavoriteDecoration,
+  ) => Promise<AppQueryError | undefined>;
+  updateFavoriteArtist: (
+    artistId: string,
+    decoration: FavoriteDecoration,
+  ) => Promise<AppQueryError | undefined>;
+  removeFavoriteArtist: (artistId: string) => Promise<AppQueryError | undefined>;
+  moveFavoriteArtist: (index: number, direction: -1 | 1) => Promise<AppQueryError | undefined>;
+  deletePost: (postId: string) => Promise<AppQueryError | undefined>;
+  toggleLike: (postId: string, liked: boolean) => Promise<AppQueryError | undefined>;
   fetchMorePosts: () => void;
   recordPlayedSong: (song: { songId: string; isrc: string }) => void;
 };
@@ -61,12 +74,6 @@ export type ProfileContextValue = {
   meta: ProfileMeta;
 };
 
-export const ProfileContext = createContext<ProfileContextValue | null>(null);
-
-export function useProfile() {
-  const value = use(ProfileContext);
-  if (!value) {
-    throw new Error("useProfile は ProfileProvider の中で使う");
-  }
-  return value;
-}
+export const [ProfileContext, useProfile] = createCompoundContext<ProfileContextValue>(
+  "useProfile は ProfileProvider の中で使う",
+);

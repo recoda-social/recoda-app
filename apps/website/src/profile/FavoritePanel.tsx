@@ -1,6 +1,7 @@
 import { props } from "@stylexjs/stylex";
 import type { ReactNode } from "react";
 import { favoriteStyles as styles } from "./favorite-styles";
+import { defineCompound } from "#/lib/compound";
 
 function Root({ children }: { children: ReactNode }) {
   return <div {...props(styles.panel)}>{children}</div>;
@@ -59,4 +60,4 @@ function List({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /** お気に入り一覧のパネル。Bar / Loading / Empty / List を状態に応じて並べる。 */
-export const FavoritePanel = { Root, Bar, Loading, Empty, List };
+export const FavoritePanel = defineCompound({ Root, Bar, Loading, Empty, List });

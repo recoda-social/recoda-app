@@ -4,6 +4,7 @@ import { useChat } from "./ChatContext";
 import { useListeningLog } from "./listening/ListeningLogContext";
 import type { ComposerMode } from "./listening/ListeningLogContext";
 import { chatMedia, chatTokens as t } from "./tokens.stylex";
+import { defineCompound } from "#/lib/compound";
 
 function Root({ children }: { children: ReactNode }) {
   const { state } = useChat();
@@ -36,12 +37,7 @@ function Panel({ mode, children }: { mode: ComposerMode; children: ReactNode }) 
   return children;
 }
 
-export const ComposerDock = {
-  Root,
-  Header,
-  Surface,
-  Panel,
-};
+export const ComposerDock = defineCompound({ Root, Header, Surface, Panel });
 
 const styles = create({
   dock: {

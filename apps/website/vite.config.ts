@@ -36,7 +36,9 @@ const config = defineConfig(({ mode }) => {
         useCSSLayers: true,
         aliases: { "#/*": [fileURLToPath(new URL("./src/*", import.meta.url))] },
       }) as PluginOption,
-      viteReact(),
+      // React Compiler（Rust 版、oxc-transform-react）で、コンポーネントと hook を自動でメモ化する。
+      // Provider が毎回作る context の値もメモ化されるので、useMemo を手で書かなくてよい。
+      viteReact({ compiler: { logDiagnostics: true } }),
     ]),
     test: {
       include: ["src/**/*.browser.test.{ts,tsx}"],

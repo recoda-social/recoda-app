@@ -21,10 +21,10 @@ export function SimilarPostsProvider({
   const [includeSameSong, setIncludeSameSong] = useState(false);
   const query = useQuery(similarPostsQuery(postId, includeSameSong));
   const searchingNotes = useSearchingNotes();
-  const setNotesActive = searchingNotes?.actions.setActive;
+  const setNotesActive = searchingNotes.actions.setActive;
 
   useEffect(() => {
-    setNotesActive?.(query.isPending);
+    setNotesActive(query.isPending);
   }, [query.isPending, setNotesActive]);
 
   const posts = useMemo(() => query.data?.posts ?? [], [query.data?.posts]);
@@ -62,7 +62,7 @@ export function SimilarPostsProvider({
         state: {
           posts,
           isPending: query.isPending,
-          error: query.isError ? query.error.message : null,
+          error: query.isError ? query.error : null,
           includeSameSong,
         },
         actions: {

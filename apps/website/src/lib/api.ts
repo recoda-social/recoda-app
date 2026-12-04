@@ -1,4 +1,6 @@
-import { hc } from "hono/client";
+import { createTaggedError } from "errore";
+import { DetailedError, hc, parseResponse } from "hono/client";
+import type { ClientResponse } from "hono/client";
 import type { AppType } from "api";
 
 const BUSY = "混雑しています。しばらく待ってから、もう一度試してください";
@@ -16,3 +18,48 @@ const fetchApi: typeof fetch = async (input, init) => {
 };
 
 export const client = hc<AppType>("/", { fetch: fetchApi });
+
+/** 通信できなかったか、応答を読めなかった失敗。 */
+export class ApiNetworkError extends createTaggedError({
+  name: "ApiNetworkError",
+  message: "サーバーと通信できませんでした。通信環境を確かめて、もう一度試してください",
+}) {}
+
+/** API が失敗の応答を返した。メッセージは API が返した { error } の文言を使う。 */
+export class ApiResponseError extends createTaggedError({
+  name: "ApiResponseError",
+  message: "$reason",
+}) {}
+
+const FALLBACK_REASON = "処理に失敗しました";
+
+/** DetailedError の detail（{ data: 応答の本文 }）から、API が返した { error } の文言を取り出す。 */
+function reasonOf(detail: unknown) {
+  if (typeof detail !== "object" || detail === null || !("data" in detail)) {
+    return FALLBACK_REASON;
+  }
+  const { data } = detail;
+  if (typeof data !== "object" || data === null || !("error" in data)) {
+    return FALLBACK_REASON;
+  }
+  return typeof data.error === "string" ? data.error : FALLBACK_REASON;
+}
+
+function toApiError(error: unknown) {
+  if (error instanceof DetailedError) {
+    const detail: unknown = error.detail;
+    return new ApiResponseError({
+      reason: reasonOf(detail),
+      cause: error,
+    });
+  }
+  return new ApiNetworkError({ cause: error });
+}
+
+/**
+ * hono client の呼び出しを待ち、成功の応答の本文か Error を返す。本文のない成功（204）は undefined になる。
+ * hono の parseResponse が投げる例外を、errore の Error の値に変える。
+ */
+export function readApi<Response extends ClientResponse<unknown>>(request: Promise<Response>) {
+  return parseResponse(request).catch(toApiError);
+}

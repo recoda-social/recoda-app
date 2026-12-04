@@ -7,10 +7,11 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from "@ui-sdk/react/drawer";
-import { createContext, use, useCallback, useLayoutEffect, useRef } from "react";
+import { useCallback, useLayoutEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import { motion } from "#/motion.stylex";
 import { chatTokens as t } from "../tokens.stylex";
+import { createCompoundContext, defineCompound } from "#/lib/compound";
 
 type BottomSheetContextValue = {
   state: {
@@ -26,15 +27,9 @@ type BottomSheetContextValue = {
 
 const EMPTY_META: Record<string, never> = {};
 
-const BottomSheetContext = createContext<BottomSheetContextValue | null>(null);
-
-function useBottomSheet() {
-  const value = use(BottomSheetContext);
-  if (!value) {
-    throw new Error("BottomSheetDrawer の部品は BottomSheetDrawer.Root の中で使う");
-  }
-  return value;
-}
+const [BottomSheetContext, useBottomSheet] = createCompoundContext<BottomSheetContextValue>(
+  "BottomSheetDrawer の部品は BottomSheetDrawer.Root の中で使う",
+);
 
 // @ui-sdk/react/drawer の iOS Safari で初回マウント時の開きアニメーションが効かないため、
 // 開く瞬間の 1 回だけ WAAPI でシート上昇と背景の濃さを同一カーブで同期させる（fill なしなのでドラッグ・閉じは ui-sdk に完全に委ねる）。
@@ -140,13 +135,10 @@ function Content({ children }: { children: ReactNode }) {
   );
 }
 
-export const BottomSheetDrawer = {
-  Root,
-  Trigger: DrawerTrigger,
-  Content,
-  Title: DrawerTitle,
-  Close: DrawerClose,
-};
+export const BottomSheetDrawer = defineCompound(
+  { Root, Content },
+  { Trigger: DrawerTrigger, Title: DrawerTitle, Close: DrawerClose },
+);
 
 const styles = create({
   backdrop: {

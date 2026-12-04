@@ -1,7 +1,9 @@
 import { create, props as stylexProps } from "@stylexjs/stylex";
-import { createContext, use, useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 import { chatTokens as t } from "./tokens.stylex";
+import { defineCompound } from "#/lib/compound";
+import { createCompoundContext } from "#/lib/compound";
 
 type NoteGlyphKind = "eighth" | "beamed" | "quarter" | "double";
 type SpawnSide = "top" | "left" | "bottom" | "right";
@@ -35,18 +37,19 @@ type SearchingNotesContextValue = {
   };
   actions: {
     setActive: (active: boolean) => void;
+    registerTarget: (node: HTMLElement | null) => void;
   };
   meta: {
     targetRef: RefObject<HTMLElement | null>;
-    registerTarget: (node: HTMLElement | null) => void;
   };
 };
 
-const SearchingNotesContext = createContext<SearchingNotesContextValue | null>(null);
+const [SearchingNotesContext, useSearchingNotes] =
+  createCompoundContext<SearchingNotesContextValue>(
+    "useSearchingNotes は SearchingNotes.Provider の中で使う",
+  );
 
-export function useSearchingNotes(): SearchingNotesContextValue | null {
-  return use(SearchingNotesContext);
-}
+export { useSearchingNotes };
 
 const MAX_CONCURRENT_NOTES = 10;
 const KEYFRAME_SAMPLES = 36;
@@ -376,8 +379,8 @@ function Provider({
     <SearchingNotesContext
       value={{
         state: { active, speedScale },
-        actions: { setActive: setInternalActive },
-        meta: { targetRef, registerTarget },
+        actions: { setActive: setInternalActive, registerTarget },
+        meta: { targetRef },
       }}
     >
       {children}
@@ -386,10 +389,9 @@ function Provider({
 }
 
 function Overlay() {
-  const ctx = use(SearchingNotesContext);
-  const active = ctx?.state.active ?? false;
-  const speedScale = ctx?.state.speedScale ?? 1;
-  const targetRef = ctx?.meta.targetRef;
+  const { state, meta } = useSearchingNotes();
+  const { active, speedScale } = state;
+  const { targetRef } = meta;
 
   const reducedMotion = useReducedMotion();
   const layerRef = useRef<HTMLDivElement | null>(null);
@@ -418,7 +420,7 @@ function Overlay() {
       const width = layerRect && layerRect.width > 0 ? layerRect.width : 420;
       const height = layerRect && layerRect.height > 0 ? layerRect.height : 130;
 
-      const targetEl = targetRef?.current;
+      const targetEl = targetRef.current;
       let target: Point;
       if (layerRect && targetEl) {
         const targetRect = targetEl.getBoundingClientRect();
@@ -508,10 +510,7 @@ function Overlay() {
   );
 }
 
-export const SearchingNotes = {
-  Provider,
-  Overlay,
-};
+export const SearchingNotes = defineCompound({ Provider, Overlay });
 
 const styles = create({
   layer: {
