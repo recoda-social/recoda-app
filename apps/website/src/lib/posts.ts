@@ -41,8 +41,11 @@ export const postQuery = (postId: string) =>
     queryFn: toQueryFn(() => fetchPost(postId)),
   });
 
+/** 投稿 postId に似た投稿のクエリのキーの先頭。「同じ曲を含めるか」の両方のクエリに当たる。 */
+export const similarPostsKey = (postId: string) => ["posts", "similar", postId];
+
 export const similarPostsQuery = (postId: string, includeSameSong: boolean) =>
   queryOptions({
-    queryKey: ["posts", "similar", postId, includeSameSong],
+    queryKey: [...similarPostsKey(postId), includeSameSong],
     queryFn: toQueryFn(() => fetchSimilarPosts(postId, includeSameSong)),
   });
