@@ -1,0 +1,698 @@
+/* 探索の案（Ambient / Echo / Holo / Lyric / Depth）。縁のくっきりした形は使わず、色の境目はすべて easing gradient かぼかしで作る。 */
+.xr-root {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  color: #fff;
+  /* 文字の後ろは色を置かず、Dopa と同じ黒にする。色はジャケットのある上の舞台の中だけ。 */
+  background: #0b0b0c;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.xr-chrome {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 12px);
+  left: 12px;
+  right: 12px;
+  z-index: 5;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.xr-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.16);
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  transition: transform 160ms var(--pf-ease-out);
+}
+.xr-icon:active {
+  transform: scale(0.94);
+}
+/* 細かい粒を薄く重ねて、ぼかした色の段々（バンディング）を消す。 */
+.xr-grain {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0.9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+  opacity: 0.07;
+  mix-blend-mode: overlay;
+  pointer-events: none;
+}
+.xr-root .pf-scroller {
+  z-index: 2;
+}
+/* 上の操作と重ならないよう、スライドの中身を操作の下から始める。 */
+/*
+ * スライドは縦に並べ、文字が占めた残りの高さをすべて舞台（.x-stage）に回す。
+ * ジャケットは舞台の幅と高さの短いほうに合わせるので、縦に長い端末ほど大きくなる。
+ */
+.xr-root .pf-slide {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: calc(env(safe-area-inset-top) + 60px) 0 calc(env(safe-area-inset-bottom) + 20px);
+}
+.xa-body,
+.xl-body,
+.xd-card {
+  flex: 1;
+  min-height: 0;
+}
+.x-stage {
+  flex: 1 1 0;
+  min-height: 96px;
+  display: grid;
+  place-items: center;
+  container-type: size;
+  align-self: stretch;
+}
+.x-stage > img {
+  width: min(100cqw, 100cqh - 8px, 460px);
+  height: min(100cqw, 100cqh - 8px, 460px);
+}
+/* 色が消えきる高さ（舞台の下端）。曲が替わって舞台の高さが変わるときは、なめらかに移す。 */
+@property --xedge {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 400px;
+}
+@property --xcenter {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 240px;
+}
+.xr-root {
+  transition:
+    --xedge 600ms ease,
+    --xcenter 600ms ease;
+}
+.xa-light,
+.xe-field,
+.xh-field,
+.xl-glow-wrap,
+.xd-bg-wrap {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 calc(var(--xedge) - 160px),
+    rgba(0, 0, 0, 1) calc(var(--xedge) - 160px + 0px),
+    rgba(0, 0, 0, 0.987) calc(var(--xedge) - 160px + 11.4px),
+    rgba(0, 0, 0, 0.95) calc(var(--xedge) - 160px + 22.9px),
+    rgba(0, 0, 0, 0.891) calc(var(--xedge) - 160px + 34.3px),
+    rgba(0, 0, 0, 0.812) calc(var(--xedge) - 160px + 45.7px),
+    rgba(0, 0, 0, 0.717) calc(var(--xedge) - 160px + 57.1px),
+    rgba(0, 0, 0, 0.611) calc(var(--xedge) - 160px + 68.6px),
+    rgba(0, 0, 0, 0.5) calc(var(--xedge) - 160px + 80px),
+    rgba(0, 0, 0, 0.389) calc(var(--xedge) - 160px + 91.4px),
+    rgba(0, 0, 0, 0.283) calc(var(--xedge) - 160px + 102.9px),
+    rgba(0, 0, 0, 0.188) calc(var(--xedge) - 160px + 114.3px),
+    rgba(0, 0, 0, 0.109) calc(var(--xedge) - 160px + 125.7px),
+    rgba(0, 0, 0, 0.05) calc(var(--xedge) - 160px + 137.1px),
+    rgba(0, 0, 0, 0.013) calc(var(--xedge) - 160px + 148.6px),
+    rgba(0, 0, 0, 0) calc(var(--xedge) - 160px + 160px)
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 calc(var(--xedge) - 160px),
+    rgba(0, 0, 0, 1) calc(var(--xedge) - 160px + 0px),
+    rgba(0, 0, 0, 0.987) calc(var(--xedge) - 160px + 11.4px),
+    rgba(0, 0, 0, 0.95) calc(var(--xedge) - 160px + 22.9px),
+    rgba(0, 0, 0, 0.891) calc(var(--xedge) - 160px + 34.3px),
+    rgba(0, 0, 0, 0.812) calc(var(--xedge) - 160px + 45.7px),
+    rgba(0, 0, 0, 0.717) calc(var(--xedge) - 160px + 57.1px),
+    rgba(0, 0, 0, 0.611) calc(var(--xedge) - 160px + 68.6px),
+    rgba(0, 0, 0, 0.5) calc(var(--xedge) - 160px + 80px),
+    rgba(0, 0, 0, 0.389) calc(var(--xedge) - 160px + 91.4px),
+    rgba(0, 0, 0, 0.283) calc(var(--xedge) - 160px + 102.9px),
+    rgba(0, 0, 0, 0.188) calc(var(--xedge) - 160px + 114.3px),
+    rgba(0, 0, 0, 0.109) calc(var(--xedge) - 160px + 125.7px),
+    rgba(0, 0, 0, 0.05) calc(var(--xedge) - 160px + 137.1px),
+    rgba(0, 0, 0, 0.013) calc(var(--xedge) - 160px + 148.6px),
+    rgba(0, 0, 0, 0) calc(var(--xedge) - 160px + 160px)
+  );
+}
+.xr-root .pf-action {
+  width: 44px;
+  height: 44px;
+}
+.xr-root .pf-action[aria-pressed="true"] {
+  color: #fff;
+}
+
+/* 文字の入り方（Ambient・Echo・Holo・Lyric で共通）。スライドが初めて見えたとき、上から順に浮かぶ。Depth は送る途中の動きで見せるので使わない。 */
+:is(.xa-text, .xl-body) > * {
+  opacity: 0;
+  transform: translateY(10px);
+}
+.pf-slide[data-seen] :is(.xa-text, .xl-body) > * {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 420ms var(--pf-ease-out),
+    transform 520ms var(--pf-ease-out);
+}
+.pf-slide[data-seen] :is(.xa-text, .xl-body) > :nth-child(2) {
+  transition-delay: 60ms;
+}
+.pf-slide[data-seen] :is(.xa-text, .xl-body) > :nth-child(3) {
+  transition-delay: 110ms;
+}
+.pf-slide[data-seen] :is(.xa-text, .xl-body) > :nth-child(4) {
+  transition-delay: 150ms;
+}
+
+/* ================= Ambient：写真そのものを光にする ================= */
+.xa-light {
+  position: absolute;
+  inset: 0;
+  will-change: opacity, scale;
+}
+.xa-layer {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 1200ms ease,
+    visibility 0s linear 1200ms;
+}
+.xa-layer[data-on] {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 1200ms ease,
+    visibility 0s;
+}
+/* 小さな画像を軽くぼかしてから大きく拡大する。大きな画像を強くぼかすより、Safari で軽い。 */
+.xa-blur {
+  position: absolute;
+  left: calc(50% - 32px);
+  top: calc(var(--xcenter) - 32px);
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 50%;
+  filter: blur(5px) saturate(1.5);
+  will-change: transform;
+}
+.xa-blur-a {
+  translate: -30px -40px;
+  scale: 16;
+}
+.xa-blur-b {
+  translate: 40px 60px;
+  scale: 11;
+  opacity: 0.8;
+}
+.xa-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  width: min(100% - 48px, 520px);
+}
+.xa-pulse {
+  will-change: transform;
+}
+.xa-text,
+.xl-body > :not(.x-stage),
+.xd-card > :not(.x-stage) {
+  flex: none;
+}
+.xa-jacket {
+  display: block;
+  border-radius: 12px;
+  /* 影も 1 枚の濃い影ではなく、薄い影を 7 枚重ねて、ぼけ方をなめらかにする。 */
+  box-shadow:
+    0 0.5px 1px rgba(0, 0, 0, 0.1),
+    0 1px 2px rgba(0, 0, 0, 0.1),
+    0 2px 4px rgba(0, 0, 0, 0.1),
+    0 4px 8px rgba(0, 0, 0, 0.1),
+    0 8px 16px rgba(0, 0, 0, 0.1),
+    0 16px 32px rgba(0, 0, 0, 0.1),
+    0 32px 64px rgba(0, 0, 0, 0.1);
+}
+.xa-text {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+.xa-song {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.xa-song strong {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.xa-song span {
+  font-size: 15px;
+  color: var(--x-fg-dim, rgba(255, 255, 255, 0.66));
+}
+.xa-quote {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.75;
+  color: var(--x-fg-quote, rgba(255, 255, 255, 0.92));
+  text-wrap: pretty;
+}
+.xa-meta,
+.xl-meta,
+.xd-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.62);
+}
+.xa-actions,
+.xl-actions,
+.xd-actions {
+  display: flex;
+  margin-right: -10px;
+}
+
+/* ================= Lyric：文節が歌詞のように灯る ================= */
+.xl-glow-wrap {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.xl-glow {
+  position: absolute;
+  left: 50%;
+  top: var(--xcenter);
+  width: 130vmin;
+  height: 130vmin;
+  translate: -50% -50%;
+  opacity: 0.5;
+  pointer-events: none;
+  transition: background 900ms ease;
+}
+.xl-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(100% - 48px, 560px);
+}
+.xl-jacket {
+  align-self: center;
+  border-radius: 10px;
+  box-shadow:
+    0 0.5px 1px rgba(0, 0, 0, 0.12),
+    0 1px 2px rgba(0, 0, 0, 0.12),
+    0 2px 4px rgba(0, 0, 0, 0.12),
+    0 4px 8px rgba(0, 0, 0, 0.12),
+    0 8px 16px rgba(0, 0, 0, 0.12),
+    0 16px 32px rgba(0, 0, 0, 0.12),
+    0 32px 64px rgba(0, 0, 0, 0.12);
+}
+.xl-song {
+  display: flex;
+  flex-direction: column;
+}
+.xl-song strong {
+  font-size: 15px;
+  font-weight: 700;
+}
+.xl-song span {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.6);
+}
+.xl-quote {
+  margin: 0;
+  font-size: clamp(21px, 5.8vw, 28px);
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+/* 文節は 1 つずつ折り返さない塊にして、灯る前はぼかして薄く置く。 */
+.xl-ph {
+  display: inline-block;
+  opacity: 0.2;
+  filter: blur(2px);
+  transition:
+    opacity 700ms var(--pf-ease-out),
+    filter 700ms var(--pf-ease-out);
+}
+.xl-ph[data-lit],
+.xl-quote[data-done] .xl-ph {
+  opacity: 1;
+  filter: none;
+}
+
+/* ================= Depth：送る途中で、カードが奥へ沈む ================= */
+.xd-bg-wrap {
+  position: absolute;
+  inset: 0;
+}
+.xd-bg {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+.xd-pool {
+  position: absolute;
+  width: 110vmin;
+  height: 110vmin;
+  translate: -50% -50%;
+  opacity: 0.75;
+}
+.xd-pool-1 {
+  left: 28%;
+  top: calc(var(--xcenter) - 12vmin);
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--x1) 100%, transparent) 0%,
+    color-mix(in srgb, var(--x1) 98.7%, transparent) 7.1%,
+    color-mix(in srgb, var(--x1) 95%, transparent) 14.3%,
+    color-mix(in srgb, var(--x1) 89.1%, transparent) 21.4%,
+    color-mix(in srgb, var(--x1) 81.2%, transparent) 28.6%,
+    color-mix(in srgb, var(--x1) 71.7%, transparent) 35.7%,
+    color-mix(in srgb, var(--x1) 61.1%, transparent) 42.9%,
+    color-mix(in srgb, var(--x1) 50%, transparent) 50%,
+    color-mix(in srgb, var(--x1) 38.9%, transparent) 57.1%,
+    color-mix(in srgb, var(--x1) 28.3%, transparent) 64.3%,
+    color-mix(in srgb, var(--x1) 18.8%, transparent) 71.4%,
+    color-mix(in srgb, var(--x1) 10.9%, transparent) 78.6%,
+    color-mix(in srgb, var(--x1) 5%, transparent) 85.7%,
+    color-mix(in srgb, var(--x1) 1.3%, transparent) 92.9%,
+    color-mix(in srgb, var(--x1) 0%, transparent) 100%
+  );
+}
+.xd-pool-2 {
+  left: 78%;
+  top: calc(var(--xcenter) + 14vmin);
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--x2) 100%, transparent) 0%,
+    color-mix(in srgb, var(--x2) 98.7%, transparent) 7.1%,
+    color-mix(in srgb, var(--x2) 95%, transparent) 14.3%,
+    color-mix(in srgb, var(--x2) 89.1%, transparent) 21.4%,
+    color-mix(in srgb, var(--x2) 81.2%, transparent) 28.6%,
+    color-mix(in srgb, var(--x2) 71.7%, transparent) 35.7%,
+    color-mix(in srgb, var(--x2) 61.1%, transparent) 42.9%,
+    color-mix(in srgb, var(--x2) 50%, transparent) 50%,
+    color-mix(in srgb, var(--x2) 38.9%, transparent) 57.1%,
+    color-mix(in srgb, var(--x2) 28.3%, transparent) 64.3%,
+    color-mix(in srgb, var(--x2) 18.8%, transparent) 71.4%,
+    color-mix(in srgb, var(--x2) 10.9%, transparent) 78.6%,
+    color-mix(in srgb, var(--x2) 5%, transparent) 85.7%,
+    color-mix(in srgb, var(--x2) 1.3%, transparent) 92.9%,
+    color-mix(in srgb, var(--x2) 0%, transparent) 100%
+  );
+  opacity: 0.55;
+}
+/* 沈むカードを、スライドの枠で切らない（切ると縁がくっきり出る）。 */
+.xd-slide {
+  overflow: visible;
+}
+.xd-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(100% - 48px, 520px);
+  transform-origin: 50% 0;
+  will-change: transform, opacity;
+}
+.xd-tilt {
+  transform-origin: 50% 100%;
+  will-change: transform;
+}
+.xd-jacket {
+  display: block;
+  border-radius: 14px;
+  box-shadow:
+    0 0.5px 1px rgba(0, 0, 0, 0.12),
+    0 1px 2px rgba(0, 0, 0, 0.12),
+    0 2px 4px rgba(0, 0, 0, 0.12),
+    0 4px 8px rgba(0, 0, 0, 0.12),
+    0 8px 16px rgba(0, 0, 0, 0.12),
+    0 16px 32px rgba(0, 0, 0, 0.12),
+    0 32px 64px rgba(0, 0, 0, 0.12);
+}
+.xd-song {
+  display: flex;
+  flex-direction: column;
+}
+.xd-song strong {
+  font-size: 20px;
+  font-weight: 700;
+}
+.xd-song span {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.62);
+}
+.xd-quote {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.75;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.xa-text, .xl-body) > * {
+    transform: none;
+  }
+  .pf-slide[data-seen] :is(.xa-text, .xl-body) > * {
+    transition: opacity 150ms ease;
+  }
+  .xl-ph {
+    filter: none;
+  }
+}
+
+/* Lyric は文字が主役なので、ジャケットは舞台の 7 割までにする。 */
+.xl-body > .x-stage > img {
+  width: min(70cqw, 70cqh, 260px);
+  height: min(70cqw, 70cqh, 260px);
+}
+
+/* 最初の 1 枚の下に出す、送れることの知らせ。一度送ったら消える。 */
+.xr-hint {
+  flex: none;
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--x-fg-dim, rgba(255, 255, 255, 0.7));
+  transition: opacity 300ms ease;
+}
+.xr-hint::after {
+  content: "";
+  display: block;
+  width: 9px;
+  height: 9px;
+  margin: 6px auto 0;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(225deg);
+  animation: pf-nudge 1.6s var(--pf-ease-out) infinite;
+}
+.xr-hint[data-hidden],
+.pf-hint[data-hidden] {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .xr-hint::after {
+    animation: none;
+  }
+}
+
+/* Dopa は文字の下に余白が少ないので、知らせを 1 行にして、画面の下端に置く。 */
+.dr-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(env(safe-area-inset-bottom) + 2px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.6);
+  pointer-events: none;
+  transition: opacity 300ms ease;
+}
+.dr-hint::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-top: 4px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(225deg);
+  animation: pf-nudge 1.6s var(--pf-ease-out) infinite;
+}
+.dr-hint[data-hidden] {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dr-hint::before {
+    animation: none;
+  }
+}
+
+/* ================= Echo：拍ごとに、ジャケットの残像が広がる ================= */
+.xe-field {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.xe-glow,
+.xe-echo,
+.xe-orb {
+  position: absolute;
+  object-fit: cover;
+  border-radius: 24px;
+  /* 写真を強くぼかして、縁のない光にする。小さな画像を使うので Safari でも重くない。 */
+  filter: blur(28px) saturate(1.5) var(--xe-gain, brightness(1));
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+.xe-glow {
+  opacity: 0.6;
+  scale: 1.12;
+}
+
+/* ================= Holo：手に持ったカードのように傾ける ================= */
+.xh-field {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.xh-glow {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+.xh-pool {
+  position: absolute;
+  left: 38%;
+  top: calc(var(--xcenter) - 6vmin);
+  width: 110vmin;
+  height: 110vmin;
+  translate: -50% -50%;
+  opacity: 0.7;
+  transition: background 900ms ease;
+}
+.xh-pool-2 {
+  left: 66%;
+  top: calc(var(--xcenter) + 10vmin);
+  opacity: 0.5;
+}
+.xh-stage {
+  touch-action: pan-y;
+}
+.xh-card {
+  position: relative;
+  width: min(100cqw, 100cqh - 8px, 460px);
+  height: min(100cqw, 100cqh - 8px, 460px);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow:
+    0 0.5px 1px rgba(0, 0, 0, 0.12),
+    0 1px 2px rgba(0, 0, 0, 0.12),
+    0 2px 4px rgba(0, 0, 0, 0.12),
+    0 4px 8px rgba(0, 0, 0, 0.12),
+    0 8px 16px rgba(0, 0, 0, 0.12),
+    0 16px 32px rgba(0, 0, 0, 0.12),
+    0 32px 64px rgba(0, 0, 0, 0.12);
+  will-change: transform;
+}
+.x-stage > .xh-card > img {
+  width: 100%;
+  height: 100%;
+}
+.xh-jacket {
+  display: block;
+}
+/* 表面の反射。白い光を easing gradient でぼかし、傾きと逆へ動かす。 */
+.xh-shine {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle 70% at var(--hx, 50%) var(--hy, 40%),
+    color-mix(in srgb, #fff 100%, transparent) 0%,
+    color-mix(in srgb, #fff 98.7%, transparent) 7.1%,
+    color-mix(in srgb, #fff 95%, transparent) 14.3%,
+    color-mix(in srgb, #fff 89.1%, transparent) 21.4%,
+    color-mix(in srgb, #fff 81.2%, transparent) 28.6%,
+    color-mix(in srgb, #fff 71.7%, transparent) 35.7%,
+    color-mix(in srgb, #fff 61.1%, transparent) 42.9%,
+    color-mix(in srgb, #fff 50%, transparent) 50%,
+    color-mix(in srgb, #fff 38.9%, transparent) 57.1%,
+    color-mix(in srgb, #fff 28.3%, transparent) 64.3%,
+    color-mix(in srgb, #fff 18.8%, transparent) 71.4%,
+    color-mix(in srgb, #fff 10.9%, transparent) 78.6%,
+    color-mix(in srgb, #fff 5%, transparent) 85.7%,
+    color-mix(in srgb, #fff 1.3%, transparent) 92.9%,
+    color-mix(in srgb, #fff 0%, transparent) 100%
+  );
+  mix-blend-mode: soft-light;
+  opacity: var(--shine, 0.45);
+  pointer-events: none;
+}
+
+.xe-orb {
+  filter: blur(40px) saturate(1.7) var(--xe-gain, brightness(1));
+  opacity: 0;
+}
+
+/* Holo の箔。ジャケットの 4 色を斜めに流し、傾きに合わせて位置をずらす。色の境目は広く取り、くっきりさせない。 */
+.xh-foil {
+  position: absolute;
+  inset: 0;
+  background-size: 260% 260%;
+  background-position: var(--foil, 50%) 50%;
+  mix-blend-mode: color-dodge;
+  opacity: var(--foil-o, 0.12);
+  filter: blur(6px);
+  pointer-events: none;
+}
+
+/* 残像は重なるほど明るくなるように足し合わせる。暗い背景の上で、広がる光の輪郭が見えやすくなる。 */
+.xe-echo {
+  mix-blend-mode: plus-lighter;
+}
+
+.xr-debug {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+  font:
+    600 11px/1.4 ui-monospace,
+    monospace;
+  color: rgba(255, 255, 255, 0.7);
+  pointer-events: none;
+}
+
+/* Echo：ジャケットの大きさを曲によらず揃える（感想が長い KILLA を iPhone 15 で見たときの大きさ）。 */
+.xe-root .x-stage > img {
+  width: 190px;
+  height: 190px;
+}

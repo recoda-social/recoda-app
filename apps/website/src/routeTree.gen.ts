@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as HistoryRouteImport } from './routes/history'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as PostsPostIdRouteImport } from './routes/posts.$postId'
+import { Route as PrototypesDopaReelRouteImport } from './routes/prototypes.dopa-reel'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -34,18 +35,25 @@ const PostsPostIdRoute = PostsPostIdRouteImport.update({
   path: '/posts/$postId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrototypesDopaReelRoute = PrototypesDopaReelRouteImport.update({
+  id: '/prototypes/dopa-reel',
+  path: '/prototypes/dopa-reel',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/history': typeof HistoryRoute
   '/profile': typeof ProfileRoute
   '/posts/$postId': typeof PostsPostIdRoute
+  '/prototypes/dopa-reel': typeof PrototypesDopaReelRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/history': typeof HistoryRoute
   '/profile': typeof ProfileRoute
   '/posts/$postId': typeof PostsPostIdRoute
+  '/prototypes/dopa-reel': typeof PrototypesDopaReelRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -53,13 +61,21 @@ export interface FileRoutesById {
   '/history': typeof HistoryRoute
   '/profile': typeof ProfileRoute
   '/posts/$postId': typeof PostsPostIdRoute
+  '/prototypes/dopa-reel': typeof PrototypesDopaReelRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/history' | '/profile' | '/posts/$postId'
+  fullPaths:
+    '/' | '/history' | '/profile' | '/posts/$postId' | '/prototypes/dopa-reel'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/history' | '/profile' | '/posts/$postId'
-  id: '__root__' | '/' | '/history' | '/profile' | '/posts/$postId'
+  to: '/' | '/history' | '/profile' | '/posts/$postId' | '/prototypes/dopa-reel'
+  id:
+    | '__root__'
+    | '/'
+    | '/history'
+    | '/profile'
+    | '/posts/$postId'
+    | '/prototypes/dopa-reel'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -67,6 +83,7 @@ export interface RootRouteChildren {
   HistoryRoute: typeof HistoryRoute
   ProfileRoute: typeof ProfileRoute
   PostsPostIdRoute: typeof PostsPostIdRoute
+  PrototypesDopaReelRoute: typeof PrototypesDopaReelRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -99,6 +116,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PostsPostIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/prototypes/dopa-reel': {
+      id: '/prototypes/dopa-reel'
+      path: '/prototypes/dopa-reel'
+      fullPath: '/prototypes/dopa-reel'
+      preLoaderRoute: typeof PrototypesDopaReelRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -107,6 +131,7 @@ const rootRouteChildren: RootRouteChildren = {
   HistoryRoute: HistoryRoute,
   ProfileRoute: ProfileRoute,
   PostsPostIdRoute: PostsPostIdRoute,
+  PrototypesDopaReelRoute: PrototypesDopaReelRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -1,0 +1,265 @@
+/* プロトタイプ専用。採用したら StyleX に移す。 */
+:root {
+  --pf-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.pf-root {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  color: #fff;
+  background: #111;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.pf-scroller {
+  position: relative;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  touch-action: pan-y pinch-zoom;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+}
+.pf-scroller::-webkit-scrollbar {
+  display: none;
+}
+
+.pf-slide {
+  position: relative;
+  display: grid;
+  place-items: center;
+  /* スクロールの枠の高さに合わせる（100dvh だと iOS で枠とずれる）。 */
+  height: 100%;
+  overflow: hidden;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+/* 上の操作。左に閉じる、右に何枚目か。 */
+.pf-chrome {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 12px);
+  left: 12px;
+  right: 16px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.pf-back {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  color: inherit;
+  background: rgba(0, 0, 0, 0.18);
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  transition: transform 160ms var(--pf-ease-out);
+}
+.pf-back:active {
+  transform: scale(0.94);
+}
+.pf-count {
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+
+.pf-hint {
+  position: absolute;
+  bottom: calc(env(safe-area-inset-bottom) + 20px);
+  left: 0;
+  right: 0;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  opacity: 0.8;
+  pointer-events: none;
+  transition: opacity 300ms ease;
+}
+.pf-hint::after {
+  content: "";
+  display: block;
+  width: 10px;
+  height: 10px;
+  margin: 8px auto 0;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(225deg);
+  animation: pf-nudge 1.6s var(--pf-ease-out) infinite;
+}
+@keyframes pf-nudge {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -5px;
+  }
+}
+
+.pf-action {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: transform 160ms var(--pf-ease-out);
+}
+.pf-action:active {
+  transform: scale(0.9);
+}
+.pf-action[aria-pressed="true"] {
+  color: var(--like, #ff3d6e);
+}
+
+/* ---------- 2. Poster ---------- */
+.poster {
+  color: var(--ink);
+  background: var(--pop);
+  /* 背景色は即時に切り替える。iOS Safari が切り替え途中の色をツールバーに取って、そのまま残すため。 */
+  transition: color 200ms ease;
+  --like: var(--ink);
+}
+.poster .pf-back {
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+}
+.poster-body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: min(100% - 48px, 560px);
+}
+.poster-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.poster-sticker {
+  width: 112px;
+  height: 112px;
+  border: 4px solid var(--ink);
+  border-radius: 4px;
+  box-shadow: 6px 6px 0 var(--ink);
+  rotate: -4deg;
+}
+.poster-stamp {
+  display: flex;
+  flex-direction: column;
+  line-height: 1;
+}
+.poster-stamp-num {
+  font-size: 44px;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.poster-stamp-label {
+  font-size: 14px;
+  font-weight: 800;
+}
+.poster-quote {
+  margin: 0;
+  font-size: clamp(21px, 5.6vw, 30px);
+  font-weight: 800;
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+  text-wrap: pretty;
+}
+.poster-foot {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 3px solid var(--ink);
+}
+.poster-song {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.poster-song strong {
+  overflow: hidden;
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.poster-song span {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.75;
+}
+.poster-author {
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 800;
+}
+.poster-actions {
+  position: absolute;
+  right: 4px;
+  bottom: calc(env(safe-area-inset-bottom) + 24px);
+  display: flex;
+  flex-direction: column;
+}
+/* ステッカーが貼られるように入り、文字が続く。 */
+.poster-sticker {
+  opacity: 0;
+  transform: scale(0.7) rotate(-10deg);
+}
+.poster-quote,
+.poster-foot,
+.poster-stamp {
+  opacity: 0;
+  transform: translateY(16px);
+}
+.poster-slide[data-seen] :is(.poster-sticker, .poster-quote, .poster-foot, .poster-stamp) {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 260ms var(--pf-ease-out),
+    transform 300ms cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+.poster-slide[data-seen] .poster-stamp {
+  transition-delay: 60ms;
+}
+.poster-slide[data-seen] .poster-quote {
+  transition-delay: 100ms;
+}
+.poster-slide[data-seen] .poster-foot {
+  transition-delay: 140ms;
+}
+
+/* スクロールに合わせて、ジャケットが回りながら大きくなる。 */
+
+@media (prefers-reduced-motion: reduce) {
+  .pf-hint::after {
+    animation: none;
+  }
+  .poster-sticker,
+  .poster-quote,
+  .poster-foot,
+  .poster-stamp {
+    transform: none;
+  }
+  .poster-slide[data-seen] :is(.poster-sticker, .poster-quote, .poster-foot, .poster-stamp) {
+    transition: opacity 150ms ease;
+  }
+}

@@ -38,7 +38,7 @@ function ProfileTab({ value, children }: { value: string; children: ReactNode })
   );
 }
 
-function ProfileWorkspaceContent() {
+function ProfileWorkspaceContent({ isAdmin }: { isAdmin: boolean }) {
   const { state } = useProfile();
 
   return (
@@ -72,6 +72,12 @@ function ProfileWorkspaceContent() {
 
           <ProfileHero />
           <AppleMusicConnection />
+          {isAdmin ? (
+            // 管理者だけに出す。Preview では TanStack の開発メニューが出ないため、試作の画面へはここから入る。
+            <Link to="/prototypes/dopa-reel" {...stylexProps(styles.prototypeLink)}>
+              試作：投稿後の縦スクロール（ドパレル）を開く
+            </Link>
+          ) : null}
 
           <Tabs defaultValue="posts" {...stylexProps(styles.tabs)}>
             <TabsList aria-label="プロフィールセクション" {...stylexProps(styles.tabsList)}>
@@ -109,7 +115,7 @@ export function ProfileScreen({ user }: { user: Me }) {
 
   return (
     <ProfileProvider user={user}>
-      <ProfileWorkspaceContent />
+      <ProfileWorkspaceContent isAdmin={user.isAdmin} />
     </ProfileProvider>
   );
 }
@@ -127,6 +133,14 @@ const styles = create({
     position: "sticky",
     top: 0,
     zIndex: 10,
+  },
+  prototypeLink: {
+    alignSelf: "flex-start",
+    fontSize: 13,
+    color: t.text,
+    textDecoration: "underline",
+    textUnderlineOffset: 3,
+    opacity: 0.75,
   },
   leftNav: {
     display: "flex",
