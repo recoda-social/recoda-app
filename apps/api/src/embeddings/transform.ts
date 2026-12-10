@@ -12,7 +12,7 @@ export type Transform = { model: string; a: Float32Array; b: Float32Array };
 export function project(transform: Transform, x: ArrayLike<number>) {
   const k = EMBEDDING_DIMENSIONS;
   const d = EMBEDDING_INPUT_DIMENSIONS;
-  const z = Array.from<number>({ length: k });
+  const z: Array<number> = [];
   let squared = 0;
   for (let i = 0; i < k; i++) {
     let acc = transform.b[i] ?? 0;
@@ -40,15 +40,13 @@ export async function loadTransform({ db, model }: { db: Database; model: string
   if (!row) {
     return null;
   }
-  const transform = { model, a: bytesToFloat32(row.a), b: bytesToFloat32(row.b) };
-  if (
-    transform.a.length !== EMBEDDING_DIMENSIONS * EMBEDDING_INPUT_DIMENSIONS ||
-    transform.b.length !== EMBEDDING_DIMENSIONS
-  ) {
+  const expectedA = EMBEDDING_DIMENSIONS * EMBEDDING_INPUT_DIMENSIONS * 4;
+  const expectedB = EMBEDDING_DIMENSIONS * 4;
+  if (row.a.byteLength !== expectedA || row.b.byteLength !== expectedB) {
     return new EmbeddingTransformError({
       model,
       cause: new Error("変換の大きさが次元数と合わない"),
     });
   }
-  return transform;
+  return { model, a: bytesToFloat32(row.a), b: bytesToFloat32(row.b) };
 }

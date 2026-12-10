@@ -10,10 +10,12 @@ const FOOTER = "-----END PRIVATE KEY-----";
  * 見出しの行がない場合は、値全体を本体として扱う。
  */
 export function normalizePkcs8Pem(value: string) {
-  const text = value.replaceAll(String.raw`\n`, "\n");
+  const text = value.replaceAll(String.raw`\r`, "\r").replaceAll(String.raw`\n`, "\n");
   const start = text.indexOf(HEADER);
-  const end = text.indexOf(FOOTER);
-  const inner = start !== -1 && end > start ? text.slice(start + HEADER.length, end) : text;
+  const bodyStart = start === -1 ? -1 : start + HEADER.length;
+  const end = bodyStart === -1 ? -1 : text.indexOf(FOOTER, bodyStart);
+  const inner =
+    bodyStart === -1 ? text : end === -1 ? text.slice(bodyStart) : text.slice(bodyStart, end);
   const body = inner.replaceAll(/[^A-Za-z0-9+/=]/g, "");
   const lines = body.match(/.{1,64}/g) ?? [];
   return [HEADER, ...lines, FOOTER, ""].join("\n");

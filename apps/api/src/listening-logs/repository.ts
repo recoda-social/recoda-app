@@ -1,6 +1,6 @@
-import { listeningLogs } from "db";
+import { listeningLogs, users } from "db";
 import type { NewListeningLog } from "db";
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq, notExists, sql } from "drizzle-orm";
 import type { Database } from "../lib/db.ts";
 import {
   ListeningLogInsertError,
@@ -8,24 +8,63 @@ import {
   ListeningLogQueryError,
 } from "./errors.ts";
 
-export async function findListeningLogBySongAndDate({
+/** 同一ユーザー・曲・日付の行がなければ追加し、最古の 1 行を原子的に返す。 */
+export async function insertListeningLogIfAbsent({
   db,
-  userId,
-  songIsrc,
-  listenedOn,
+  log,
 }: {
   db: Database;
-  userId: string;
-  songIsrc: string;
-  listenedOn: string;
+  log: NewListeningLog;
 }) {
-  return db.query.listeningLogs
-    .findFirst({
-      where: { userId, songIsrc, listenedOn },
-      orderBy: { createdAt: "asc" },
-    })
-    .then((row) => row ?? null)
-    .catch((error: unknown) => new ListeningLogQueryError({ cause: error }));
+  const result = await db
+    .batch([
+      db.insert(listeningLogs).select(
+        db
+          .select({
+            id: sql<string>`${log.id}`.as("id"),
+            userId: users.id,
+            songIsrc: sql<string>`${log.songIsrc}`.as("song_isrc"),
+            listenedOn: sql<string>`${log.listenedOn}`.as("listened_on"),
+            createdAt: sql<number>`${Date.now()}`.as("created_at"),
+          })
+          .from(users)
+          .where(
+            and(
+              eq(users.id, log.userId),
+              notExists(
+                db
+                  .select({ id: listeningLogs.id })
+                  .from(listeningLogs)
+                  .where(
+                    and(
+                      eq(listeningLogs.userId, log.userId),
+                      eq(listeningLogs.songIsrc, log.songIsrc),
+                      eq(listeningLogs.listenedOn, log.listenedOn),
+                    ),
+                  ),
+              ),
+            ),
+          ),
+      ),
+      db
+        .select()
+        .from(listeningLogs)
+        .where(
+          and(
+            eq(listeningLogs.userId, log.userId),
+            eq(listeningLogs.songIsrc, log.songIsrc),
+            eq(listeningLogs.listenedOn, log.listenedOn),
+          ),
+        )
+        .orderBy(asc(listeningLogs.createdAt), asc(listeningLogs.id))
+        .limit(1),
+    ])
+    .catch((error: unknown) => new ListeningLogInsertError({ cause: error }));
+  if (result instanceof Error) {
+    return result;
+  }
+  const [, rows] = result;
+  return rows[0] ?? new ListeningLogInsertError();
 }
 
 export async function insertListeningLog({ db, log }: { db: Database; log: NewListeningLog }) {
@@ -37,11 +76,7 @@ export async function insertListeningLog({ db, log }: { db: Database; log: NewLi
   if (inserted instanceof Error) {
     return inserted;
   }
-  const row = inserted[0];
-  if (!row) {
-    return new ListeningLogInsertError();
-  }
-  return row;
+  return inserted[0] ?? new ListeningLogInsertError();
 }
 
 export async function listListeningLogsByRange({
@@ -84,8 +119,5 @@ export async function deleteListeningLogById({
   if (deleted instanceof Error) {
     return deleted;
   }
-  if (deleted.length === 0) {
-    return new ListeningLogNotFoundError({ logId });
-  }
-  return deleted[0];
+  return deleted[0] ?? new ListeningLogNotFoundError({ logId });
 }

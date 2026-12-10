@@ -22,7 +22,7 @@ export function redactError(error: unknown, depth = 0): LoggedError | string {
   return {
     name: error.name,
     message,
-    stack: error.stack?.split("\nCaused by:")[0]?.replace(error.message, message),
+    stack: error.stack?.replace(error.message, () => message).split("\nCaused by:")[0],
     cause:
       error.cause === undefined || depth >= MAX_DEPTH
         ? undefined

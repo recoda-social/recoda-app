@@ -1,4 +1,4 @@
-import { ISRC_LENGTH, posts, songs, users } from "db";
+import { ISRC_LENGTH, posts, users } from "db";
 import { POST_CONTENT_MAX } from "db/constants";
 import { createInsertSchema, createSelectSchema } from "drizzle-orm/zod";
 import { z } from "zod";
@@ -7,16 +7,13 @@ import { songOutput } from "../songs/schemas.ts";
 
 // 検証の規則は drizzle のスキーマ（列の型、length）から作る。ここで足すのは、DB の CHECK 制約にあたる規則だけ。
 const postInsert = createInsertSchema(posts, {
-  content: (schema) => schema.trim().min(1),
-});
-const songInsert = createInsertSchema(songs, {
-  isrc: (schema) => schema.length(ISRC_LENGTH).toUpperCase(),
+  content: () => z.string().trim().min(1).max(POST_CONTENT_MAX),
 });
 
 /** POST /api/posts の入力。曲は Apple Music の ID と ISRC だけを受け取る（曲名などは受け取らない）。visibility を省くと公開にする。 */
 export const createPostInput = postInsert.pick({ content: true, visibility: true }).extend({
-  songId: songInsert.shape.appleSongId,
-  isrc: songInsert.shape.isrc,
+  songId: z.string().trim().min(1),
+  isrc: z.string().trim().length(ISRC_LENGTH).toUpperCase(),
   listenedOn: dateKeySchema.optional(),
 });
 
@@ -42,10 +39,15 @@ export const postViewOutput = createSelectSchema(posts)
  * 作成日時が同じ投稿があっても、ID で順序が決まる。
  */
 const cursorPattern = /^(\d+)_([a-z0-9]+)$/;
+const MAX_DATE_MS = 8_640_000_000_000_000;
 
 const postCursor = z
   .string()
   .regex(cursorPattern)
+  .refine((value) => {
+    const [, ms = ""] = cursorPattern.exec(value) ?? [];
+    return Number(ms) <= MAX_DATE_MS;
+  })
   .transform((value) => {
     const [, ms = "", id = ""] = cursorPattern.exec(value) ?? [];
     return { createdAt: new Date(Number(ms)), id };

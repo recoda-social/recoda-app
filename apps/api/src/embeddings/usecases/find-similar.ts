@@ -6,7 +6,7 @@ import { searchSimilarPosts } from "../search.ts";
 import { project } from "../transform.ts";
 import type { Transform } from "../transform.ts";
 import type { Embedder, VectorStore } from "../vector-store.ts";
-import { saveProjected } from "./embed-posts.ts";
+import { saveProjected, validateEmbeddedVectors } from "./embed-posts.ts";
 
 /** vector_top_k で取る候補の数。可視性や除外の条件で減っても、limit 件が残るように多めに取る。 */
 const CANDIDATES = 100;
@@ -54,7 +54,11 @@ async function vectorOfPost({
     if (created instanceof Error) {
       return created;
     }
-    const vector = created[0] ?? new Float32Array();
+    const validated = validateEmbeddedVectors(created, 1);
+    if (validated instanceof Error) {
+      return validated;
+    }
+    const vector = validated[0];
     const put = await store.put([{ postId: post.id, x: vector }]);
     if (put instanceof Error) {
       return put;
@@ -102,7 +106,6 @@ export async function findSimilarPosts({
   return searchSimilarPosts({
     db,
     z,
-    metric: null,
     limit,
     candidates: CANDIDATES,
     exclude: { postId: post.id, songIsrc: includeSameSong ? null : post.songIsrc },
@@ -127,6 +130,10 @@ export async function searchPostsByText({
   if (xs instanceof Error) {
     return xs;
   }
-  const { z } = project(transform, xs[0] ?? new Float32Array());
-  return searchSimilarPosts({ db, z, metric: null, limit, candidates: CANDIDATES });
+  const validated = validateEmbeddedVectors(xs, 1);
+  if (validated instanceof Error) {
+    return validated;
+  }
+  const { z } = project(transform, validated[0]);
+  return searchSimilarPosts({ db, z, limit, candidates: CANDIDATES });
 }

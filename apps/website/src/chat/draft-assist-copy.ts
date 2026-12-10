@@ -1,6 +1,6 @@
 import type { AssistMessageItem, AssistPopupId, EmptyHintAngle } from "#/lib/draft-assist";
 
-interface EmptyHintAngleItem {
+export interface EmptyHintAngleItem {
   id: EmptyHintAngle;
   label: string;
   examples: ReadonlyArray<string>;
@@ -29,7 +29,10 @@ export const EMPTY_HINT_ANGLES: ReadonlyArray<EmptyHintAngleItem> = [
   },
 ];
 
-export const ASSIST_POPUP_MESSAGES: Record<AssistPopupId, ReadonlyArray<AssistMessageItem>> = {
+export const ASSIST_POPUP_MESSAGES: Record<
+  AssistPopupId,
+  readonly [AssistMessageItem, ...ReadonlyArray<AssistMessageItem>]
+> = {
   // 幅0・抽象語のみ（※内省的Whyは直感段階に負荷が高いため入れない）
   B_ABSTRACT: [
     { angle: "zoom_in", text: "特にどの瞬間（イントロ、歌詞、声など）でそう感じましたか？" },
@@ -95,6 +98,27 @@ export const ASSIST_POPUP_MESSAGES: Record<AssistPopupId, ReadonlyArray<AssistMe
 };
 
 const ALL_EMPTY_EXAMPLES = EMPTY_HINT_ANGLES.flatMap((item) => item.examples);
+
+const VISIBLE_EMPTY_HINT_COUNT = 3;
+
+function randomIndex(length: number, random: () => number): number {
+  return Math.min(length - 1, Math.max(0, Math.floor(random() * length)));
+}
+
+// 白紙ヒントの観点から count 個をランダムに選び、定義順に並べて返す。
+export function pickEmptyHintAngles(
+  count: number = VISIBLE_EMPTY_HINT_COUNT,
+  random: () => number = Math.random,
+): ReadonlyArray<EmptyHintAngleItem> {
+  const limit = Math.max(0, Math.floor(count));
+  const indices = EMPTY_HINT_ANGLES.map((_, index) => index);
+  for (let i = indices.length - 1; i > 0; i--) {
+    const j = randomIndex(i + 1, random);
+    [indices[i], indices[j]] = [indices[j], indices[i]];
+  }
+  const chosen = new Set(indices.slice(0, limit));
+  return EMPTY_HINT_ANGLES.filter((_, index) => chosen.has(index));
+}
 const lastPickedIndex = new Map<AssistPopupId, number>();
 
 export function pickEmptyPlaceholder(
@@ -107,12 +131,9 @@ export function pickEmptyPlaceholder(
       ? ALL_EMPTY_EXAMPLES
       : (EMPTY_HINT_ANGLES.find((item) => item.id === angle)?.examples ?? ALL_EMPTY_EXAMPLES);
 
-  const candidates =
-    currentPlaceholder && pool.length > 1
-      ? pool.filter((example) => example !== currentPlaceholder)
-      : pool;
+  const candidates = pool.filter((example) => example !== currentPlaceholder);
 
-  return candidates[Math.floor(random() * candidates.length)] ?? pool[0] ?? "";
+  return candidates[randomIndex(candidates.length, random)] ?? "";
 }
 
 export type PickedAssistMessage = {
@@ -125,9 +146,8 @@ export function pickAssistMessage(
   random: () => number = Math.random,
 ): PickedAssistMessage {
   const candidates = ASSIST_POPUP_MESSAGES[popupId];
-  const fallback: AssistMessageItem = candidates[0] ?? { angle: "zoom_in", text: "" };
-  if (candidates.length <= 1) {
-    return { item: fallback, index: 0 };
+  if (candidates.length === 1) {
+    return { item: candidates[0], index: 0 };
   }
 
   const prev = lastPickedIndex.get(popupId);
@@ -137,7 +157,7 @@ export function pickAssistMessage(
       availableIndices.push(i);
     }
   }
-  const chosen = availableIndices[Math.floor(random() * availableIndices.length)] ?? 0;
+  const chosen = availableIndices[randomIndex(availableIndices.length, random)];
   lastPickedIndex.set(popupId, chosen);
-  return { item: candidates[chosen] ?? fallback, index: chosen };
+  return { item: candidates[chosen], index: chosen };
 }

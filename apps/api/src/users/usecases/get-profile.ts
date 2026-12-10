@@ -23,10 +23,7 @@ export async function getProfile({ db, publicId }: { db: Database; publicId: str
 /** 内部 ID のユーザーを取得する。DB に存在しない場合は UserQueryError を返す。 */
 export async function requireUserById({ db, userId }: { db: Database; userId: string }) {
   const user = await findUserById({ db, userId });
-  if (user instanceof Error) {
-    return user;
-  }
-  if (!user) {
+  if (user === null) {
     return new UserQueryError({ cause: new Error(`ユーザー ${userId} が DB にない`) });
   }
   return user;

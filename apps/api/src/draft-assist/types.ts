@@ -59,6 +59,7 @@ export interface NormalizedDecisionResult {
 
 export interface DecisionThresholds {
   CHOICE_CONFIDENCE: number;
+  ABSTRACT_CONFIDENCE: number;
   ELEMENT_PRESENT: number;
   ELEMENT_ABSENT: number;
   DETAIL_DEEP: number;

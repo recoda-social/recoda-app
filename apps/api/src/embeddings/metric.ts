@@ -24,7 +24,7 @@ export type Metric = {
 export function toQuery(z: ArrayLike<number>, metric: Metric) {
   const k = EMBEDDING_DIMENSIONS;
   const centered = Float64Array.from({ length: k }, (_, j) => (z[j] ?? 0) - (metric.mean[j] ?? 0));
-  const u = Array.from<number>({ length: k });
+  const u: Array<number> = [];
   let squaredNorm = 0;
   let meanDotU = 0;
   let trace = 0;

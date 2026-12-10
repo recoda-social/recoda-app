@@ -109,6 +109,19 @@ function removeViteProcessShim() {
   if (!import.meta.env.DEV || scope.process === undefined) {
     return;
   }
+  // ユニットテストや SSR の本物の Node.js process は消さない。
+  const proc = scope.process;
+  if (
+    typeof proc === "object" &&
+    proc !== null &&
+    "versions" in proc &&
+    typeof proc.versions === "object" &&
+    proc.versions !== null &&
+    "node" in proc.versions &&
+    typeof proc.versions.node === "string"
+  ) {
+    return;
+  }
   delete scope.process;
 }
 
@@ -123,24 +136,29 @@ const loadScript = () =>
       resolve();
       return;
     }
+    const script = document.createElement("script");
+    const onLoaded = () => {
+      cleanup();
+      resolve();
+    };
+    const cleanup = () => {
+      clearTimeout(timer);
+      document.removeEventListener("musickitloaded", onLoaded);
+      script.onerror = null;
+    };
     const timer = setTimeout(() => {
+      cleanup();
+      script.remove();
       reject(new Error("MusicKit の準備ができませんでした。再読み込みしてください"));
     }, LOAD_TIMEOUT_MS);
-    document.addEventListener(
-      "musickitloaded",
-      () => {
-        clearTimeout(timer);
-        resolve();
-      },
-      { once: true },
-    );
-    const script = document.createElement("script");
+    document.addEventListener("musickitloaded", onLoaded, { once: true });
     script.src = SCRIPT_URL;
     script.async = true;
     // CDN は CORS を許可している。crossOrigin を付けると、スクリプト内の例外の内容がコンソールに出る。
     script.crossOrigin = "anonymous";
     script.onerror = () => {
-      clearTimeout(timer);
+      cleanup();
+      script.remove();
       reject(new Error("MusicKit を読み込めませんでした"));
     };
     document.head.append(script);
@@ -165,13 +183,18 @@ async function setUpMusicKit(): Promise<MusicKitSetupError | MusicKitInstance> {
   if (loaded instanceof Error) {
     return loaded;
   }
-  if (!window.MusicKit) {
+  const musicKit = window.MusicKit;
+  if (typeof musicKit?.configure !== "function") {
     return new MusicKitSetupError();
   }
-  const configured = await window.MusicKit.configure({
-    developerToken: body.token,
-    app: { name: "Recoda", build: "0.0.0" },
-  }).catch((error: unknown) => new MusicKitSetupError({ cause: error }));
+  const configured = await Promise.resolve()
+    .then(() =>
+      musicKit.configure({
+        developerToken: body.token,
+        app: { name: "Recoda", build: "0.0.0" },
+      }),
+    )
+    .catch((error: unknown) => new MusicKitSetupError({ cause: error }));
   if (configured instanceof Error) {
     return configured;
   }
@@ -187,25 +210,34 @@ export function getMusicKit(): Promise<MusicKitSetupError | MusicKitInstance> {
   instance ??= setUpMusicKit().then((result) => {
     if (result instanceof Error) {
       instance = null;
-      loadedInstance = null;
     }
     return result;
   });
   return instance;
 }
 
+function callMusicApi<Result>(run: () => Promise<Result>): Promise<MusicKitRequestError | Result> {
+  return Promise.resolve()
+    .then(run)
+    .catch((error: unknown) => new MusicKitRequestError({ cause: error }));
+}
+
 /** ユーザーのストアフロントが異なる場合に ISRC から再生可能な曲 ID を引き直す。 */
 export async function findSongIdByIsrc(music: MusicKitInstance, isrc: string) {
-  const storefront = music.storefrontId || "jp";
-  const response = await music.api
-    .music<{ data?: Array<{ id: string }> }>(`/v1/catalog/${storefront}/songs`, {
-      "filter[isrc]": isrc,
-    })
-    .catch((error: unknown) => new MusicKitRequestError({ cause: error }));
+  const trimmedIsrc = isrc.trim();
+  if (!trimmedIsrc) {
+    return null;
+  }
+  const storefront = encodeURIComponent(music.storefrontId?.trim() || "jp");
+  const response = await callMusicApi(() =>
+    music.api.music<{ data?: Array<{ id: string }> }>(`/v1/catalog/${storefront}/songs`, {
+      "filter[isrc]": trimmedIsrc,
+    }),
+  );
   if (response instanceof Error) {
     return response;
   }
-  return response.data.data?.[0]?.id ?? null;
+  return response.data?.data?.[0]?.id ?? null;
 }
 
 /** 検索の種類と、返るリソースの型。 */
@@ -214,23 +246,27 @@ type SearchResults = { [Type in keyof SearchTypes]?: { data: Array<SearchTypes[T
 
 /** カタログを 1 つの種類で検索する。ストアフロントは jp に固定する（API と同じ）。 */
 async function searchCatalog<Type extends keyof SearchTypes>(term: string, type: Type) {
+  const trimmedTerm = term.trim();
+  if (!trimmedTerm) {
+    return [];
+  }
   const music = await getMusicKit();
   if (music instanceof Error) {
     return music;
   }
-  const response = await music.api
-    .music<{ results: SearchResults }>("/v1/catalog/jp/search", {
-      term,
+  const response = await callMusicApi(() =>
+    music.api.music<{ results: SearchResults }>("/v1/catalog/jp/search", {
+      term: trimmedTerm,
       types: type,
       limit: 10,
       l: "ja",
-    })
-    .catch((error: unknown) => new MusicKitRequestError({ cause: error }));
+    }),
+  );
   if (response instanceof Error) {
     return response;
   }
-  const results: SearchResults = response.data.results;
-  return results[type]?.data ?? [];
+  const results: SearchResults | undefined = response.data?.results;
+  return results?.[type]?.data ?? [];
 }
 
 /** 曲を検索する。 */
@@ -238,6 +274,8 @@ export const searchSongs = (term: string) => searchCatalog(term, "songs");
 
 /** アーティストを検索する。 */
 export const searchArtists = (term: string) => searchCatalog(term, "artists");
+
+const CATALOG_SONGS_BATCH_SIZE = 100;
 
 /** カタログの曲を Apple Music の ID でまとめて取得する。 */
 async function fetchSongsByIds(
@@ -250,18 +288,33 @@ async function fetchSongsByIds(
   if (music instanceof Error) {
     return music;
   }
-  const response = await music.api
-    .music<{ data?: Array<AppleSong> }>("/v1/catalog/jp/songs", { ids: ids.join(","), l: "ja" })
-    .catch((error: unknown) => new MusicKitRequestError({ cause: error }));
-  if (response instanceof Error) {
-    return response;
+  const songs: Array<AppleSong> = [];
+  for (let i = 0; i < ids.length; i += CATALOG_SONGS_BATCH_SIZE) {
+    const chunk = ids.slice(i, i + CATALOG_SONGS_BATCH_SIZE);
+    const response = await callMusicApi(() =>
+      music.api.music<{ data?: Array<AppleSong> }>("/v1/catalog/jp/songs", {
+        ids: chunk.join(","),
+        l: "ja",
+      }),
+    );
+    if (response instanceof Error) {
+      return response;
+    }
+    songs.push(...(response.data?.data ?? []));
   }
-  return response.data.data ?? [];
+  return songs;
 }
 
 /** Apple Music の ID の一覧から、試聴 URL を含む曲の情報をまとめて取得するクエリ。 */
 export const catalogSongsQuery = (ids: Array<string>) => {
-  const normalizedIds = Array.from(new Set(ids.filter(Boolean))).sort();
+  const normalizedSet = new Set<string>();
+  for (const id of ids) {
+    const trimmed = id.trim();
+    if (trimmed) {
+      normalizedSet.add(trimmed);
+    }
+  }
+  const normalizedIds = Array.from(normalizedSet).sort();
   return queryOptions({
     queryKey: ["musickit", "songs", normalizedIds],
     queryFn: toQueryFn(() => fetchSongsByIds(normalizedIds)),
@@ -273,4 +326,4 @@ export const catalogSongsQuery = (ids: Array<string>) => {
 
 /** ジャケット画像の URL のテンプレート（{w}x{h}）に大きさを入れる。 */
 export const artworkUrl = (template: string, size: number) =>
-  template.replace("{w}", String(size)).replace("{h}", String(size));
+  template.replaceAll("{w}", String(size)).replaceAll("{h}", String(size));

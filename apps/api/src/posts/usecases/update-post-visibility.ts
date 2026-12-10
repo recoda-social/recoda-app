@@ -20,11 +20,5 @@ export async function setPostVisibility({
   visibility: PostVisibility;
 }) {
   const updated = await updatePostVisibility({ db, postId, userId, visibility });
-  if (updated instanceof Error) {
-    return updated;
-  }
-  if (updated === null) {
-    return new PostNotFoundError({ postId });
-  }
-  return updated;
+  return updated ?? new PostNotFoundError({ postId });
 }

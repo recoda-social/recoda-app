@@ -29,22 +29,15 @@ function withTimeout<T>(
 ): Promise<T | Error> {
   const controller = new AbortController();
   let timerId: ReturnType<typeof setTimeout> | undefined;
-
-  const timeoutPromise = new Promise<DecisionModelTimeoutError>((resolve) => {
+  const timeout = new Promise<Error>((resolve) => {
     timerId = setTimeout(() => {
       controller.abort();
       resolve(new DecisionModelTimeoutError({ timeoutMs }));
     }, timeoutMs);
   });
-
-  return Promise.race([
-    run(controller.signal).finally(() => {
-      if (timerId !== undefined) {
-        clearTimeout(timerId);
-      }
-    }),
-    timeoutPromise,
-  ]);
+  return Promise.race([run(controller.signal), timeout]).finally(() => {
+    clearTimeout(timerId);
+  });
 }
 
 export async function evaluateDraft(deps: {

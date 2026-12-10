@@ -156,7 +156,7 @@ export const findVisiblePostsByAuthor = ({
     })
     .catch((error: unknown) => new PostQueryError({ cause: error }));
 
-/** 見せてよい投稿を、ID で読む。見せられない投稿は結果に含めない。順序は ids と同じにする。 */
+/** 他人に見せてよい公開投稿を、ID で読む。非公開・削除・非表示・利用停止・退会の投稿は本人分も含めて結果に含めない。順序は ids と同じにする。 */
 export const findVisiblePostsByIds = async ({
   db,
   ids,
@@ -170,7 +170,16 @@ export const findVisiblePostsByIds = async ({
     return [];
   }
   const rows = await db.query.posts
-    .findMany({ where: { id: { in: ids }, ...visibleTo(viewerId) }, ...postColumns(viewerId) })
+    .findMany({
+      where: {
+        id: { in: ids },
+        deletedAt: { isNull: true },
+        hiddenAt: { isNull: true },
+        visibility: "public",
+        author: activeAuthor,
+      },
+      ...postColumns(viewerId),
+    })
     .catch((error: unknown) => new PostQueryError({ cause: error }));
   if (rows instanceof Error) {
     return rows;
@@ -221,7 +230,7 @@ export const writeLike = async ({
   postId: string;
   liked: boolean;
 }) => {
-  // 付けるときは、見せてよい投稿があるときだけ行を作る（insert … select）。
+  // 付けるときも外すときも、見せてよい投稿があるときだけ操作する。
   const write = liked
     ? db
         .insert(likes)
@@ -236,7 +245,18 @@ export const writeLike = async ({
             .where(visibleWhere(db, postId, userId)),
         )
         .onConflictDoNothing()
-    : db.delete(likes).where(and(eq(likes.userId, userId), eq(likes.postId, postId)));
+    : db.delete(likes).where(
+        and(
+          eq(likes.userId, userId),
+          eq(likes.postId, postId),
+          exists(
+            db
+              .select({ id: posts.id })
+              .from(posts)
+              .where(visibleWhere(db, postId, userId)),
+          ),
+        ),
+      );
   const result = await db
     .batch([write, recountLikes(db, postId, userId)])
     .catch((error: unknown) => new PostQueryError({ cause: error }));

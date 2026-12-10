@@ -1,45 +1,57 @@
-import { Hono } from "hono";
-import { adminRoutes } from "./admin/routes.ts";
+import { env } from "cloudflare:workers";
+import { createApp, createScheduledHandler } from "./app.ts";
 import { auth } from "./auth/auth.ts";
-import { sessionMiddleware } from "./auth/session.ts";
-import type { SessionEnv } from "./auth/session.ts";
-import { draftAssistRoutes } from "./draft-assist/routes.ts";
+import type { RunAiFn } from "./draft-assist/adapter.ts";
+import { createDraftAssistRuntime } from "./draft-assist/runtime.ts";
+import { createEmbeddingRuntime } from "./embeddings/runtime.ts";
+import { createAppleMusicClient } from "./lib/apple-music/client.ts";
+import { getDeveloperToken } from "./lib/apple-music/token.ts";
 import { db } from "./lib/db.ts";
-import { listeningLogsRoutes } from "./listening-logs/routes.ts";
-import { logError, logInfo } from "./lib/log.ts";
-import { purgeExpired } from "./maintenance/usecases/purge-expired.ts";
-import { postsRoutes } from "./posts/routes.ts";
-import { reportsRoutes } from "./reports/routes.ts";
-import { musicRoutes } from "./songs/routes.ts";
-import { usersRoutes } from "./users/routes.ts";
+import {
+  isLocalSimilarSimulationEnabled,
+  simulateLocalSimilarPosts,
+} from "./posts/local-similar.ts";
 
-// 機能ごとのルートをつなぐ。フォルダの構成は docs/adr/0011-organize-api-source-by-feature.md を参照。
-const app = new Hono<SessionEnv>()
-  // Better Auth の初期値のパス。Google ログインの開始・コールバック・ログアウトなどを扱う。
-  // 公式の Hono 連携ガイドに従い、すべてのメソッドを渡す（メソッドの検証は Better Auth が行う）。
-  // 下の sessionMiddleware より前に置くので、/api/auth/* ではセッションを二重に読まない。
-  .all("/api/auth/*", (c) => auth.handler(c.req.raw))
-  .use("/api/*", sessionMiddleware)
-  .route("/api", usersRoutes)
-  .route("/api/music", musicRoutes)
-  .route("/api/posts", postsRoutes)
-  .route("/api/listening-logs", listeningLogsRoutes)
-  .route("/api/reports", reportsRoutes)
-  .route("/api/admin", adminRoutes)
-  .route("/api/draft-assist", draftAssistRoutes);
+// Workers AI の型定義に未登録のモデル（@cf/cloudflare/clef-flash 等）を呼ぶためのブリッジ。
+function runCustomAiModel(ai: typeof env.AI): RunAiFn {
+  const raw: unknown = ai;
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+  return (model, payload) => (raw as { run: RunAiFn }).run(model, payload);
+}
 
-export type AppType = typeof app;
-export type { Auth } from "./auth/auth.ts";
+// 機能ごとのルート・ランタイムをここで 1 回だけ組み立て、同じ isolate のリクエストで使い回す（ADR 0003 / 0011）。
+const app = createApp({
+  db,
+  auth: {
+    handler: (request) => auth.handler(request),
+    getSession: ({ headers }) => auth.api.getSession({ headers }),
+  },
+  rateLimits: {
+    WRITE_RATE_LIMIT: env.WRITE_RATE_LIMIT,
+    LIKE_RATE_LIMIT: env.LIKE_RATE_LIMIT,
+    READ_RATE_LIMIT: env.READ_RATE_LIMIT,
+    DRAFT_ASSIST_RATE_LIMIT: env.DRAFT_ASSIST_RATE_LIMIT,
+  },
+  appleMusic: createAppleMusicClient({ getDeveloperToken }),
+  embeddings: createEmbeddingRuntime({
+    db,
+    runAi: (model, payload) => env.AI.run(model, payload),
+    xStore: env.X_STORE,
+  }),
+  draftAssist: createDraftAssistRuntime({
+    env: process.env,
+    runAi: runCustomAiModel(env.AI),
+  }),
+  localSimilar: {
+    enabled: isLocalSimilarSimulationEnabled,
+    simulate: simulateLocalSimilarPosts,
+  },
+});
+
+const runScheduled = createScheduledHandler({ db });
 
 export default {
   fetch: app.fetch,
   // Cron トリガー（cloudflare.config.ts）から 1 日 1 回呼ばれ、保存期間を過ぎた行を物理削除する。
-  scheduled: async (controller) => {
-    const purged = await purgeExpired({ db, now: new Date(controller.scheduledTime) });
-    if (purged instanceof Error) {
-      logError(purged);
-      return;
-    }
-    logInfo("期限を過ぎた行を物理削除しました", purged);
-  },
+  scheduled: (controller) => runScheduled(controller.scheduledTime),
 } satisfies ExportedHandler;

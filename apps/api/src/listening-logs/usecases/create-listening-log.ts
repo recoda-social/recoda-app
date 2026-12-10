@@ -5,7 +5,7 @@ import type { Database } from "../../lib/db.ts";
 import { createPublicId } from "../../lib/id.ts";
 import { getOrCreateSong } from "../../songs/repository.ts";
 import { ListeningLogOutputError } from "../errors.ts";
-import { findListeningLogBySongAndDate, insertListeningLog } from "../repository.ts";
+import { insertListeningLog, insertListeningLogIfAbsent } from "../repository.ts";
 import { listeningLogOutput } from "../schemas.ts";
 import type { createListeningLogInput } from "../schemas.ts";
 
@@ -25,29 +25,15 @@ export async function createListeningLog<FetchError extends Error>({
     return song;
   }
 
-  const existing = input.dedupe
-    ? await findListeningLogBySongAndDate({
-        db,
-        userId: user.id,
-        songIsrc: song.isrc,
-        listenedOn: input.listenedOn,
-      })
-    : null;
-  if (existing instanceof Error) {
-    return existing;
-  }
-
-  const row =
-    existing ??
-    (await insertListeningLog({
-      db,
-      log: {
-        id: createPublicId(),
-        userId: user.id,
-        songIsrc: song.isrc,
-        listenedOn: input.listenedOn,
-      },
-    }));
+  const log = {
+    id: createPublicId(),
+    userId: user.id,
+    songIsrc: song.isrc,
+    listenedOn: input.listenedOn,
+  };
+  const row = input.dedupe
+    ? await insertListeningLogIfAbsent({ db, log })
+    : await insertListeningLog({ db, log });
   if (row instanceof Error) {
     return row;
   }

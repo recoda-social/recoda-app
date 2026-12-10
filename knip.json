@@ -4,7 +4,10 @@
   "ignoreBinaries": ["similarity-ts", "playwright"],
   "workspaces": {
     "apps/api": {
-      "entry": ["cloudflare.config.ts", "scripts/*.ts"]
+      "entry": ["cloudflare.config.ts", "src/index.ts", "scripts/*.ts"]
+    },
+    "apps/website": {
+      "entry": ["vitest.unit.config.ts"]
     },
     "packages/db": {
       "entry": ["scripts/*.ts"]

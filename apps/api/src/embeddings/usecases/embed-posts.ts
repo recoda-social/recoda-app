@@ -1,10 +1,21 @@
 import { postEmbeddings } from "db";
+import { EMBEDDING_INPUT_DIMENSIONS } from "db/constants";
 import { ne } from "drizzle-orm";
 import type { Database } from "../../lib/db.ts";
-import { EmbeddingSaveError } from "../errors.ts";
+import { EmbeddingRequestError, EmbeddingSaveError } from "../errors.ts";
 import { project } from "../transform.ts";
 import type { Transform } from "../transform.ts";
 import type { Embedder, VectorStore } from "../vector-store.ts";
+
+/** Embedder が返したベクトル列の件数と各ベクトルの次元数を検証する。 */
+export function validateEmbeddedVectors(xs: Array<Float32Array>, expectedCount: number) {
+  if (xs.length !== expectedCount || xs.some((x) => x.length !== EMBEDDING_INPUT_DIMENSIONS)) {
+    return new EmbeddingRequestError({
+      cause: new Error("埋め込みの件数または次元数が合わない"),
+    });
+  }
+  return xs;
+}
 
 /**
  * x から z を作って post_embeddings に入れる。既に行がある投稿はそのままにする。入れた件数を返す。
@@ -19,6 +30,10 @@ export async function saveProjected({
   transform: Transform;
   rows: Array<{ postId: string; x: Float32Array }>;
 }) {
+  const firstRow = rows[0];
+  if (!firstRow) {
+    return 0;
+  }
   const [first, ...rest] = rows.map(({ postId, x }) => {
     const { z, norm } = project(transform, x);
     return db
@@ -32,23 +47,17 @@ export async function saveProjected({
           model: transform.model,
           pnormA: null,
           pnormB: null,
-          updatedAt: new Date(),
         },
         setWhere: ne(postEmbeddings.model, transform.model),
       });
   });
-  if (first === undefined) {
-    return 0;
-  }
   const saved = await db
     .batch([first, ...rest])
-    .catch(
-      (error: unknown) => new EmbeddingSaveError({ postId: rows[0]?.postId ?? "", cause: error }),
-    );
+    .catch((error: unknown) => new EmbeddingSaveError({ postId: firstRow.postId, cause: error }));
   if (saved instanceof Error) {
     return saved;
   }
-  return rows.length;
+  return saved.reduce((sum, result) => sum + result.rowsAffected, 0);
 }
 
 /**
@@ -75,8 +84,12 @@ export async function embedPosts({
   if (xs instanceof Error) {
     return xs;
   }
+  const validated = validateEmbeddedVectors(xs, posts.length);
+  if (validated instanceof Error) {
+    return validated;
+  }
 
-  const rows = posts.map((post, i) => ({ postId: post.id, x: xs[i] ?? new Float32Array() }));
+  const rows = posts.map((post, i) => ({ postId: post.id, x: validated[i] }));
   const stored = await store.put(rows);
   if (stored instanceof Error) {
     return stored;

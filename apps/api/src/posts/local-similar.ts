@@ -8,10 +8,14 @@ const LOCAL_SIMILAR_DELAY_MS = 1500;
 
 /** ローカルの DB（turso dev や file:）を指す URL かを判定する。 */
 export function isLocalDatabaseUrl(url: string | undefined): boolean {
-  if (!url) {
+  if (typeof url !== "string") {
     return false;
   }
-  return url.startsWith("file:") || /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/?$/.test(url);
+  const trimmed = url.trim();
+  return (
+    /^file:/i.test(trimmed) ||
+    /^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?\/?$/i.test(trimmed)
+  );
 }
 
 /** ローカル環境で、埋め込み検索の代わりにダミーの 3 曲を返すかを判定する。 */

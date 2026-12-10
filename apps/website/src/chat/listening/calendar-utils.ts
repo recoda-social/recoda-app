@@ -9,21 +9,27 @@ export type CalendarCell = {
 export const WEEKDAY_LABELS = ["日", "月", "火", "水", "木", "金", "土"] as const;
 
 function formatDateKey(year: number, monthIndex: number, day: number): string {
+  const y = String(year).padStart(4, "0");
   const m = String(monthIndex + 1).padStart(2, "0");
   const d = String(day).padStart(2, "0");
-  return `${year}-${m}-${d}`;
+  return `${y}-${m}-${d}`;
 }
 
 export function getTodayDateKey(now = new Date()): string {
   return formatDateKey(now.getFullYear(), now.getMonth(), now.getDate());
 }
 
-export function parseDateKey(dateKey: string) {
-  const [y, m, d] = dateKey.split("-").map(Number);
+function toPositiveInt(raw: string | undefined, fallback: number): number {
+  const value = Number(raw);
+  return Number.isInteger(value) && value > 0 ? value : fallback;
+}
+
+export function parseDateKey(dateKey: string, fallbackYear = new Date().getFullYear()) {
+  const [y, m, d] = dateKey.split("-");
   return {
-    year: y || new Date().getFullYear(),
-    monthIndex: (m || 1) - 1,
-    day: d || 1,
+    year: toPositiveInt(y, fallbackYear),
+    monthIndex: toPositiveInt(m, 1) - 1,
+    day: toPositiveInt(d, 1),
   };
 }
 
@@ -37,7 +43,7 @@ export function formatJapaneseDate(dateKey: string): string {
   const { year, monthIndex, day } = parseDateKey(dateKey);
   const date = new Date(year, monthIndex, day);
   const weekday = WEEKDAY_LABELS[date.getDay()] ?? "";
-  return `${monthIndex + 1}月${day}日（${weekday}）`;
+  return `${date.getMonth() + 1}月${date.getDate()}日（${weekday}）`;
 }
 
 export function formatMonthHeading(year: number, monthIndex: number): string {
@@ -70,10 +76,10 @@ export function buildMonthGrid(
 
   for (let day = 1; day <= daysInMonth; day += 1) {
     const date = new Date(year, monthIndex, day);
-    const dateKey = formatDateKey(year, monthIndex, day);
+    const dateKey = formatDateKey(date.getFullYear(), date.getMonth(), date.getDate());
     cells.push({
       dateKey,
-      day,
+      day: date.getDate(),
       inCurrentMonth: true,
       isToday: dateKey === todayKey,
       weekday: date.getDay(),
@@ -120,8 +126,6 @@ export function getWeekContaining(dateKey: string, todayKey: string): Array<Cale
 
 export function getQueryRangeForMonth(year: number, monthIndex: number) {
   const cells = buildMonthGrid(year, monthIndex, "");
-  return {
-    from: cells[0]?.dateKey ?? formatDateKey(year, monthIndex, 1),
-    to: cells.at(-1)?.dateKey ?? formatDateKey(year, monthIndex, 28),
-  };
+  const from = cells[0].dateKey;
+  return { from, to: cells.at(-1)?.dateKey ?? from };
 }

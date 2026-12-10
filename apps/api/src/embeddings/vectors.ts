@@ -4,17 +4,18 @@ import { halfToNumber } from "db";
  * ベクトルとバイト列の変換。D1 と Turso の BLOB に入れるときに使う。
  */
 
-/** number を IEEE 754 半精度（16bit）にする。丸めは最近接偶数。 */
-const toHalf = (value: number) => {
-  const f32 = new Float32Array([value]);
-  const bits = new Uint32Array(f32.buffer)[0] ?? 0;
-  const sign = (bits >>> 16) & 0x80_00;
-  const exponent = (bits >>> 23) & 0xff;
-  const mantissa = bits & 0x7f_ff_ff;
-  if (exponent === 0xff) {
-    return sign | 0x7c_00 | (mantissa ? 0x2_00 : 0);
+/** number（IEEE 754 倍精度）を IEEE 754 半精度（16bit）にする。丸めは最近接偶数。 */
+const toHalf = (value: number, view: DataView) => {
+  view.setFloat64(0, value, false);
+  const hi = view.getUint32(0, false);
+  const lo = view.getUint32(4);
+  const sign = (hi >>> 16) & 0x80_00;
+  const exp = (hi >>> 20) & 0x7_ff;
+  const mantHi = hi & 0xf_ff_ff;
+  if (exp === 0x7_ff) {
+    return sign | 0x7c_00 | (Number.isNaN(value) ? 0x02_00 : 0);
   }
-  const e = exponent - 127 + 15;
+  const e = exp - 1023 + 15;
   if (e >= 0x1f) {
     return sign | 0x7c_00;
   }
@@ -22,22 +23,26 @@ const toHalf = (value: number) => {
     if (e < -10) {
       return sign;
     }
-    const m = (mantissa | 0x80_00_00) >> (1 - e);
-    return sign | ((m + 0x10_00 + ((m >> 13) & 1) - 1) >> 13);
+    const sigHi = mantHi | 0x10_00_00;
+    const shift = 11 - e;
+    const frac = sigHi >>> shift;
+    const roundBit = (sigHi >>> (shift - 1)) & 1;
+    const sticky = (sigHi & ((1 << (shift - 1)) - 1)) !== 0 || lo !== 0;
+    return sign | (frac + (roundBit !== 0 && (sticky || (frac & 1) !== 0) ? 1 : 0));
   }
-  const rounded = mantissa + 0xf_ff + ((mantissa >> 13) & 1);
-  if (rounded & 0x80_00_00) {
-    return sign | (Math.min(e + 1, 0x1f) << 10);
-  }
-  return sign | (e << 10) | (rounded >> 13);
+  const frac = mantHi >>> 10;
+  const roundUp =
+    ((mantHi >>> 9) & 1) !== 0 && ((mantHi & 0x1_ff) !== 0 || lo !== 0 || (frac & 1) !== 0);
+  return sign | (((e << 10) | frac) + (roundUp ? 1 : 0));
 };
 
 /** ベクトルを半精度のバイト列（リトルエンディアン、2 バイト × 次元数）にする。 */
 export function encodeHalf(vector: ArrayLike<number>) {
   const bytes = new Uint8Array(vector.length * 2);
   const view = new DataView(bytes.buffer);
+  const f64View = new DataView(new ArrayBuffer(8));
   for (let i = 0; i < vector.length; i++) {
-    view.setUint16(i * 2, toHalf(vector[i] ?? 0), true);
+    view.setUint16(i * 2, toHalf(vector[i] ?? 0, f64View), true);
   }
   return bytes;
 }

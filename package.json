@@ -14,6 +14,7 @@
   "devDependencies": {
     "@cloudflare/oxlint-config": "catalog:",
     "@stylexjs/eslint-plugin": "catalog:",
+    "@tanstack/oracles": "catalog:",
     "knip": "catalog:",
     "vite-plus": "catalog:"
   },
