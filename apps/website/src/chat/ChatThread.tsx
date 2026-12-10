@@ -14,6 +14,7 @@ import { EyeSlashIcon, MusicNoteIcon } from "./icons";
 import { SearchingNotes, useSearchingNotes } from "./SearchingNotes";
 import { useSimilarPosts } from "./SimilarPostsContext";
 import { SimilarPostsProvider } from "./SimilarPostsProvider";
+import { useSimilarPostsLoading } from "./use-similar-posts-loading";
 import { chatMedia, chatTokens as t } from "./tokens.stylex";
 import type { ChatTurn } from "./types";
 
@@ -378,41 +379,52 @@ export function ChatThread({ user }: { user: Me }) {
 
   return (
     <div {...props(styles.thread)} aria-live="polite">
-      {exchanges.map((exchange, index) => {
-        const isLatest = index === exchanges.length - 1;
-        const forcedActive =
-          exchange.reply?.kind === "assistant-error"
-            ? false
-            : !exchange.reply && isLatest && state.isSubmitting
-              ? true
-              : undefined;
-
-        return (
-          <SearchingNotes.Provider
-            key={exchange.id}
-            defaultActive={isLatest && state.isSubmitting}
-            active={forcedActive}
-          >
-            {exchange.user ? (
-              <UserTurnMessage
-                user={user}
-                song={exchange.user.song}
-                content={exchange.user.content}
-              />
-            ) : null}
-            {exchange.reply?.kind === "assistant" ? (
-              <AssistantSimilarReply
-                postId={exchange.reply.postId}
-                songTitle={exchange.reply.songTitle}
-              />
-            ) : exchange.reply?.kind === "assistant-error" ? (
-              <AssistantErrorReply message={exchange.reply.message} />
-            ) : null}
-          </SearchingNotes.Provider>
-        );
-      })}
+      {exchanges.map((exchange, index) => (
+        <ExchangeTurn
+          key={exchange.id}
+          user={user}
+          exchange={exchange}
+          waitingForReply={index === exchanges.length - 1 && state.isSubmitting}
+        />
+      ))}
       <div ref={bottomRef} />
     </div>
+  );
+}
+
+/**
+ * 投稿と返信の 1 組。返信を待つあいだと、似た投稿を読み込むあいだだけ、音符を動かす。
+ * 音符を動かすかどうかを、投稿の状態と似た投稿のクエリの状態から導く（#127）。
+ */
+function ExchangeTurn({
+  user,
+  exchange,
+  waitingForReply,
+}: {
+  user: Me;
+  exchange: ChatExchange;
+  waitingForReply: boolean;
+}) {
+  const reply = exchange.reply;
+  const similarPostsLoading = useSimilarPostsLoading(
+    reply?.kind === "assistant" ? reply.postId : null,
+  );
+  const notesActive = reply ? similarPostsLoading : waitingForReply;
+
+  return (
+    <SearchingNotes.Provider active={notesActive}>
+      {exchange.user ? (
+        <UserTurnMessage user={user} song={exchange.user.song} content={exchange.user.content} />
+      ) : null}
+      {exchange.reply?.kind === "assistant" ? (
+        <AssistantSimilarReply
+          postId={exchange.reply.postId}
+          songTitle={exchange.reply.songTitle}
+        />
+      ) : exchange.reply?.kind === "assistant-error" ? (
+        <AssistantErrorReply message={exchange.reply.message} />
+      ) : null}
+    </SearchingNotes.Provider>
   );
 }
 

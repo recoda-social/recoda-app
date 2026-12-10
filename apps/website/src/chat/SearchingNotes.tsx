@@ -36,7 +36,6 @@ type SearchingNotesContextValue = {
     speedScale: number;
   };
   actions: {
-    setActive: (active: boolean) => void;
     registerTarget: (node: HTMLElement | null) => void;
   };
   meta: {
@@ -356,30 +355,29 @@ function useReducedMotion(): boolean {
   return reduced;
 }
 
+/**
+ * 音符を動かすかどうか（active）は、呼び出し側が持つ状態から導いて渡す。
+ * Provider の中に状態を持たないので、外から effect で書き換える必要がない（#127）。
+ */
 function Provider({
-  active: controlledActive,
-  defaultActive = false,
+  active,
   speedScale = 1,
   children,
 }: {
-  active?: boolean;
-  defaultActive?: boolean;
+  active: boolean;
   speedScale?: number;
   children: ReactNode;
 }) {
-  const [internalActive, setInternalActive] = useState(defaultActive);
   const targetRef = useRef<HTMLElement | null>(null);
   const registerTarget = useCallback((node: HTMLElement | null) => {
     targetRef.current = node;
   }, []);
 
-  const active = controlledActive ?? internalActive;
-
   return (
     <SearchingNotesContext
       value={{
         state: { active, speedScale },
-        actions: { setActive: setInternalActive, registerTarget },
+        actions: { registerTarget },
         meta: { targetRef },
       }}
     >
