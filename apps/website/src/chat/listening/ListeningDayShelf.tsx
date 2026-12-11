@@ -455,14 +455,28 @@ const styles = create({
   actionButtons: {
     display: "flex",
     flexDirection: "column",
-    gap: 4,
+    gap: {
+      default: 4,
+      [chatMedia.compact]: 8,
+    },
   },
+  // ボトムシート（compact）では指で押すため、Material の 48dp・Apple HIG の 44pt に合わせて高さ 48px を確保する。
   actionBtn: {
     width: "100%",
+    minHeight: {
+      default: null,
+      [chatMedia.compact]: 48,
+    },
     paddingBlock: 8,
-    paddingInline: 10,
+    paddingInline: {
+      default: 10,
+      [chatMedia.compact]: 14,
+    },
     fontFamily: "inherit",
-    fontSize: 13,
+    fontSize: {
+      default: 13,
+      [chatMedia.compact]: 15,
+    },
     fontWeight: 500,
     color: t.text,
     textAlign: "left",
