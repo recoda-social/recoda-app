@@ -12,11 +12,9 @@ type PostDetailState = {
   similarError: string | null;
   similarExpired: boolean;
   similarExpiresAt: string | null;
-  includeSameSong: boolean;
 };
 
 type PostDetailActions = {
-  setIncludeSameSong: (include: boolean) => void;
   lookupCatalogSong: (post: PostView) => AppleSong | undefined;
   recordPlayedSong: (song: { songId: string; isrc: string }) => void;
 };

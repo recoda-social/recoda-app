@@ -1,6 +1,5 @@
 import { create, keyframes, props } from "@stylexjs/stylex";
 import { Avatar, AvatarFallback, AvatarImage } from "@ui-sdk/react/avatar";
-import { Toggle } from "@ui-sdk/react/toggle";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { Me } from "#/lib/auth";
@@ -263,13 +262,6 @@ function AssistantSimilarReplyContent() {
                 ? "似た感覚の感想が見つかりました。"
                 : "まだ近い感想は見つかりませんでした。"}
           </p>
-          <Toggle
-            {...props(styles.filterToggle, state.includeSameSong && styles.filterTogglePressed)}
-            pressed={state.includeSameSong}
-            onPressedChange={actions.setIncludeSameSong}
-          >
-            同じ曲も含める
-          </Toggle>
         </div>
 
         {state.error ? (
@@ -811,37 +803,6 @@ const styles = create({
     margin: 0,
     fontSize: 15,
     lineHeight: 1.6,
-  },
-  filterToggle: {
-    height: 28,
-    paddingBlock: 0,
-    paddingInline: 10,
-    fontSize: 12,
-    fontWeight: 500,
-    color: t.muted,
-    cursor: "pointer",
-    backgroundColor: "transparent",
-    borderColor: t.border,
-    borderStyle: "solid",
-    borderWidth: 1,
-    borderRadius: 9999,
-    transform: {
-      default: null,
-      ":active": {
-        default: "scale(0.97)",
-        [chatMedia.reducedMotion]: "none",
-      },
-    },
-    transition: {
-      default: `transform 160ms ${motion.easeOut}, background-color 150ms ${motion.easeOut}, color 150ms ${motion.easeOut}, border-color 150ms ${motion.easeOut}`,
-      [chatMedia.reducedMotion]:
-        "background-color 120ms ease, color 120ms ease, border-color 120ms ease",
-    },
-  },
-  filterTogglePressed: {
-    color: t.primaryFg,
-    backgroundColor: t.primary,
-    borderColor: t.primary,
   },
   similarList: {
     display: "flex",

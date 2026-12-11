@@ -2,7 +2,6 @@ import { create, props } from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
 import { Avatar, AvatarFallback, AvatarImage } from "@ui-sdk/react/avatar";
 import { Button } from "@ui-sdk/react/button";
-import { Toggle } from "@ui-sdk/react/toggle";
 import { MusicNoteIcon } from "#/chat/icons";
 import { chatMedia, chatTokens as t } from "#/chat/tokens.stylex";
 import { artworkUrl } from "#/lib/musickit";
@@ -186,14 +185,7 @@ function PostArticleCard() {
 
 function SimilarPostsSection() {
   const { state, actions } = usePostDetail();
-  const {
-    similarPosts,
-    isSimilarPending,
-    similarError,
-    similarExpired,
-    similarExpiresAt,
-    includeSameSong,
-  } = state;
+  const { similarPosts, isSimilarPending, similarError, similarExpired, similarExpiresAt } = state;
 
   return (
     <section aria-labelledby="similar-section-heading" {...props(styles.section)}>
@@ -208,15 +200,6 @@ function SimilarPostsSection() {
             </span>
           ) : null}
         </div>
-        {similarExpiresAt ? (
-          <Toggle
-            {...props(styles.filterToggle, includeSameSong && styles.filterTogglePressed)}
-            pressed={includeSameSong}
-            onPressedChange={actions.setIncludeSameSong}
-          >
-            同じ曲も含める
-          </Toggle>
-        ) : null}
       </div>
 
       {isSimilarPending ? (
@@ -532,37 +515,6 @@ const styles = create({
     fontSize: 12,
     fontVariantNumeric: "tabular-nums",
     color: t.muted,
-  },
-  filterToggle: {
-    height: 28,
-    paddingBlock: 0,
-    paddingInline: 10,
-    fontSize: 12,
-    fontWeight: 500,
-    color: t.muted,
-    cursor: "pointer",
-    backgroundColor: "transparent",
-    borderColor: t.border,
-    borderStyle: "solid",
-    borderWidth: 1,
-    borderRadius: 9999,
-    transform: {
-      default: null,
-      ":active": {
-        default: "scale(0.97)",
-        [chatMedia.reducedMotion]: "none",
-      },
-    },
-    transition: {
-      default: `transform 160ms ${motion.easeOut}, background-color 150ms ${motion.easeOut}, color 150ms ${motion.easeOut}, border-color 150ms ${motion.easeOut}`,
-      [chatMedia.reducedMotion]:
-        "background-color 120ms ease, color 120ms ease, border-color 120ms ease",
-    },
-  },
-  filterTogglePressed: {
-    color: t.primaryFg,
-    backgroundColor: t.primary,
-    borderColor: t.primary,
   },
   similarList: {
     display: "flex",

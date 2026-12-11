@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import type { ReactNode } from "react";
 import { useRecordTodayListeningLog } from "#/chat/listening/use-record-today-listening-log";
 import { catalogSongsQuery } from "#/lib/musickit";
@@ -10,11 +10,9 @@ import { usePreviewPlayer } from "#/songs/preview-player";
 import { PostDetailContext } from "./PostDetailContext";
 
 export function PostDetailProvider({ postId, children }: { postId: string; children: ReactNode }) {
-  const [includeSameSong, setIncludeSameSong] = useState(false);
-
   const postResult = useQuery(postQuery(postId));
   const similarResult = useQuery({
-    ...similarPostsQuery(postId, includeSameSong),
+    ...similarPostsQuery(postId, false),
     enabled: postResult.isSuccess,
   });
 
@@ -75,10 +73,8 @@ export function PostDetailProvider({ postId, children }: { postId: string; child
           similarError: similarResult.isError ? similarResult.error.message : null,
           similarExpired: Boolean(similarData?.expired),
           similarExpiresAt: similarData && !similarData.expired ? similarData.expiresAt : null,
-          includeSameSong,
         },
         actions: {
-          setIncludeSameSong,
           lookupCatalogSong,
           recordPlayedSong,
         },
