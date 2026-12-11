@@ -51,6 +51,7 @@ export function DraftAssistProvider({ children }: { children: ReactNode }) {
           isLoading: popup.isLoading,
           remainingCount,
           canRequestAssist,
+          visibleEmptyHintAngles: emptyHints.visibleAngles,
           selectedAngle: emptyHints.selectedAngle,
           placeholderText: emptyHints.placeholderText,
           showEmptyHints,

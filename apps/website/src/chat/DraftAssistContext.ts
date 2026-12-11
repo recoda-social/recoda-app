@@ -1,5 +1,6 @@
 import type { AssistMessageItem, AssistPopupId, EmptyHintAngle } from "#/lib/draft-assist";
 import { createCompoundContext } from "#/lib/compound";
+import type { EmptyHintAngleItem } from "./draft-assist-copy";
 
 export interface ActiveAssistPopup {
   id: AssistPopupId;
@@ -13,6 +14,7 @@ type DraftAssistState = {
   isLoading: boolean;
   remainingCount: number;
   canRequestAssist: boolean;
+  visibleEmptyHintAngles: ReadonlyArray<EmptyHintAngleItem>;
   selectedAngle: EmptyHintAngle | null;
   placeholderText: string;
   showEmptyHints: boolean;
