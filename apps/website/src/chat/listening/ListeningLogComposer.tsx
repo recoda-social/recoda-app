@@ -613,12 +613,19 @@ const styles = create({
     gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
     gap: 6,
   },
+  // ボトムシート（compact）では指で押すため、Apple HIG の 44pt に合わせる。
   quickDayBtn: {
-    height: 32,
+    height: {
+      default: 32,
+      [chatMedia.compact]: 44,
+    },
     paddingBlock: 0,
     paddingInline: 8,
     fontFamily: "inherit",
-    fontSize: 12.5,
+    fontSize: {
+      default: 12.5,
+      [chatMedia.compact]: 14,
+    },
     fontWeight: 500,
     color: t.text,
     cursor: "pointer",
@@ -681,8 +688,14 @@ const styles = create({
   miniNavBtn: {
     display: "grid",
     placeItems: "center",
-    width: 26,
-    height: 26,
+    width: {
+      default: 26,
+      [chatMedia.compact]: 44,
+    },
+    height: {
+      default: 26,
+      [chatMedia.compact]: 44,
+    },
     padding: 0,
     color: t.muted,
     cursor: "pointer",
@@ -736,7 +749,10 @@ const styles = create({
     display: "grid",
     placeItems: "center",
     width: "100%",
-    height: 30,
+    height: {
+      default: 30,
+      [chatMedia.compact]: 44,
+    },
     padding: 0,
     fontFamily: "inherit",
     fontSize: 12,
