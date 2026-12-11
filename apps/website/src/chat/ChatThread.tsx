@@ -20,6 +20,7 @@ import { SimilarPostsProvider } from "./SimilarPostsProvider";
 import { useSimilarPostsLoading } from "./use-similar-posts-loading";
 import { chatMedia, chatTokens as t } from "./tokens.stylex";
 import type { ChatTurn } from "./types";
+import { useWritingReview } from "./use-writing-review";
 
 function initials(name: string) {
   return Array.from(name.trim()).slice(0, 2).join("") || "U";
@@ -394,6 +395,7 @@ export function ChatThread({ user }: { user: Me }) {
   const { state } = useChat();
   const latestRef = useRef<HTMLDivElement | null>(null);
   const exchanges = useMemo(() => groupExchanges(state.turns), [state.turns]);
+  const writingReview = useWritingReview();
 
   // 投稿したら、その投稿を画面の上端へ送る。上の「聴いた曲」は隠れ、返信と結果のジャケットを置く場所が下に空く。
   // 返信が届いたとき（同じ組の turns が増えたとき）も同じ位置に置き直すだけなので、画面は動かない。
@@ -429,6 +431,10 @@ export function ChatThread({ user }: { user: Me }) {
   }
 
   if (state.turns.length === 0) {
+    // 感想を書いているあいだは、案内も背景として邪魔になるので出さない。
+    if (writingReview) {
+      return null;
+    }
     const welcome = state.visibility === "private" ? <PrivateWelcome /> : <PublicWelcome />;
     // key を公開範囲にして、切り替えるたびに作り直し、入ってくる動きを毎回出す。
     return hasSwapped ? <WelcomeSwap key={state.visibility}>{welcome}</WelcomeSwap> : welcome;
