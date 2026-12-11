@@ -51,6 +51,8 @@ const config = defineConfig(({ mode }) => {
     .filter(Boolean);
 
   return {
+    // ブラウザテストはタスクにしてキャッシュする。入力が変わらなければ、CI は Playwright の導入ごと飛ばせる。
+    run: { tasks: { "test:browser": "vp test" } },
     resolve: { tsconfigPaths: true },
     plugins: lazyPlugins((): Array<PluginOption> => [
       ...(mode === "test" ? [] : [devtools()]),

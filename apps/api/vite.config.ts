@@ -10,6 +10,20 @@ export default defineConfig(({ mode }) => {
     .filter(Boolean);
 
   return {
+    // Workers の型（.cloudflare/types）を作る。vp check が型検査に使うので、CI ではその前に実行する。
+    // 自分の出力を入力として読むので入力から外し、ヒットしたときに型定義を復元するよう出力を指定する。
+    run: {
+      tasks: {
+        "cf-types": {
+          command: "cf workers types",
+          cache: {
+            input: [{ auto: true }, "!.cloudflare/**", "!node_modules/.mf/**"],
+            output: [".cloudflare/**"],
+            untrackedEnv: ["CF_SEND_TELEMETRY"],
+          },
+        },
+      },
+    },
     // テスト（mode が test）では Cloudflare のプラグインを読み込まず、Node でテストを動かす。
     // テストはインメモリの libSQL（Node のネイティブモジュール）を使うので、workerd では動かないため。
     plugins: mode === "test" ? [] : lazyPlugins(() => [cloudflare()]),

@@ -1,5 +1,5 @@
 # プルリクエストごとに、Worker の Preview（pr-<PR番号>）へデプロイし、確認用の URL をコメントする。
-# DB は staging の Turso（1 つ）を共有するため、マイグレーションだけ直列に実行する。
+# DB は staging の Turso（1 つ）を共有するため、マイグレーションとデプロイは 1 つずつ実行する。
 # 理由は docs/adr/0015-deploy-from-github-actions.md を参照。
 name: Staging
 
@@ -26,10 +26,11 @@ jobs:
       - uses: actions/checkout@v7
       - uses: voidzero-dev/setup-vp@v1.22.0
         with:
-          node-version: "24"
+          # cache-toolchain は Node のバージョンを正確に指定する必要がある。
+          node-version: "24.24.0"
           cache: true
-
-      # vp run のタスクキャッシュと Vitest のモジュールキャッシュを持ち越す（vite.config.ts の run.tasks）。
+          cache-toolchain: true
+      # vp run のタスクキャッシュと Vitest のキャッシュを持ち越す（vite.config.ts の run.tasks）。
       # install が node_modules を作り直すので、setup-vp の後に戻す。入力の変化は Vite Task が判定するので、key には入れない。
       - name: Restore task cache
         id: task-cache
@@ -37,63 +38,108 @@ jobs:
         with:
           path: |
             node_modules/.vite/task-cache
+            node_modules/.vite/vitest
             node_modules/.vitest-cache
-          key: vite-task-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: vite-task-verify-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            vite-task-${{ runner.os }}-${{ runner.arch }}-
+            vite-task-verify-${{ runner.os }}-${{ runner.arch }}-
 
       # Workers の型（.cloudflare/types）は Git に入れていないので、vp check の前に生成する。
-      - run: vp run api#typecheck
+      - run: vp run api#cf-types
       - run: vp run ci:check
       - run: vp run ci:test
-      - uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
-      - run: vp -C apps/website exec playwright install-deps webkit
-      - run: vp -C apps/website exec playwright install webkit
-      - run: vp run website#test:browser
       # 使われていないファイル・export・依存を見つける（knip.json）。
       - run: vp run ci:knip
+      # スキーマとマイグレーションの食い違い・生成漏れを、staging の DB に適用する前に見つける。
+      - run: vp run db#db:check
+      - name: Check that migrations are generated
+        run: |
+          out=$(vp run db#db:explain)
+          echo "$out"
+          if ! echo "$out" | grep -q '"status":"no_changes"'; then
+            echo "::error::スキーマの変更に対応するマイグレーションがありません。vp run db#db:generate を実行してください"
+            exit 1
+          fi
       - name: Save task cache
         if: success()
         uses: actions/cache/save@v6
         with:
           path: |
             node_modules/.vite/task-cache
+            node_modules/.vite/vitest
             node_modules/.vitest-cache
           key: ${{ steps.task-cache.outputs.cache-primary-key }}
 
-  migrate:
-    needs: verify
+  # ブラウザテストは Playwright の導入に時間がかかるので、verify と並列に動かす。
+  browser:
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    environment: staging
-    # staging の DB は 1 つしかないので、マイグレーションは 1 つずつ行い、途中で取り消さない。
     concurrency:
-      group: staging-db
-      cancel-in-progress: false
+      group: preview-browser-pr-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
     steps:
       - uses: actions/checkout@v7
       - uses: voidzero-dev/setup-vp@v1.22.0
         with:
-          node-version: "24"
+          # cache-toolchain は Node のバージョンを正確に指定する必要がある。
+          node-version: "24.24.0"
           cache: true
+          cache-toolchain: true
+      # vp run のタスクキャッシュと Vitest のキャッシュを持ち越す（vite.config.ts の run.tasks）。
+      # install が node_modules を作り直すので、setup-vp の後に戻す。入力の変化は Vite Task が判定するので、key には入れない。
+      - name: Restore task cache
+        id: task-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            node_modules/.vite/task-cache
+            node_modules/.vite/vitest
+            node_modules/.vitest-cache
+          key: vite-task-browser-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            vite-task-browser-${{ runner.os }}-${{ runner.arch }}-
 
-      - name: Migrate the staging database
-        run: vp run db#db:migrate
-        env:
-          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
-          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+      # 入力が前回と同じならテストは再生で済むので、Playwright の導入を飛ばす。
+      - name: Check the browser test cache
+        id: browser-cache
+        run: echo "status=$(vp run --dry-run --json website#test:browser | jq -r '.plan[].steps[0].cache.status')" >> "$GITHUB_OUTPUT"
+      - if: steps.browser-cache.outputs.status != 'hit'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+      - if: steps.browser-cache.outputs.status != 'hit'
+        run: vp -C apps/website exec playwright install-deps webkit
+      - if: steps.browser-cache.outputs.status != 'hit'
+        run: vp -C apps/website exec playwright install webkit
+      - run: vp run website#test:browser
+      # 失敗したテストの Playwright のトレース（apps/website/vite.config.ts の trace）を残す。
+      - name: Upload traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-traces
+          path: apps/website/src/**/__traces__
+          if-no-files-found: ignore
+      - name: Save task cache
+        if: success()
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            node_modules/.vite/task-cache
+            node_modules/.vite/vitest
+            node_modules/.vitest-cache
+          key: ${{ steps.task-cache.outputs.cache-primary-key }}
 
   deploy:
-    needs: migrate
+    needs: [verify, browser]
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     environment: staging
-    # Preview は PR ごとに分かれているので、別 PR 同士は並列にデプロイできる。
+    # staging の DB は 1 つしかないので、マイグレーションとデプロイは PR をまたいで 1 つずつ行い、途中で取り消さない。
+    # preview-cleanup.yml も同じ group にして、デプロイ中の Preview を削除しないようにする。
     concurrency:
-      group: preview-deploy-pr-${{ github.event.pull_request.number }}
+      group: staging-db
       cancel-in-progress: false
     env:
       CF_SEND_TELEMETRY: "false"
@@ -102,8 +148,16 @@ jobs:
       - uses: actions/checkout@v7
       - uses: voidzero-dev/setup-vp@v1.22.0
         with:
-          node-version: "24"
+          # cache-toolchain は Node のバージョンを正確に指定する必要がある。
+          node-version: "24.24.0"
           cache: true
+          cache-toolchain: true
+
+      - name: Migrate the staging database
+        run: vp run db#db:migrate
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
 
       - name: Deploy the PR Preview
         id: deploy

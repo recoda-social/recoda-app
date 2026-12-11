@@ -29,8 +29,10 @@ jobs:
       - uses: actions/checkout@v7
       - uses: voidzero-dev/setup-vp@v1.22.0
         with:
-          node-version: "24"
+          # cache-toolchain は Node のバージョンを正確に指定する必要がある。
+          node-version: "24.24.0"
           cache: true
+          cache-toolchain: true
       - run: vp run api#embedding:reembed-posts
         env:
           POST_IDS: ${{ inputs.post_ids }}
