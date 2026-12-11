@@ -333,6 +333,10 @@ describe("ChatWorkspace WebKit layout and compositing invariants", () => {
 
     // 3. 1 行の状態で「曲を選ぶ」を開くと、検索ポップオーバーが MiniPlayerBar の下端に重ならない
     fireEvent.click(screen.getByRole("button", { name: "曲を検索して添付" }));
+    // openSongSearch は次のフレームで入力欄へフォーカスを戻す。後の blur がそのフォーカスで打ち消されないよう、そのフレームを待つ。
+    await new Promise<void>((resolve) => {
+      requestAnimationFrame(() => resolve());
+    });
     const picker = await screen.findByLabelText("曲の検索候補");
     await waitFor(() => {
       const pickerRect = picker.getBoundingClientRect();
