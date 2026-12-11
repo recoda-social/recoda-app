@@ -1,13 +1,16 @@
 import { create, keyframes, props } from "@stylexjs/stylex";
 import { Avatar, AvatarFallback, AvatarImage } from "@ui-sdk/react/avatar";
 import { Toggle } from "@ui-sdk/react/toggle";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { Me } from "#/lib/auth";
 import { artworkUrl } from "#/lib/musickit";
 import type { AppleSong } from "#/lib/musickit";
 import type { PostView } from "#/lib/posts";
 import { motion } from "#/motion.stylex";
+import { useReel } from "#/reel/ReelContext";
+import { ResultDeck, useMusicalReveal } from "#/reel/ResultDeck";
+import { toReelPosts } from "#/reel/reel-posts";
 import { PreviewToggle } from "#/songs/PreviewToggle";
 import { useChat } from "./ChatContext";
 import { EyeSlashIcon, MusicNoteIcon } from "./icons";
@@ -68,24 +71,41 @@ function UserTurnMessage({ user, song, content }: { user: Me; song: AppleSong; c
       return () => animation.cancel();
     }
 
-    const rect = el.getBoundingClientRect();
-    const composerRect = document.querySelector("[data-chat-composer]")?.getBoundingClientRect();
-    const rawDelta = composerRect ? composerRect.top - rect.top : 40;
-    const deltaY = Math.max(24, Math.min(rawDelta, window.innerHeight * 0.65));
-    const duration = Math.round(Math.min(280, Math.max(200, 180 + deltaY * 0.25)));
-
-    const animation = el.animate(
-      [
-        { opacity: 0, transform: `translateY(${deltaY}px) scale(0.96)`, offset: 0 },
-        { opacity: 1, transform: `translateY(${deltaY * 0.35}px) scale(0.99)`, offset: 0.35 },
-        { opacity: 1, transform: "translateY(0) scale(1)", offset: 1 },
-      ],
-      {
-        duration,
-        easing: motion.easeOut,
-      },
-    );
-    return () => animation.cancel();
+    // 位置は、ChatThread がこの投稿を上端へ送ったあと（同じ描画の前）に測る。
+    // 先に測ると、送ったぶんだけ動きの途中で投稿が跳ぶ。子の layout effect は親より先に走るので、microtask で後ろへ回す。
+    const animations: Array<Animation> = [];
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) {
+        return;
+      }
+      const rect = el.getBoundingClientRect();
+      const composerRect = document.querySelector("[data-chat-composer]")?.getBoundingClientRect();
+      const rawDelta = composerRect ? composerRect.top - rect.top : 40;
+      const deltaY = Math.max(24, Math.min(rawDelta, window.innerHeight * 0.65));
+      const duration = Math.round(Math.min(280, Math.max(200, 180 + deltaY * 0.25)));
+      // 位置は 1 本の ease-out で動かす。途中に中継点を置くと、そこで速さが急に変わり、2 段階に動いて見える。
+      // 透明度は別の動きにして、上がり始めの前半で出し切る。
+      animations.push(
+        el.animate(
+          [
+            { transform: `translateY(${deltaY}px) scale(0.96)` },
+            { transform: "translateY(0) scale(1)" },
+          ],
+          { duration, easing: motion.easeOut },
+        ),
+        el.animate([{ opacity: 0 }, { opacity: 1 }], {
+          duration: Math.round(duration / 2),
+          easing: motion.easeOut,
+        }),
+      );
+    });
+    return () => {
+      cancelled = true;
+      for (const animation of animations) {
+        animation.cancel();
+      }
+    };
   }, []);
 
   return (
@@ -209,6 +229,18 @@ function SimilarPostCard({
 function AssistantSimilarReplyContent() {
   const { state, actions, meta } = useSimilarPosts();
   const { registerTarget } = useSearchingNotes().actions;
+  const reel = useReel();
+  const reelPosts = useMemo(
+    () => toReelPosts(state.posts, actions.lookupCatalogSong),
+    [state.posts, actions.lookupCatalogSong],
+  );
+  // 似た感想が届いても、投稿した曲の目立つ拍まではジャケットを出さず、探している表示のままにする。
+  const artworks = useMemo(() => reelPosts.map((post) => post.song.artworkUrl), [reelPosts]);
+  const step = useMusicalReveal(meta.postId, !state.isPending && reelPosts.length > 0, artworks);
+  const searching = state.isPending || (reelPosts.length > 0 && step === null);
+  // 一覧は、リールを一度見たあと（またはリールで見せられる感想がないとき）に出す。
+  const showList =
+    state.posts.length > 0 && (reelPosts.length === 0 || reel.state.visited.has(meta.postId));
 
   return (
     <article {...props(styles.turn, styles.turnAssistant, styles.turnAssistantEnter)}>
@@ -225,7 +257,7 @@ function AssistantSimilarReplyContent() {
         <div {...props(styles.assistantHeader)}>
           <p {...props(styles.assistantLead)}>
             「{meta.songTitle}」の感想を投稿しました。
-            {state.isPending
+            {searching
               ? "近い感覚の曲を探しています…"
               : state.posts.length > 0
                 ? "似た感覚の感想が見つかりました。"
@@ -246,7 +278,11 @@ function AssistantSimilarReplyContent() {
           </p>
         ) : null}
 
-        {state.posts.length > 0 ? (
+        {step !== null && reelPosts.length > 0 ? (
+          <ResultDeck postId={meta.postId} posts={reelPosts} step={step} />
+        ) : null}
+
+        {showList ? (
           <div {...props(styles.similarList)}>
             {state.posts.map((post, index) => (
               <SimilarPostCard
@@ -356,11 +392,32 @@ function PrivateWelcome() {
 
 export function ChatThread({ user }: { user: Me }) {
   const { state } = useChat();
-  const bottomRef = useRef<HTMLDivElement | null>(null);
+  const latestRef = useRef<HTMLDivElement | null>(null);
   const exchanges = useMemo(() => groupExchanges(state.turns), [state.turns]);
 
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ block: "end" });
+  // 投稿したら、その投稿を画面の上端へ送る。上の「聴いた曲」は隠れ、返信と結果のジャケットを置く場所が下に空く。
+  // 返信が届いたとき（同じ組の turns が増えたとき）も同じ位置に置き直すだけなので、画面は動かない。
+  // 描画の前に送る（useLayoutEffect）。描画のあとに送ると、投稿が上がる動きの途中で画面全体が跳ぶ。
+  useLayoutEffect(() => {
+    const latest = latestRef.current;
+    const scroller = latest?.closest("main");
+    if (!latest || !scroller) {
+      return;
+    }
+    const pin = () => latest.scrollIntoView({ block: "start" });
+    pin();
+    // 送信のすぐあとに入力欄が縮むと、main が高くなり、中身が足りなくなった瞬間にブラウザが位置を 0 へ戻す。
+    // そのたびに描画の前（ResizeObserver）で送り直す。利用者が自分でスクロールし始めたら、もう送らない。
+    const observer = new ResizeObserver(pin);
+    observer.observe(scroller);
+    const release = () => observer.disconnect();
+    scroller.addEventListener("touchstart", release, { passive: true, once: true });
+    scroller.addEventListener("wheel", release, { passive: true, once: true });
+    return () => {
+      observer.disconnect();
+      scroller.removeEventListener("touchstart", release);
+      scroller.removeEventListener("wheel", release);
+    };
   }, [state.turns.length]);
 
   // 公開範囲が切り替わったかを、前の値と比べて覚えておく（ページを開いた直後は false）。
@@ -379,15 +436,22 @@ export function ChatThread({ user }: { user: Me }) {
 
   return (
     <div {...props(styles.thread)} aria-live="polite">
-      {exchanges.map((exchange, index) => (
-        <ExchangeTurn
-          key={exchange.id}
-          user={user}
-          exchange={exchange}
-          waitingForReply={index === exchanges.length - 1 && state.isSubmitting}
-        />
-      ))}
-      <div ref={bottomRef} />
+      {exchanges.map((exchange, index) => {
+        const latest = index === exchanges.length - 1;
+        return (
+          <div
+            key={exchange.id}
+            ref={latest ? latestRef : undefined}
+            {...props(styles.exchange, latest && styles.exchangeLatest)}
+          >
+            <ExchangeTurn
+              user={user}
+              exchange={exchange}
+              waitingForReply={latest && state.isSubmitting}
+            />
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -544,6 +608,18 @@ const styles = create({
     display: "flex",
     flexDirection: "column",
     gap: 24,
+  },
+  exchange: {
+    display: "flex",
+    flexDirection: "column",
+    gap: 24,
+    // 上端へ送ったとき、main の上の余白（ChatWorkspace の mainInner の paddingTop）を残す。
+    scrollMarginTop: { default: 24, [chatMedia.compact]: 12 },
+  },
+  // 最新の組は、少なくともスクロール領域の高さ（上下の余白を除く）を持たせる。中身が短くても上端まで送れるようにするため。
+  // 100cqh は ChatWorkspace の main（containerType: size）の高さ。引く値は mainInner の paddingTop + paddingBottom。
+  exchangeLatest: {
+    minHeight: { default: "calc(100cqh - 112px)", [chatMedia.compact]: "calc(100cqh - 78px)" },
   },
   turn: {
     display: "flex",

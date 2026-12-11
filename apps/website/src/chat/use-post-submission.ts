@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { RefObject } from "react";
 import type { AppleSong } from "#/lib/musickit";
 import { createPostMutation } from "#/lib/posts";
+import { useReel } from "#/reel/ReelContext";
 import { getTodayDateKey } from "./listening/calendar-utils";
 import type { ChatTurn } from "./types";
 
@@ -28,6 +29,7 @@ export function usePostSubmission({
   resetComposer: () => void;
 }) {
   const queryClient = useQueryClient();
+  const reel = useReel();
   const [turns, setTurns] = useState<Array<ChatTurn>>([]);
   const [lastSubmission, setLastSubmission] = useState<{ id: string; length: number } | null>(null);
 
@@ -88,6 +90,8 @@ export function usePostSubmission({
       },
     ]);
     resetComposer();
+    // 送信のタップの中で、投稿した曲を流し始める。似た感想のジャケットを、この曲の目立つ拍で出すため。
+    reel.actions.cue(song);
 
     mutation.mutate({
       songId: song.id,
