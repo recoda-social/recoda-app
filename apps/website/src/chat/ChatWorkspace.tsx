@@ -157,6 +157,8 @@ const styles = create({
     flexBasis: "0%",
     width: "100%",
     minHeight: 0,
+    // ChatThread の最新の組が、この高さ（100cqh）を基準に最小の高さを決める。
+    containerType: "size",
     overflowY: "auto",
     overscrollBehaviorY: "contain",
   },
