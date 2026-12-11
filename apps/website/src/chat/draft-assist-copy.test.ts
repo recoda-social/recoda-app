@@ -1,8 +1,7 @@
-import { describe, expect, test } from "vite-plus/test";
+import { describe, expect, test, vi } from "vite-plus/test";
 import {
   ASSIST_POPUP_MESSAGES,
   EMPTY_HINT_ANGLES,
-  pickAssistMessage,
   pickEmptyHintAngles,
   pickEmptyPlaceholder,
 } from "./draft-assist-copy";
@@ -28,7 +27,11 @@ describe("draft-assist-copy", () => {
     expect(EMPTY_HINT_ANGLES.map((a) => a.id)).toEqual(["mood", "scene", "sound", "memory"]);
   });
 
-  test("複数案がある ID では直近と異なる文言・角度・インデックスを優先して返す", () => {
+  test("複数案がある ID では直近と異なる文言・角度・インデックスを優先して返す", async () => {
+    // pickAssistMessage は直近の選択をモジュールの状態に持つ。isolate: false では他のテストファイルと
+    // モジュールを共有するので、読み込み直して状態を空にする。
+    vi.resetModules();
+    const { pickAssistMessage } = await import("./draft-assist-copy");
     const first = pickAssistMessage("E_DEEPEN_EMOTION", () => 0);
     const second = pickAssistMessage("E_DEEPEN_EMOTION", () => 0);
     expect(first.index).not.toBe(second.index);
