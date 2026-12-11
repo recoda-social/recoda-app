@@ -1,4 +1,5 @@
 import { embeddingChanges, embeddingMetrics, postEmbeddings } from "db";
+import { EMBEDDING_DIMENSIONS } from "db/constants";
 import { and, asc, eq, gt, isNull, lte } from "drizzle-orm";
 import type { Database } from "../lib/db.ts";
 import { EmbeddingMetricError } from "./errors.ts";
@@ -8,6 +9,8 @@ import type { Geometry, Moments } from "./statistics.ts";
 
 /** 1 回の読み書きで扱う行数。 */
 const CHUNK = 1000;
+const EXPECTED_MEAN_BYTES = EMBEDDING_DIMENSIONS * 4;
+const EXPECTED_PRECISION_BYTES = EMBEDDING_DIMENSIONS * EMBEDDING_DIMENSIONS * 4;
 
 export type PnormColumn = "pnorm_a" | "pnorm_b";
 const pnormColumns = { pnorm_a: postEmbeddings.pnormA, pnorm_b: postEmbeddings.pnormB } as const;
@@ -48,6 +51,13 @@ export async function readMetricState({
   }
   if (!row) {
     return new EmbeddingMetricError({ cause: new Error("統計の行を作れなかった") });
+  }
+  if (
+    row.moments.byteLength !== emptyMoments.byteLength ||
+    (row.mean !== null && row.mean.byteLength !== EXPECTED_MEAN_BYTES) ||
+    (row.precision !== null && row.precision.byteLength !== EXPECTED_PRECISION_BYTES)
+  ) {
+    return new EmbeddingMetricError({ cause: new Error("統計の大きさが次元数と合わない") });
   }
   return {
     version: row.version,
@@ -121,13 +131,13 @@ export async function writePnorms({
   model,
   column,
   geometry,
-  onlyMissing,
+  onlyMissing = false,
 }: {
   db: Database;
   model: string;
   column: PnormColumn;
   geometry: Geometry;
-  onlyMissing: boolean;
+  onlyMissing?: boolean;
 }) {
   const target = pnormColumns[column];
   let written = 0;
@@ -149,6 +159,10 @@ export async function writePnorms({
     if (rows instanceof Error) {
       return rows;
     }
+    const last = rows.at(-1);
+    if (!last) {
+      return written;
+    }
     const [first, ...rest] = rows.map((row) => {
       const pnorm = precisionNorm(row.embedding, geometry);
       // updated_at は埋め込みを作り直したときだけ変える
@@ -158,9 +172,6 @@ export async function writePnorms({
         .set(column === "pnorm_a" ? { pnormA: pnorm, updatedAt } : { pnormB: pnorm, updatedAt })
         .where(eq(postEmbeddings.postId, row.postId));
     });
-    if (first === undefined) {
-      return written;
-    }
     const saved = await db
       .batch([first, ...rest])
       .catch((error: unknown) => new EmbeddingMetricError({ cause: error }));
@@ -168,7 +179,7 @@ export async function writePnorms({
       return saved;
     }
     written += rows.length;
-    after = rows.at(-1)?.postId ?? after;
+    after = last.postId;
   }
 }
 
@@ -219,6 +230,12 @@ export async function loadMetric({ db, model }: { db: Database; model: string })
   }
   if (!row || row.version === 0 || !row.mean || !row.precision) {
     return null;
+  }
+  if (
+    row.mean.byteLength !== EXPECTED_MEAN_BYTES ||
+    row.precision.byteLength !== EXPECTED_PRECISION_BYTES
+  ) {
+    return new EmbeddingMetricError({ cause: new Error("計量の大きさが次元数と合わない") });
   }
   return {
     version: row.version,

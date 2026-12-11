@@ -43,6 +43,12 @@ export async function replaceFavoriteArtistsOfUser<FetchError extends Error>({
     items.push({ ...row, position });
   }
 
+  // 入力の ID が違っても、Apple が返した正規の ID が同じなら同じアーティストなので、重複を確かめる。
+  const canonicalDuplicate = findDuplicateByKey(items, (item) => item.artistId);
+  if (canonicalDuplicate) {
+    return new DuplicateFavoriteArtistError({ artistId: canonicalDuplicate.artistId });
+  }
+
   const replaced = await replaceFavoriteArtists({ db, userId, items });
   if (replaced instanceof Error) {
     return replaced;

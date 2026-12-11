@@ -7,16 +7,16 @@ export type PostDateGroup = {
 };
 
 function toLocalDateKey(date: Date) {
-  const y = date.getFullYear();
+  const y = String(date.getFullYear()).padStart(4, "0");
   const m = String(date.getMonth() + 1).padStart(2, "0");
   const d = String(date.getDate()).padStart(2, "0");
   return `${y}-${m}-${d}`;
 }
 
 function formatDateLabel(date: Date, now: Date) {
-  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const targetStart = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-  const diffDays = Math.round((todayStart.getTime() - targetStart.getTime()) / 86_400_000);
+  const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const targetUtc = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+  const diffDays = (todayUtc - targetUtc) / 86_400_000;
 
   if (diffDays === 0) {
     return "今日";

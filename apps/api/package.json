@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/types.ts"
   },
   "scripts": {
     "dev": "cf dev",
@@ -36,8 +36,10 @@
   "devDependencies": {
     "@cloudflare/vite-plugin": "catalog:",
     "cf": "^1.0.0-rc.2",
+    "fast-check": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
-    "vite-plus": "catalog:"
+    "vite-plus": "catalog:",
+    "vitest": "catalog:"
   }
 }

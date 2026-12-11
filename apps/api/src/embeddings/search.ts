@@ -24,34 +24,42 @@ const vector16 = (v: ArrayLike<number>) => sql`vector16(${JSON.stringify(Array.f
 export async function searchSimilarPosts({
   db,
   z,
-  metric,
+  metric = null,
   limit,
   candidates,
   exclude = null,
 }: {
   db: Database;
   z: ArrayLike<number>;
-  metric: Metric | null;
+  metric?: Metric | null;
   limit: number;
   candidates: number;
   exclude?: { postId: string; songIsrc: string | null } | null;
 }) {
-  const query = metric ? toQuery(z, metric) : null;
+  let squaredNorm = 0;
+  for (let i = 0; i < z.length; i++) {
+    const v = z[i];
+    squaredNorm += v * v;
+  }
+  if (!(squaredNorm > 0)) {
+    return [];
+  }
+
+  const query = metric ? { metric, ...toQuery(z, metric) } : null;
   // u が 0（z が平均と一致する）ときは、どの投稿ともコサインが決まらない
-  if (query && query.uNorm === 0) {
+  if (query && !(query.uNorm > 0)) {
     return [];
   }
 
   const target = vector16(query ? query.u : z);
-  const score =
-    metric && query
-      ? sql<number>`((1 - vector_distance_cos(${postEmbeddings.embedding}, ${target}))
+  const score = query
+    ? sql<number>`((1 - vector_distance_cos(${postEmbeddings.embedding}, ${target}))
             * ${postEmbeddings.norm} * ${query.uNorm} - ${query.meanDotU})
           / coalesce(
-              ${metric.pnormColumn === "pnormA" ? postEmbeddings.pnormA : postEmbeddings.pnormB},
-              vector_distance_l2(${postEmbeddings.embedding}, ${vector16(metric.mean)}) * ${query.isotropicScale}
+              ${query.metric.pnormColumn === "pnormA" ? postEmbeddings.pnormA : postEmbeddings.pnormB},
+              vector_distance_l2(${postEmbeddings.embedding}, ${vector16(query.metric.mean)}) * ${query.isotropicScale}
             )`
-      : sql<number>`1 - vector_distance_cos(${postEmbeddings.embedding}, ${target})`;
+    : sql<number>`1 - vector_distance_cos(${postEmbeddings.embedding}, ${target})`;
 
   // vector_top_k は表を返す関数で、Drizzle のビルダーでは書けないので、SQL をそのまま書く。
   // 返る id は post_embeddings の rowid（packages/db/src/schema/posts.ts）。
@@ -65,6 +73,7 @@ export async function searchSimilarPosts({
         where ${posts.deletedAt} is null and ${posts.hiddenAt} is null
           and ${posts.visibility} = 'public'
           and ${users.suspendedAt} is null and ${users.deletedAt} is null
+          and ${score} is not null
           and ${exclude ? sql`${posts.id} <> ${exclude.postId}` : sql`1`}
           and ${exclude?.songIsrc ? sql`${posts.songIsrc} is not ${exclude.songIsrc}` : sql`1`}
         order by score desc

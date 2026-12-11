@@ -108,7 +108,7 @@ export async function refreshEmbeddingMetric({
   }
 
   const column: PnormColumn = state.pnormColumn === "pnorm_a" ? "pnorm_b" : "pnorm_a";
-  const written = await writePnorms({ db, model, column, geometry: next, onlyMissing: false });
+  const written = await writePnorms({ db, model, column, geometry: next });
   if (written instanceof Error) {
     return written;
   }

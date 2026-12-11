@@ -15,7 +15,7 @@ export const catalogSongsResponse = z.object({
         isrc: z.string().optional(),
       }),
       relationships: z
-        .object({ artists: z.object({ data: z.array(z.object({ id: z.string() })) }) })
+        .object({ artists: z.object({ data: z.array(z.object({ id: z.string() })) }).optional() })
         .optional(),
     }),
   ),

@@ -8,7 +8,7 @@ import {
   sessions,
   users,
 } from "db";
-import { and, eq, inArray, ne } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne } from "drizzle-orm";
 import type { Database } from "../lib/db.ts";
 import { UserQueryError } from "./errors.ts";
 
@@ -41,7 +41,11 @@ export const findUserById = ({ db, userId }: { db: Database; userId: string }) =
     .then((user) => user ?? null)
     .catch((error: unknown) => new UserQueryError({ cause: error }));
 
-/** 表示名と自己紹介を変える。 */
+export type UserProfilePatch =
+  | { name: string; bio?: string | null }
+  | { name?: string; bio: string | null };
+
+/** 表示名と自己紹介を変え、更新後の行を返す。退会済みユーザーには更新せず null を返す。 */
 export const updateUser = ({
   db,
   userId,
@@ -49,13 +53,14 @@ export const updateUser = ({
 }: {
   db: Database;
   userId: string;
-  values: { name?: string; bio?: string | null };
+  values: UserProfilePatch;
 }) =>
   db
     .update(users)
     .set(values)
-    .where(eq(users.id, userId))
-    .then(() => null)
+    .where(and(eq(users.id, userId), isNull(users.deletedAt)))
+    .returning()
+    .then(([user]) => user ?? null)
     .catch((error: unknown) => new UserQueryError({ cause: error }));
 
 type BatchItem = Parameters<Database["batch"]>[0][number];
@@ -134,7 +139,7 @@ export const softDeleteUser = ({ db, userId }: { db: Database; userId: string })
           // email は UNIQUE なので、ユーザーごとに違う無効な値にする。同じ Google アカウントで作り直せる。
           email: `deleted-${userId}@invalid`,
         })
-        .where(eq(users.id, userId)),
+        .where(and(eq(users.id, userId), isNull(users.deletedAt))),
       db.delete(favoriteSongs).where(eq(favoriteSongs.userId, userId)),
       db.delete(favoriteArtists).where(eq(favoriteArtists.userId, userId)),
       db.delete(accounts).where(eq(accounts.userId, userId)),

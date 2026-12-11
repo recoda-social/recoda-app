@@ -11,18 +11,20 @@ const findSong = ({ db, isrc }: { db: Database; isrc: string }) =>
     .catch((error: unknown) => new SongQueryError({ isrc, cause: error }));
 
 // 別のリクエストが同じ曲を先に保存した場合は、その行を返す。
-const saveSong = ({ db, song }: { db: Database; song: CatalogSong }) =>
-  insertOrFindExisting({
+const saveSong = ({ db, song }: { db: Database; song: CatalogSong }) => {
+  const isrc = song.isrc.trim().toUpperCase();
+  return insertOrFindExisting({
     insert: () =>
       db
         .insert(songs)
-        .values({ ...song, fetchedAt: new Date() })
+        .values({ ...song, isrc, fetchedAt: new Date() })
         .onConflictDoNothing()
         .returning()
-        .catch((error: unknown) => new SongQueryError({ isrc: song.isrc, cause: error })),
-    find: () => findSong({ db, isrc: song.isrc }),
-    missing: () => new SongConflictError({ isrc: song.isrc, appleSongId: song.appleSongId }),
+        .catch((error: unknown) => new SongQueryError({ isrc, cause: error })),
+    find: () => findSong({ db, isrc }),
+    missing: () => new SongConflictError({ isrc, appleSongId: song.appleSongId }),
   });
+};
 
 /**
  * 投稿やお気に入りで選ばれた曲を返す。songs に ISRC の行があれば Apple Music を呼ばない。
@@ -40,7 +42,7 @@ export function getOrCreateSong<FetchError extends Error>({
   fetchSong: (songId: string) => Promise<FetchError | CatalogSong>;
 }) {
   return findOrCreate({
-    find: () => findSong({ db, isrc: isrc.toUpperCase() }),
+    find: () => findSong({ db, isrc: isrc.trim().toUpperCase() }),
     create: async () => {
       const fetched = await fetchSong(songId);
       return fetched instanceof Error ? fetched : saveSong({ db, song: fetched });

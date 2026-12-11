@@ -73,9 +73,11 @@ function parseNoulProbability(raw: unknown): number | null {
   }
 
   if (isRecord(raw.probabilities)) {
-    const probTrue = raw.probabilities.true ?? raw.probabilities.yes;
-    if (typeof probTrue === "number" && Number.isFinite(probTrue)) {
-      return clampUnit(probTrue);
+    for (const key of ["true", "yes"] as const) {
+      const candidate = raw.probabilities[key];
+      if (typeof candidate === "number" && Number.isFinite(candidate)) {
+        return clampUnit(candidate);
+      }
     }
   }
 
@@ -103,15 +105,25 @@ function parseToneChoice(raw: unknown): { choice: ToneChoice; confidence: number
     }
   }
 
-  // 2. choice / value + confidence / probability の直接形式
-  const rawChoice = raw.choice ?? raw.value ?? raw.label;
-  const rawConfidence = raw.confidence ?? raw.probability;
-  if (
-    isToneChoice(rawChoice) &&
-    typeof rawConfidence === "number" &&
-    Number.isFinite(rawConfidence)
-  ) {
-    return { choice: rawChoice, confidence: clampUnit(rawConfidence) };
+  // 2. choice / value / label + confidence / probability の直接形式
+  let parsedChoice: ToneChoice | null = null;
+  for (const key of ["choice", "value", "label"] as const) {
+    const candidate = raw[key];
+    if (isToneChoice(candidate)) {
+      parsedChoice = candidate;
+      break;
+    }
+  }
+  let parsedConfidence: number | null = null;
+  for (const key of ["confidence", "probability"] as const) {
+    const candidate = raw[key];
+    if (typeof candidate === "number" && Number.isFinite(candidate)) {
+      parsedConfidence = clampUnit(candidate);
+      break;
+    }
+  }
+  if (parsedChoice !== null && parsedConfidence !== null) {
+    return { choice: parsedChoice, confidence: parsedConfidence };
   }
 
   return null;
@@ -125,20 +137,23 @@ export function normalizeSystemOneResponse(
     return new DecisionModelParseError({ detail: "応答がオブジェクトではありません" });
   }
 
-  const answers = isRecord(raw.answers)
-    ? raw.answers
-    : isRecord(raw.results)
-      ? raw.results
-      : isRecord(raw.result) && isRecord(raw.result.answers)
-        ? raw.result.answers
-        : null;
+  let answers: JsonObject | null = null;
+  let nestedModelRaw: unknown;
+  if (isRecord(raw.answers)) {
+    answers = raw.answers;
+  } else if (isRecord(raw.results)) {
+    answers = raw.results;
+  } else if (isRecord(raw.result) && isRecord(raw.result.answers)) {
+    answers = raw.result.answers;
+    nestedModelRaw = raw.result.model;
+  }
 
   if (!answers) {
     return new DecisionModelParseError({ detail: "answers フィールドがありません" });
   }
 
   const toneType = parseToneChoice(answers.tone_type);
-  if (!toneType) {
+  if (toneType === null) {
     return new DecisionModelParseError({ detail: "tone_type を解釈できません" });
   }
 
@@ -160,8 +175,12 @@ export function normalizeSystemOneResponse(
     return new DecisionModelParseError({ detail: "noul 確率の一部が欠落しています" });
   }
 
+  const nestedModel =
+    typeof nestedModelRaw === "string" && nestedModelRaw.trim()
+      ? nestedModelRaw.trim()
+      : fallbackModelVersion;
   const modelVersion =
-    typeof raw.model === "string" && raw.model.trim() ? raw.model.trim() : fallbackModelVersion;
+    typeof raw.model === "string" && raw.model.trim() ? raw.model.trim() : nestedModel;
 
   return {
     modelVersion,
@@ -292,7 +311,6 @@ export function resolveDecisionAdapter(deps: {
     return createClefFlashAdapter({
       runAi: deps.runAi,
       modelId: deps.env.DRAFT_ASSIST_MODEL?.trim() || CLEF_FLASH_WORKERS_AI_MODEL,
-      modelVersion: CLEF_FLASH_MODEL_VERSION,
     });
   }
 

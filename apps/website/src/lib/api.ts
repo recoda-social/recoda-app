@@ -9,12 +9,13 @@ const BUSY = "混雑しています。しばらく待ってから、もう一度
  * API の応答が JSON でない失敗（Cloudflare が返すエラーのページ。1 日の枠が尽きたときのエラー 1027 など）を、
  * 画面が扱える JSON の形 { error } に置き換える。SPA の画面は表示され続ける。
  */
-const fetchApi: typeof fetch = async (input, init) => {
+export const fetchApi: typeof fetch = async (input, init) => {
   const res = await fetch(input, init);
-  if (res.ok || res.headers.get("content-type")?.includes("application/json")) {
+  if (res.ok || res.headers.get("content-type")?.toLowerCase().includes("application/json")) {
     return res;
   }
-  return Response.json({ error: BUSY }, { status: res.status, statusText: res.statusText });
+  const status = res.status >= 400 && res.status <= 599 ? res.status : 502;
+  return Response.json({ error: BUSY }, { status, statusText: res.statusText });
 };
 
 export const client = hc<AppType>("/", { fetch: fetchApi });
@@ -42,7 +43,7 @@ function reasonOf(detail: unknown) {
   if (typeof data !== "object" || data === null || !("error" in data)) {
     return FALLBACK_REASON;
   }
-  return typeof data.error === "string" ? data.error : FALLBACK_REASON;
+  return typeof data.error === "string" && data.error.trim() !== "" ? data.error : FALLBACK_REASON;
 }
 
 function toApiError(error: unknown) {

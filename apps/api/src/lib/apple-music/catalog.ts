@@ -1,3 +1,4 @@
+import { ISRC_LENGTH } from "db/constants";
 import type { z } from "zod";
 import {
   AppleArtistNotFoundError,
@@ -22,13 +23,13 @@ type Fetch = typeof globalThis.fetch;
  */
 async function requestCatalog<Schema extends z.ZodType>({
   path,
-  query,
+  query = {},
   schema,
   developerToken,
   fetch,
 }: {
   path: string;
-  query: Record<string, string>;
+  query?: Record<string, string>;
   schema: Schema;
   developerToken: string;
   fetch: Fetch;
@@ -41,7 +42,7 @@ async function requestCatalog<Schema extends z.ZodType>({
     return res;
   }
   if (res.status === 404) {
-    return null;
+    return;
   }
   if (res.status === 429) {
     return new AppleMusicRateLimitError();
@@ -103,12 +104,13 @@ export async function fetchCatalogSong({
   }
 
   const { attributes } = song;
-  if (!attributes.isrc) {
+  const isrc = attributes.isrc?.trim().toUpperCase();
+  if (!isrc || isrc.length !== ISRC_LENGTH) {
     return new SongWithoutIsrcError({ songId });
   }
 
   return {
-    isrc: attributes.isrc.toUpperCase(),
+    isrc,
     appleSongId: song.id,
     title: attributes.name ?? null,
     artistName: attributes.artistName ?? null,
@@ -116,7 +118,7 @@ export async function fetchCatalogSong({
     durationMs: attributes.durationInMillis ?? null,
     artworkUrl: attributes.artwork?.url ?? null,
     url: attributes.url ?? null,
-    artistIds: song.relationships?.artists.data.map((artist) => artist.id) ?? [],
+    artistIds: song.relationships?.artists?.data.map((artist) => artist.id) ?? [],
   };
 }
 
@@ -140,7 +142,6 @@ export async function fetchCatalogArtist({
 }): Promise<FetchCatalogArtistError | CatalogArtist> {
   const body = await requestCatalog({
     path: `/catalog/${STOREFRONT}/artists/${encodeURIComponent(artistId)}`,
-    query: {},
     schema: catalogArtistsResponse,
     developerToken,
     fetch,

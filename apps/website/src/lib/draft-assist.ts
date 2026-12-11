@@ -1,3 +1,4 @@
+import { tryFn } from "errore";
 import type { InferRequestType, InferResponseType } from "hono/client";
 import { client, readApi } from "#/lib/api";
 
@@ -61,14 +62,20 @@ export function sendDraftAssistEvent(
   const payload = JSON.stringify(event);
   if (options?.keepalive && typeof navigator !== "undefined" && navigator.sendBeacon) {
     const blob = new Blob([payload], { type: "application/json" });
-    if (navigator.sendBeacon("/api/draft-assist/events", blob)) {
+    const sent = tryFn(() => navigator.sendBeacon("/api/draft-assist/events", blob));
+    if (!(sent instanceof Error) && sent) {
       return;
     }
   }
-  void fetch("/api/draft-assist/events", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: payload,
-    keepalive: options?.keepalive,
-  }).catch(() => {});
+  const res = tryFn(() =>
+    fetch("/api/draft-assist/events", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: payload,
+      keepalive: options?.keepalive,
+    }),
+  );
+  if (!(res instanceof Error)) {
+    void res.catch(() => {});
+  }
 }

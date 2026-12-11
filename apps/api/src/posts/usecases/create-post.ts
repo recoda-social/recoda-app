@@ -32,7 +32,8 @@ export async function createPost<FetchError extends Error>({
   input: z.output<typeof createPostInput>;
 }) {
   // 発信者情報開示請求に備えて IP を必ず残す（設計ドキュメント）。IP がなければ投稿を保存しない。
-  if (!ipAddress) {
+  const normalizedIp = ipAddress?.trim();
+  if (!normalizedIp) {
     return new MissingIpAddressError();
   }
 
@@ -51,7 +52,7 @@ export async function createPost<FetchError extends Error>({
       content: input.content,
       visibility: input.visibility,
     },
-    ipAddress,
+    ipAddress: normalizedIp,
     listeningLog: {
       id: createPublicId(),
       userId: user.id,

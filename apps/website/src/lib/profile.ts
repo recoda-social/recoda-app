@@ -59,7 +59,7 @@ export const authorPostsInfiniteQuery = (publicId: string) =>
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
   });
 
-export type UpdateProfileInput = { name?: string; bio?: string };
+export type UpdateProfileInput = { name: string; bio?: string } | { name?: string; bio: string };
 
 export function updateProfile(input: UpdateProfileInput) {
   return readApi(client.api.me.$patch({ json: input }));

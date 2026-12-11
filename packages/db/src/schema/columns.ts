@@ -66,7 +66,7 @@ export const float16Vector = customType<{
   fromDriver(value) {
     const view = new DataView(value.buffer, value.byteOffset, value.byteLength);
     const length = Math.floor(view.byteLength / 2);
-    const out = Array.from<number>({ length });
+    const out: Array<number> = [];
     for (let i = 0; i < length; i++) {
       out[i] = halfToNumber(view.getUint16(i * 2, true));
     }
