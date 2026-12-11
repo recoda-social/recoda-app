@@ -2,6 +2,7 @@ import { create, keyframes, props } from "@stylexjs/stylex";
 import { Avatar, AvatarFallback, AvatarImage } from "@ui-sdk/react/avatar";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { BudouxText } from "#/landing/BudouxText";
 import type { Me } from "#/lib/auth";
 import { artworkUrl } from "#/lib/musickit";
 import type { AppleSong } from "#/lib/musickit";
@@ -204,7 +205,9 @@ function SimilarPostCard({
           ) : null}
         </div>
       ) : null}
-      <p {...props(styles.similarQuote)}>{post.content}</p>
+      <p {...props(styles.similarQuote)}>
+        <BudouxText text={post.content} />
+      </p>
       <div {...props(styles.similarAuthor)}>
         <Avatar {...props(styles.avatarSm)}>
           {post.author.image ? (

@@ -4,6 +4,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@ui-sdk/react/avatar";
 import { Button } from "@ui-sdk/react/button";
 import { MusicNoteIcon } from "#/chat/icons";
 import { chatMedia, chatTokens as t } from "#/chat/tokens.stylex";
+import { BudouxText } from "#/landing/BudouxText";
 import { artworkUrl } from "#/lib/musickit";
 import type { AppleSong } from "#/lib/musickit";
 import type { PostView } from "#/lib/posts";
@@ -119,7 +120,9 @@ function SimilarPostCard({ post, catalogSong }: { post: PostView; catalogSong?: 
           })
         }
       />
-      <p {...props(styles.similarQuote)}>{post.content}</p>
+      <p {...props(styles.similarQuote)}>
+        <BudouxText text={post.content} />
+      </p>
       <div {...props(styles.similarAuthor)}>
         <Avatar {...props(styles.avatarSm)}>
           {post.author.image ? (
