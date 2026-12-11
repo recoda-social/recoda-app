@@ -29,6 +29,9 @@ const TANSTACK_QUERY_RESTRICTION = {
 export default defineConfig({
   test: {
     exclude: [...configDefaults.exclude, "**/*.browser.test.*"],
+    // ファイルごとにワーカーを作り直さず使い回す。起動の重複がなくなり、全体で約 3 秒（3 割）短くなる。
+    // モジュールの状態はファイルをまたいで残るので、状態に依存するテストは vi.resetModules() で読み込み直す。
+    isolate: false,
   },
   staged: {
     "*": "vp check --fix",
