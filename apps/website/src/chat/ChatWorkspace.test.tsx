@@ -167,18 +167,18 @@ async function selectSampleSong() {
 }
 
 describe("ChatWorkspace header visibility during review writing", () => {
-  it("hides Topbar only while keyboard is open with a song selected in review mode, keeping MiniPlayerBar visible and restoring Topbar on keyboard close, mode switch, clear, and submit", async () => {
+  it("hides Topbar while keyboard is open in review mode, even before a song is selected, keeping MiniPlayerBar visible and restoring Topbar on keyboard close and mode switch", async () => {
     const { container, fakeVv } = renderWorkspace();
 
     // 1. 初期状態（キーボード閉・曲未選択）: ヘッダーが表示されている
     expect(container.querySelector("header")).not.toBeNull();
     expect(container.querySelector("[data-chat-top-chrome]")).not.toBeNull();
 
-    // 2. 曲未選択のままキーボードが開いても（検索中）ヘッダーは表示されたまま
+    // 2. 曲未選択のままでも、キーボードが開いたらヘッダーを隠す
     act(() => fakeVv.setKeyboardOpen(true));
-    expect(container.querySelector("header")).not.toBeNull();
+    expect(container.querySelector("header")).toBeNull();
 
-    // 3. キーボード表示中に曲を選ぶとヘッダーが非表示になり、試聴再生バーは見える
+    // 3. キーボード表示中に曲を選んでもヘッダーは隠れたままで、試聴再生バーは見える
     await selectSampleSong();
     expect(container.querySelector("header")).toBeNull();
     expect(container.querySelector("[data-chat-top-chrome]")).not.toBeNull();
@@ -206,12 +206,12 @@ describe("ChatWorkspace header visibility during review writing", () => {
     expect(container.querySelector("header")).toBeNull();
     expect(container.querySelector("[data-mini-player]")).not.toBeNull();
 
-    // 7. 曲選択を解除するとキーボードが開いたままでもヘッダーが復帰する
+    // 7. キーボードが開いたまま曲選択を解除しても、ヘッダーは隠れたまま
     fireEvent.click(screen.getByRole("button", { name: "群青 の選択を解除" }));
-    expect(container.querySelector("header")).not.toBeNull();
+    expect(container.querySelector("header")).toBeNull();
     expect(container.querySelector("[data-mini-player]")).not.toBeNull();
 
-    // 8. 再度曲を選んで感想を送信するとヘッダーが復帰する
+    // 8. 再度曲を選んで感想を送信し、キーボードを閉じるとヘッダーが復帰する
     await selectSampleSong();
     expect(container.querySelector("header")).toBeNull();
 
@@ -220,8 +220,11 @@ describe("ChatWorkspace header visibility during review writing", () => {
     fireEvent.click(screen.getByRole("button", { name: "感想を送信" }));
 
     await waitFor(() => {
-      expect(container.querySelector("header")).not.toBeNull();
+      expect(screen.queryByRole("button", { name: "群青 の選択を解除" })).toBeNull();
     });
+    expect(container.querySelector("header")).toBeNull();
+    act(() => fakeVv.setKeyboardOpen(false));
+    expect(container.querySelector("header")).not.toBeNull();
     expect(container.querySelector("[data-mini-player]")).not.toBeNull();
   });
 });

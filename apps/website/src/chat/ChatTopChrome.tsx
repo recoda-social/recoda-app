@@ -34,10 +34,8 @@ function initials(name: string) {
 function Provider({ children }: { children: ReactNode }) {
   const { state: chatState } = useChat();
   const { state: listeningState } = useListeningLog();
-  const isHeaderHidden =
-    listeningState.composerMode === "review" &&
-    chatState.selectedSong !== null &&
-    chatState.keyboardOpen;
+  // 感想を書く入力欄でキーボードが開いたら、曲を選ぶ前からヘッダーを隠す。
+  const isHeaderHidden = listeningState.composerMode === "review" && chatState.keyboardOpen;
 
   return (
     <ChatTopChromeContext
