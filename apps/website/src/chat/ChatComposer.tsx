@@ -172,10 +172,12 @@ function Input() {
       rows={1}
       value={state.draft}
       onFocus={() => {
+        actions.setInputFocused(true);
         if (!state.selectedSong && !menuOpen) {
           actions.openSongSearch("@");
         }
       }}
+      onBlur={() => actions.setInputFocused(false)}
       onCompositionStart={() => {
         isComposingRef.current = true;
         actions.setComposing(true);

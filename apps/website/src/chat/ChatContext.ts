@@ -20,6 +20,8 @@ type ChatState = {
   searchQuery: string;
   menuOpen: boolean;
   keyboardOpen: boolean;
+  /** 感想の入力欄にフォーカスがあるか */
+  inputFocused: boolean;
   songs: Array<AppleSong>;
   songsLoading: boolean;
   highlightedIndex: number;
@@ -36,6 +38,7 @@ type ChatActions = {
   dismissSongSearch: () => void;
   submit: () => void;
   setKeyboardOpen: (open: boolean) => void;
+  setInputFocused: (focused: boolean) => void;
   highlightSong: (index: number) => void;
   moveHighlight: (direction: -1 | 1) => void;
   registerTextarea: (el: HTMLTextAreaElement | null) => void;

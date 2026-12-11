@@ -176,6 +176,8 @@ async function selectSampleSong() {
   fireEvent.click(button);
 }
 
+const CALENDAR = 'section[aria-label="聴いた曲カレンダー"]';
+
 describe("ChatWorkspace WebKit layout and compositing invariants", () => {
   it("preserves single upper compositing layer, touch font-size, and normal-flow composer without ancestor transforms on inputs", async () => {
     await page.viewport(390, 664);
@@ -279,7 +281,7 @@ describe("ChatWorkspace WebKit layout and compositing invariants", () => {
     expect(dockHeader.contains(textarea)).toBe(false);
   });
 
-  it("hides Topbar only while writing with keyboard open, keeps MiniPlayerBar unshrunk, shrinks calendar on multi-line input, and keeps SongPicker below MiniPlayerBar", async () => {
+  it("hides Topbar while the review input is focused, keeps MiniPlayerBar unshrunk, hides calendar while writing, and keeps SongPicker below MiniPlayerBar", async () => {
     await page.viewport(390, 664);
     const container = renderIntoApp();
 
@@ -303,16 +305,15 @@ describe("ChatWorkspace WebKit layout and compositing invariants", () => {
     textarea.focus();
     await page.viewport(390, 360);
 
-    // 曲未選択（検索中）のあいだは Topbar が残る
-    await waitFor(() => {
-      expect(container.querySelector("header")).not.toBeNull();
-    });
-
-    // 2. 曲を選んで試聴再生を開始する → Topbar は非表示になり、MiniPlayerBar は見えたまま
-    await selectSampleSong();
+    // フォーカスした時点で、曲未選択でも Topbar とカレンダーを隠す
     await waitFor(() => {
       expect(container.querySelector("header")).toBeNull();
+      expect(container.querySelector(CALENDAR)).toBeNull();
     });
+
+    // 2. 曲を選んで試聴再生を開始する → Topbar は非表示のまま、MiniPlayerBar は見えたまま
+    await selectSampleSong();
+    expect(container.querySelector("header")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "群青 を試聴" }));
     const miniPlayer = container.querySelector<HTMLElement>("[data-mini-player]");
@@ -340,20 +341,18 @@ describe("ChatWorkspace WebKit layout and compositing invariants", () => {
     // ポップオーバーを閉じる
     fireEvent.keyDown(textarea, { key: "Escape" });
 
-    // 4. 複数行入力すると、通常フローのまま入力欄は画面内に収まり、MiniPlayerBar は縮まず、カレンダーだけが縮む
+    // 4. 感想を書いているあいだはカレンダーを隠す。複数行入力しても入力欄は画面内に収まり、MiniPlayerBar は縮まない
+    expect(container.querySelector(CALENDAR)).toBeNull();
     fireEvent.input(textarea, {
       target: { value: "1行目\n2行目\n3行目\n4行目\n5行目\n6行目" },
     });
 
     await waitFor(() => {
-      expect(calendarStrip.getBoundingClientRect().height).toBeLessThan(fullCalendarHeight - 10);
+      expect(composerDock.getBoundingClientRect().bottom).toBeLessThanOrEqual(361);
     });
-
-    expect(composerDock.getBoundingClientRect().bottom).toBeLessThanOrEqual(361);
     expect(
       Math.abs(miniPlayer.getBoundingClientRect().height - miniPlayerRect.height),
     ).toBeLessThan(1);
-    expect(getComputedStyle(calendarStrip).overflow).toBe("clip");
 
     // 5. 曲選択中でもキーボードを閉じる（blur + viewport 復帰）と Topbar とカレンダーが復帰する
     textarea.blur();
@@ -361,7 +360,9 @@ describe("ChatWorkspace WebKit layout and compositing invariants", () => {
 
     await waitFor(() => {
       expect(container.querySelector("header")).not.toBeNull();
-      expect(calendarStrip.getBoundingClientRect().height).toBeGreaterThanOrEqual(
+      const restored = container.querySelector<HTMLElement>(CALENDAR);
+      expect(restored).not.toBeNull();
+      expect(restored?.getBoundingClientRect().height).toBeGreaterThanOrEqual(
         fullCalendarHeight - 1,
       );
     });

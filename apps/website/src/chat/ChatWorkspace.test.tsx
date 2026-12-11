@@ -166,19 +166,33 @@ async function selectSampleSong() {
   fireEvent.click(button);
 }
 
-describe("ChatWorkspace header visibility during review writing", () => {
-  it("hides Topbar only while keyboard is open with a song selected in review mode, keeping MiniPlayerBar visible and restoring Topbar on keyboard close, mode switch, clear, and submit", async () => {
-    const { container, fakeVv } = renderWorkspace();
+const CALENDAR = 'section[aria-label="聴いた曲カレンダー"]';
+const DAY_SHELF = 'section[aria-label$="に聴いた曲"]';
 
-    // 1. 初期状態（キーボード閉・曲未選択）: ヘッダーが表示されている
+function reviewTextarea() {
+  return screen.getByLabelText("曲への感想を入力（@ または / で曲を検索）");
+}
+
+describe("ChatWorkspace backdrop visibility during review writing", () => {
+  it("hides Topbar, calendar, listened songs and welcome while the review input is focused, even before a song is selected, keeping MiniPlayerBar visible and restoring them on blur and mode switch", async () => {
+    const { container } = renderWorkspace();
+
+    // 1. 初期状態（フォーカスなし・曲未選択）: ヘッダーが表示されている
     expect(container.querySelector("header")).not.toBeNull();
     expect(container.querySelector("[data-chat-top-chrome]")).not.toBeNull();
 
-    // 2. 曲未選択のままキーボードが開いても（検索中）ヘッダーは表示されたまま
-    act(() => fakeVv.setKeyboardOpen(true));
-    expect(container.querySelector("header")).not.toBeNull();
+    expect(container.querySelector(CALENDAR)).not.toBeNull();
+    expect(container.querySelector(DAY_SHELF)).not.toBeNull();
+    expect(screen.queryByText("どの曲の感想を残しますか？")).not.toBeNull();
 
-    // 3. キーボード表示中に曲を選ぶとヘッダーが非表示になり、試聴再生バーは見える
+    // 2. 曲未選択のままでも、入力欄にフォーカスしたらヘッダー・カレンダー・聴いた曲・案内を隠す
+    act(() => reviewTextarea().focus());
+    expect(container.querySelector("header")).toBeNull();
+    expect(container.querySelector(CALENDAR)).toBeNull();
+    expect(container.querySelector(DAY_SHELF)).toBeNull();
+    expect(screen.queryByText("どの曲の感想を残しますか？")).toBeNull();
+
+    // 3. フォーカス中に曲を選んでもヘッダーは隠れたままで、試聴再生バーは見える
     await selectSampleSong();
     expect(container.querySelector("header")).toBeNull();
     expect(container.querySelector("[data-chat-top-chrome]")).not.toBeNull();
@@ -187,31 +201,34 @@ describe("ChatWorkspace header visibility during review writing", () => {
     fireEvent.click(previewBtn);
     expect(container.querySelector("[data-mini-player]")).not.toBeNull();
 
-    // 4. 曲を選択したままキーボードを閉じるとヘッダーが復帰する
-    act(() => fakeVv.setKeyboardOpen(false));
+    // 4. 曲を選択したままフォーカスを外すとヘッダー・カレンダー・聴いた曲が復帰する
+    act(() => reviewTextarea().blur());
     expect(container.querySelector("header")).not.toBeNull();
+    expect(container.querySelector(CALENDAR)).not.toBeNull();
+    expect(container.querySelector(DAY_SHELF)).not.toBeNull();
     expect(container.querySelector("[data-mini-player]")).not.toBeNull();
 
-    // 5. 曲選択中のまま再びキーボードを開くとヘッダーが非表示になる
-    act(() => fakeVv.setKeyboardOpen(true));
+    // 5. 曲選択中のまま再びフォーカスするとヘッダーが非表示になる
+    act(() => reviewTextarea().focus());
     expect(container.querySelector("header")).toBeNull();
     expect(container.querySelector("[data-mini-player]")).not.toBeNull();
 
-    // 6. 「曲だけを記録」モードへ切り替えるとヘッダーが復帰し、「感想を書く」へ戻すと再び隠れる
+    // 6. 「曲だけを記録」モードへ切り替えるとヘッダーとカレンダーが復帰し、「感想を書く」へ戻すと再び隠れる
     fireEvent.click(screen.getByRole("radio", { name: "曲だけを記録" }));
     expect(container.querySelector("header")).not.toBeNull();
+    expect(container.querySelector(CALENDAR)).not.toBeNull();
     expect(container.querySelector("[data-mini-player]")).not.toBeNull();
 
     fireEvent.click(screen.getByRole("radio", { name: "感想を書く" }));
     expect(container.querySelector("header")).toBeNull();
     expect(container.querySelector("[data-mini-player]")).not.toBeNull();
 
-    // 7. 曲選択を解除するとキーボードが開いたままでもヘッダーが復帰する
+    // 7. フォーカスしたまま曲選択を解除しても、ヘッダーは隠れたまま
     fireEvent.click(screen.getByRole("button", { name: "群青 の選択を解除" }));
-    expect(container.querySelector("header")).not.toBeNull();
+    expect(container.querySelector("header")).toBeNull();
     expect(container.querySelector("[data-mini-player]")).not.toBeNull();
 
-    // 8. 再度曲を選んで感想を送信するとヘッダーが復帰する
+    // 8. 再度曲を選んで感想を送信すると、入力欄のフォーカスが外れてヘッダーとカレンダーが復帰する
     await selectSampleSong();
     expect(container.querySelector("header")).toBeNull();
 
@@ -220,8 +237,10 @@ describe("ChatWorkspace header visibility during review writing", () => {
     fireEvent.click(screen.getByRole("button", { name: "感想を送信" }));
 
     await waitFor(() => {
-      expect(container.querySelector("header")).not.toBeNull();
+      expect(screen.queryByRole("button", { name: "群青 の選択を解除" })).toBeNull();
     });
+    expect(container.querySelector("header")).not.toBeNull();
+    expect(container.querySelector(CALENDAR)).not.toBeNull();
     expect(container.querySelector("[data-mini-player]")).not.toBeNull();
   });
 });

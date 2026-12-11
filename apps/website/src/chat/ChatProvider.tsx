@@ -16,6 +16,7 @@ export function ChatProvider({
   children: ReactNode;
 }) {
   const [keyboardOpen, setKeyboardOpen] = useState(false);
+  const [inputFocused, setInputFocused] = useState(false);
   const [isComposing, setComposing] = useState(false);
   const [visibility, setVisibility] = useState<PostVisibility>("public");
   const pickerId = useId();
@@ -51,6 +52,7 @@ export function ChatProvider({
           searchQuery: search.searchQuery,
           menuOpen: search.menuOpen,
           keyboardOpen,
+          inputFocused,
           songs: search.songs,
           songsLoading: search.songsLoading,
           highlightedIndex: search.highlightedIndex,
@@ -65,6 +67,7 @@ export function ChatProvider({
           dismissSongSearch: composer.dismissSongSearch,
           submit: submission.submit,
           setKeyboardOpen,
+          setInputFocused,
           highlightSong: search.highlightSong,
           moveHighlight: search.moveHighlight,
           registerTextarea: refs.registerTextarea,

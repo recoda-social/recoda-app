@@ -16,6 +16,7 @@ import { ListeningComposer } from "./listening/ListeningLogComposer";
 import { ListeningLogProvider } from "./listening/ListeningLogProvider";
 import { chatMedia, chatTokens as t } from "./tokens.stylex";
 import { useChatViewportLock } from "./use-chat-viewport-lock";
+import { useWritingReview } from "./use-writing-review";
 
 /** 感想を書く入力欄。曲の選択・下書きの補助・送信をまとめる。 */
 function ReviewComposerForm() {
@@ -46,6 +47,8 @@ function ChatShell({ user }: { user: Me }) {
   }, [preloadAppleMusic]);
 
   useChatViewportLock(setKeyboardOpen);
+  // 感想を書いているあいだは、カレンダーと聴いた曲を隠して入力に集中させる。
+  const writingReview = useWritingReview();
 
   return (
     <div data-chat-shell="" {...props(styles.shell)}>
@@ -60,12 +63,12 @@ function ChatShell({ user }: { user: Me }) {
               <ChatTopChrome.Player />
             </ChatTopChrome.Bar>
 
-            <ListeningCalendarStrip />
+            {writingReview ? null : <ListeningCalendarStrip />}
           </ChatTopChrome.Root>
 
           <main {...props(styles.main)}>
             <div {...props(styles.mainInner)}>
-              <ListeningDayShelf />
+              {writingReview ? null : <ListeningDayShelf />}
               <ChatThread user={user} />
             </div>
           </main>

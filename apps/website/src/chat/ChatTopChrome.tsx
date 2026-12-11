@@ -6,10 +6,9 @@ import type { ReactNode } from "react";
 import { useAuth } from "#/auth/AuthContext";
 import { AppShell } from "#/shell/AppShell";
 import { MiniPlayerBar } from "#/songs/MiniPlayerBar";
-import { useChat } from "./ChatContext";
-import { useListeningLog } from "./listening/ListeningLogContext";
 import { chatMedia, chatTokens as t } from "./tokens.stylex";
 import { createCompoundContext, defineCompound } from "#/lib/compound";
+import { useWritingReview } from "./use-writing-review";
 
 type ChatTopChromeState = {
   isHeaderHidden: boolean;
@@ -32,12 +31,8 @@ function initials(name: string) {
 }
 
 function Provider({ children }: { children: ReactNode }) {
-  const { state: chatState } = useChat();
-  const { state: listeningState } = useListeningLog();
-  const isHeaderHidden =
-    listeningState.composerMode === "review" &&
-    chatState.selectedSong !== null &&
-    chatState.keyboardOpen;
+  // 感想を書く入力欄にフォーカスしたら、曲を選ぶ前からヘッダーを隠す。
+  const isHeaderHidden = useWritingReview();
 
   return (
     <ChatTopChromeContext
