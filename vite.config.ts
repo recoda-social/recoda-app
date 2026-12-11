@@ -32,6 +32,10 @@ export default defineConfig({
     // ファイルごとにワーカーを作り直さず使い回す。起動の重複がなくなり、全体で約 3 秒（3 割）短くなる。
     // モジュールの状態はファイルをまたいで残るので、状態に依存するテストは vi.resetModules() で読み込み直す。
     isolate: false,
+    // isolate: false では、テストファイルが import したモジュールはワーカーごとに 1 回しか評価されない。
+    // setup を import で読むと、afterEach(cleanup) が最初のファイルにしか登録されず、前のファイルの DOM が残る。
+    // setupFiles はファイルごとに毎回実行されるので、ここで読む。
+    setupFiles: ["./apps/website/src/test/setup.ts"],
   },
   staged: {
     "*": "vp check --fix",

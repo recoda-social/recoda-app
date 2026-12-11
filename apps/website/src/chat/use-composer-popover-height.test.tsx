@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import "#/test/setup";
 import { render, screen } from "@testing-library/react";
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";
