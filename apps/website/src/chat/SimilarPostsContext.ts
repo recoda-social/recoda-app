@@ -7,11 +7,9 @@ type SimilarPostsState = {
   isPending: boolean;
   /** 取得の失敗。API が返した失敗の文言は message に入っている。 */
   error: Error | null;
-  includeSameSong: boolean;
 };
 
 type SimilarPostsActions = {
-  setIncludeSameSong: (include: boolean) => void;
   lookupCatalogSong: (post: PostView) => AppleSong | undefined;
   recordPlayedSong: (song: { songId: string; isrc: string }) => void;
 };

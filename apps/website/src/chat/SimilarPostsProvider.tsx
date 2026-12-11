@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import type { ReactNode } from "react";
 import { catalogSongsQuery } from "#/lib/musickit";
 import type { AppleSong } from "#/lib/musickit";
@@ -17,8 +17,7 @@ export function SimilarPostsProvider({
   songTitle: string;
   children: ReactNode;
 }) {
-  const [includeSameSong, setIncludeSameSong] = useState(false);
-  const query = useQuery(similarPostsQuery(postId, includeSameSong));
+  const query = useQuery(similarPostsQuery(postId, false));
   const posts = useMemo(() => query.data?.posts ?? [], [query.data?.posts]);
   const songIds = useMemo(
     () => posts.map((post) => post.song?.appleSongId).filter((id): id is string => Boolean(id)),
@@ -55,10 +54,8 @@ export function SimilarPostsProvider({
           posts,
           isPending: query.isPending,
           error: query.isError ? query.error : null,
-          includeSameSong,
         },
         actions: {
-          setIncludeSameSong,
           lookupCatalogSong,
           recordPlayedSong,
         },
