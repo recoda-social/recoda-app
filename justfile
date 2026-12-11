@@ -90,12 +90,10 @@ _dev web_script="dev":
     echo "[db] マイグレーションを適用中..."
     TURSO_DATABASE_URL="{{db_url}}" TURSO_AUTH_TOKEN="" vp run db#db:migrate
 
-    echo "[api] バックエンドを起動中 (http://localhost:8787)..."
-    vp run api#dev &
-    pids+=("$!")
-
-    echo "[web] フロントエンドを起動中 (http://localhost:3000, {{web_script}})..."
-    vp run "website#{{web_script}}" &
+    # API（http://localhost:8787）とフロントエンド（http://localhost:3000）を並列に起動する。
+    # 出力の各行に、どちらのパッケージの出力かを付ける（--log labeled）。
+    echo "[api, web] バックエンドとフロントエンドを起動中 ({{web_script}})..."
+    vp run -F api -F website --parallel --log labeled "{{web_script}}" &
     pids+=("$!")
 
     wait

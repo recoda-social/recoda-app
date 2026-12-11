@@ -58,7 +58,8 @@ export default defineConfig({
   // CI は node_modules/.vite/task-cache を actions/cache で持ち越し、入力が同じ検査を再生で済ませる。
   run: {
     tasks: {
-      "ci:check": "vp check",
+      // 整形で失敗しても lint と型のエラーまで 1 回で出す。
+      "ci:check": "vp check --continue-on-error",
       "ci:test": "vp test",
       "ci:knip": "knip",
     },
