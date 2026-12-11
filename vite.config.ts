@@ -1,4 +1,4 @@
-import cloudflare from "@cloudflare/oxlint-config";
+import cloudflare from "@cloudflare/oxlint-config/vite-plus";
 import { defineConfig } from "vite-plus";
 import { configDefaults } from "vite-plus/test/config";
 
@@ -39,7 +39,13 @@ export default defineConfig({
   fmt: {
     // ツールが生成するファイルは整形しない。
     // routeTree.gen.ts は開発サーバーが起動中に書き直すので、整形すると差分が出続ける。
-    ignorePatterns: ["**/migrations/**/snapshot.json", "**/routeTree.gen.ts"],
+    // .agents と .claude は外部から取り込んだスキルなので、lint と同じく対象にしない。
+    ignorePatterns: [
+      ".agents/**",
+      ".claude/**",
+      "**/migrations/**/snapshot.json",
+      "**/routeTree.gen.ts",
+    ],
   },
   // run.cache は設定せず、Vite+ の既定（package.json のスクリプトはキャッシュしない）にしている。
   // db:migrate や deploy のようにデータベースや外部のサービスを変更するスクリプトがキャッシュされると、

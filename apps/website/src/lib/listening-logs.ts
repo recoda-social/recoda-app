@@ -3,10 +3,7 @@ import type { InferResponseType } from "hono/client";
 import { client, readApi } from "#/lib/api";
 import { toMutationFn, toQueryFn } from "#/lib/query";
 
-export type ListeningLogsResponse = InferResponseType<
-  (typeof client.api)["listening-logs"]["$get"],
-  200
->;
+type ListeningLogsResponse = InferResponseType<(typeof client.api)["listening-logs"]["$get"], 200>;
 
 export type ListeningLogView = ListeningLogsResponse["logs"][number];
 

@@ -5,10 +5,6 @@ import { client, readApi } from "#/lib/api";
 import { toMutationFn, toQueryFn } from "#/lib/query";
 
 export type PostView = InferResponseType<(typeof client.api.posts)[":id"]["$get"], 200>;
-export type SimilarPostsResponse = InferResponseType<
-  (typeof client.api.posts)[":id"]["similar"]["$get"],
-  200
->;
 
 export function createPost(input: {
   songId: string;

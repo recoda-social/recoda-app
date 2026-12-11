@@ -40,10 +40,11 @@ type PreviewPlayerContextValue = {
 
 const EMPTY_META: Record<string, never> = {};
 
-export const [PreviewPlayerContext, usePreviewPlayer] =
-  createCompoundContext<PreviewPlayerContextValue>(
-    "usePreviewPlayer は PreviewPlayerProvider の中で使う",
-  );
+const [PreviewPlayerContext, usePreviewPlayer] = createCompoundContext<PreviewPlayerContextValue>(
+  "usePreviewPlayer は PreviewPlayerProvider の中で使う",
+);
+
+export { usePreviewPlayer };
 
 /**
  * 30 秒試聴（<audio>）と Apple Music フル再生（MusicKit JS）を統合管理する。

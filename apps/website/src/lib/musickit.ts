@@ -39,15 +39,6 @@ export type AppleArtist = CatalogResource<{
   genreNames?: Array<string>;
 }>;
 
-export type MusicKitPlaybackTimeEvent = {
-  currentPlaybackTime?: number;
-  currentPlaybackDuration?: number;
-};
-
-export type MusicKitPlaybackStateEvent = {
-  state?: number;
-};
-
 export type MusicKitInstance = {
   isAuthorized: boolean;
   isPlaying?: boolean;
