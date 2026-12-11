@@ -411,24 +411,24 @@ const styles = create({
     fontVariantNumeric: "tabular-nums",
     color: t.muted,
   },
+  // ジャケット写真から枠までの間隔を上下左右で揃え、角丸はジャケットの角丸 + padding にする。
   songRow: {
     display: "flex",
     gap: 10,
     alignItems: "center",
-    paddingBlock: 8,
-    paddingInline: 10,
+    padding: 8,
     backgroundColor: t.surfaceElevated,
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: 14,
   },
   art: {
     flexShrink: 0,
     width: 44,
     height: 44,
     objectFit: "cover",
-    borderRadius: 8,
+    borderRadius: 6,
   },
   artFallback: {
     display: "grid",

@@ -291,13 +291,9 @@ const styles = create({
       default: 56,
       [chatMedia.compact]: 44,
     },
-    paddingBlock: {
+    padding: {
       default: 10,
       [chatMedia.compact]: 6,
-    },
-    paddingInline: {
-      default: 12,
-      [chatMedia.compact]: 8,
     },
     fontFamily: "inherit",
     color: "inherit",

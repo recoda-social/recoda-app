@@ -398,19 +398,19 @@ const styles = create({
     alignItems: "center",
     alignSelf: "flex-start",
     maxWidth: "100%",
-    paddingBlock: {
+    // ジャケット写真から枠までの間隔を上下左右で揃え、角丸はジャケットの角丸 + padding にする。
+    padding: {
       default: 6,
       [chatMedia.compact]: 4,
-    },
-    paddingInline: {
-      default: 8,
-      [chatMedia.compact]: 6,
     },
     backgroundColor: t.surfaceElevated,
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: {
+      default: 12,
+      [chatMedia.compact]: 10,
+    },
     opacity: {
       "@starting-style": 0,
       default: 1,
@@ -439,7 +439,7 @@ const styles = create({
       [chatMedia.compact]: 30,
     },
     objectFit: "cover",
-    borderRadius: 7,
+    borderRadius: 6,
   },
   attachmentMeta: {
     display: "flex",
@@ -518,7 +518,8 @@ const styles = create({
       default: 4,
       [chatMedia.compact]: 2,
     },
-    paddingInline: 2,
+    // 文字の左端を、上の曲のカードと下のボタンの左端に揃える。
+    paddingInline: 0,
     fontFamily: "inherit",
     fontSize: {
       default: 15,
