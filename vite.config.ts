@@ -50,6 +50,15 @@ export default defineConfig({
   // run.cache は設定せず、Vite+ の既定（package.json のスクリプトはキャッシュしない）にしている。
   // db:migrate や deploy のようにデータベースや外部のサービスを変更するスクリプトがキャッシュされると、
   // 2 回目以降は実行されず、前回の出力が表示されるだけになるためである。
+  // 副作用のない検査だけを run.tasks に置き、キャッシュする（タスクは既定でキャッシュされる）。
+  // CI は node_modules/.vite/task-cache を actions/cache で持ち越し、入力が同じ検査を再生で済ませる。
+  run: {
+    tasks: {
+      "ci:check": "vp check",
+      "ci:test": "vp test",
+      "ci:knip": "knip",
+    },
+  },
   lint: {
     ...cloudflare,
     ignorePatterns: [
