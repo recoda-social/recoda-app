@@ -7,6 +7,7 @@
   },
   "scripts": {
     "dev": "cf dev",
+    "dev:host": "cf dev",
     "build": "vp run website#build && cf build",
     "deploy": "vp run website#build && cf deploy",
     "typecheck": "cf workers types && tsc",
