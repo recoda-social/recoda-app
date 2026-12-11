@@ -1,8 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useAuth } from "#/auth/AuthContext";
+import { prefetchPost } from "#/lib/route-prefetch";
 import { PostDetailScreen } from "#/posts/PostDetailScreen";
 
-export const Route = createFileRoute("/posts/$postId")({ component: PostDetailRoute });
+export const Route = createFileRoute("/posts/$postId")({
+  loader: ({ context, params }) => {
+    void prefetchPost(context.queryClient, params.postId);
+  },
+  component: PostDetailRoute,
+});
 
 function PostDetailRoute() {
   const { postId } = Route.useParams();

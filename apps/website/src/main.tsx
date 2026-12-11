@@ -7,8 +7,8 @@ import { getRouter } from "./router";
 
 initAgentBridge();
 
-const router = getRouter();
 const queryClient = new QueryClient();
+const router = getRouter(queryClient);
 
 const rootElement = document.getElementById("app");
 
