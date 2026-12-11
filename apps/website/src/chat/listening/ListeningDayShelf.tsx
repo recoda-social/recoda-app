@@ -60,7 +60,7 @@ function PillContent({ song }: { song: ListeningLogView["song"] }) {
   const artist = song.artistName ?? "";
   return (
     <>
-      <SongArt song={song} size={32} radius={7} />
+      <SongArt song={song} size={32} radius={5} />
       <span {...props(styles.metaCol)}>
         <span {...props(styles.metaTitle)}>{title}</span>
         {artist ? <span {...props(styles.metaArtist)}>{artist}</span> : null}
@@ -340,7 +340,8 @@ const styles = create({
     height: 46,
     paddingBlock: 0,
     paddingRight: 12,
-    paddingLeft: 9,
+    // ジャケット（高さ 22）の上下の余白 11px と、左の余白を揃える。
+    paddingLeft: 11,
     fontFamily: "inherit",
     color: t.text,
     cursor: "pointer",

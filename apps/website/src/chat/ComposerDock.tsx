@@ -107,21 +107,10 @@ const styles = create({
       default: 8,
       [chatMedia.compact]: 4,
     },
-    paddingTop: {
+    // 枠から中の要素（曲のカード・入力欄・ツールバーのボタン）までの間隔を、上下左右で揃える。
+    padding: {
       default: 12,
-      [chatMedia.compact]: 8,
-    },
-    paddingRight: {
-      default: 14,
       [chatMedia.compact]: 10,
-    },
-    paddingBottom: {
-      default: 10,
-      [chatMedia.compact]: 8,
-    },
-    paddingLeft: {
-      default: 14,
-      [chatMedia.compact]: 12,
     },
     pointerEvents: "auto",
     backgroundColor: t.surface,
@@ -131,9 +120,10 @@ const styles = create({
     },
     borderStyle: "solid",
     borderWidth: 1,
+    // 中の曲のカードと角の丸みが同心になるよう、カードの角丸 + padding にする。
     borderRadius: {
-      default: 22,
-      [chatMedia.compact]: 18,
+      default: 24,
+      [chatMedia.compact]: 20,
     },
     transition: "border-color 0.15s ease",
   },
