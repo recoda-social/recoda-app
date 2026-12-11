@@ -2,24 +2,9 @@ import { useState } from "react";
 import type { RefObject } from "react";
 import type { AppleSong } from "#/lib/musickit";
 import type { SongSearchTrigger } from "./ChatContext";
+import { normalizeSongTriggerDraft, parseSongTrigger } from "./song-trigger";
 
-export function parseSongTrigger(
-  value: string,
-): { trigger: SongSearchTrigger; query: string } | null {
-  const first = value[0];
-  if (first !== "@" && first !== "/") {
-    return null;
-  }
-  const query = value.slice(1);
-  if (query.includes("\n") || query.length > 60) {
-    return null;
-  }
-  const spaces = query.match(/ /g)?.length ?? 0;
-  if (spaces > 4) {
-    return null;
-  }
-  return { trigger: first, query };
-}
+export { normalizeSongTriggerDraft, parseSongTrigger } from "./song-trigger";
 
 // 入力中の下書きと選んだ曲、曲検索を閉じたかどうかを持ち、それらを書き換える操作をまとめる。
 export function useComposerDraft(textareaRef: RefObject<HTMLTextAreaElement | null>) {
@@ -27,14 +12,31 @@ export function useComposerDraft(textareaRef: RefObject<HTMLTextAreaElement | nu
   const [draft, setDraft] = useState("");
   const [searchDismissed, setSearchDismissed] = useState(false);
 
+  // 曲検索の文字列を整えて下書きにする。空白を消したときは、カーソルを消した分だけ前へずらす。
+  const setSearchDraft = (value: string) => {
+    const next = normalizeSongTriggerDraft(value);
+    setDraft(next);
+    if (next === value) {
+      return;
+    }
+    const el = textareaRef.current;
+    if (!el || document.activeElement !== el) {
+      return;
+    }
+    const caret = normalizeSongTriggerDraft(value.slice(0, el.selectionStart)).length;
+    requestAnimationFrame(() => {
+      el.setSelectionRange(caret, caret);
+    });
+  };
+
   const updateDraft = (value: string) => {
     // 曲が未選択のまま通常の文字が入力された場合も、自動で @ 検索モードに入れる。
     if (!selectedSong && value !== "" && !parseSongTrigger(value)) {
-      setDraft(`@${value}`);
+      setSearchDraft(`@${value}`);
       setSearchDismissed(false);
       return;
     }
-    setDraft(value);
+    setSearchDraft(value);
     if (!parseSongTrigger(value)) {
       setSearchDismissed(false);
     }
@@ -52,10 +54,11 @@ export function useComposerDraft(textareaRef: RefObject<HTMLTextAreaElement | nu
 
   const openSongSearch = (trigger: SongSearchTrigger) => {
     setSearchDismissed(false);
-    const nextValue =
+    const nextValue = normalizeSongTriggerDraft(
       draft.startsWith("@") || draft.startsWith("/")
         ? `${trigger}${draft.slice(1)}`
-        : `${trigger}${draft}`;
+        : `${trigger}${draft}`,
+    );
     setDraft(nextValue);
     requestAnimationFrame(() => {
       const el = textareaRef.current;
