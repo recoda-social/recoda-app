@@ -113,7 +113,6 @@ function Account() {
         </Avatar>
         <span {...props(styles.accountName)}>{user.name}</span>
       </Link>
-      <AppShell.SignOutButton />
     </div>
   );
 }
