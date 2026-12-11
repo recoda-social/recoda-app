@@ -27,6 +27,7 @@ A **flow** is a path through the skills. Most UI work travels one **main flow**,
    - **`/review-animations`** reviews the motion in the diff against a strict bar. Default to flagging; approval is earned.
    - **`/mobile-native`** if it runs on a phone as a web app: sticky hover, the 100vh bug, inputs that zoom, safe areas.
    - **`/animation-performance`** if anything drops frames.
+   - **`/fix-layout-shift`** if anything jumps while the page loads or after a click: late fonts, images, data, banners, buttons that move right before you tap them. It records a before and after video of every fix.
 
 4. **Learn from the session.** **`/learn-taste`** closes the loop. Run it at the end, in the same session, before you clear: it collects every design correction you made (including edits you made yourself) and turns each into a rule with its why, so the next agent doesn't repeat the mistake.
 
@@ -54,19 +55,20 @@ Model-invoked skills the others lean on. Reach for them directly when the **know
 
 ## Common situations
 
-| You say                                    | Reach for                       |
-| ------------------------------------------ | ------------------------------- |
-| "Animate this"                             | `/animate`                      |
-| "These should come in one after another"   | `/choreograph`                  |
-| "It doesn't follow my finger"              | `/gestures`                     |
-| "It stutters" / "it's janky"               | `/animation-performance`        |
-| "Does this animation feel right?"          | `/review-animations`            |
-| "Make the app feel better"                 | `/improve-animations`           |
-| "What could animate here?"                 | `/find-animation-opportunities` |
-| "Too much is moving"                       | `/remove-animations`            |
-| "Give me a few options"                    | `/prototype`                    |
-| "Which library should I use?"              | `/pick-ui-library`              |
-| "Works in Chrome, feels wrong on my phone" | `/mobile-native`                |
-| "Try the worst case"                       | `/break-ui`                     |
-| "What's that bouncy thing called?"         | `/animation-vocabulary`         |
-| "Stop making that mistake"                 | `/learn-taste`                  |
+| You say                                                           | Reach for                       |
+| ----------------------------------------------------------------- | ------------------------------- |
+| "Animate this"                                                    | `/animate`                      |
+| "These should come in one after another"                          | `/choreograph`                  |
+| "It doesn't follow my finger"                                     | `/gestures`                     |
+| "It stutters" / "it's janky"                                      | `/animation-performance`        |
+| "Does this animation feel right?"                                 | `/review-animations`            |
+| "Make the app feel better"                                        | `/improve-animations`           |
+| "What could animate here?"                                        | `/find-animation-opportunities` |
+| "Too much is moving"                                              | `/remove-animations`            |
+| "Give me a few options"                                           | `/prototype`                    |
+| "Which library should I use?"                                     | `/pick-ui-library`              |
+| "Works in Chrome, feels wrong on my phone"                        | `/mobile-native`                |
+| "Try the worst case"                                              | `/break-ui`                     |
+| "The page jumps while it loads" / "the button moved as I clicked" | `/fix-layout-shift`             |
+| "What's that bouncy thing called?"                                | `/animation-vocabulary`         |
+| "Stop making that mistake"                                        | `/learn-taste`                  |
