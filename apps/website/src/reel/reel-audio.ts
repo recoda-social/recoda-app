@@ -75,6 +75,8 @@ export class ReelAudio {
   /** 投稿した曲を小さめに流し始め、拍の位置を求め始める。送信のタップの中で呼ぶ。 */
   cue(url: string) {
     if (this.unlock()) {
+      // 拍の分析は重い（音源の展開とフィルターと数回の走査がメインスレッドで走る）。拍に合わせるのは投稿した曲だけなので、ここでだけ始める。
+      void this.tempo(url);
       this.play(url, 0.45);
     }
   }
@@ -95,7 +97,6 @@ export class ReelAudio {
       return;
     }
     this.url = url;
-    void this.tempo(url);
     this.fadeTo(0, 0.12);
     this.swapTimer = window.setTimeout(
       () => {

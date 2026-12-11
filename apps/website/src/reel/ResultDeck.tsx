@@ -2,6 +2,7 @@ import { create, keyframes, props } from "@stylexjs/stylex";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { artworkUrl } from "#/lib/musickit";
 import { motion } from "#/motion.stylex";
+import { preloadArtworks } from "./artwork-preload";
 import type { ReelAudio } from "./reel-audio";
 import type { ReelPost } from "./reel-posts";
 import { useReel } from "./ReelContext";
@@ -21,13 +22,22 @@ const FALLBACK_STEP_MS = 70;
 const MAX_WAIT_MS = 2600;
 /** 拍の位置を求め終えていないとき、待ってよい長さ。 */
 const PATIENCE_MS = 900;
+/** ジャケットの展開を待ってよい長さ。読み込みが遅いときは待たずに出す。 */
+const DECODE_WAIT_MS = 700;
+/** 配るジャケットの枚数と、読み込む大きさ（px）。 */
+const DECK_SIZE = 3;
+const ARTWORK_PX = 400;
 
 /**
  * 似た感想が届いたら、投稿した曲の目立つ拍（盛り上がり・強い拍）でジャケットを出す。
  * 曲が流れていないとき、拍が分からないとき、一度リールを開いた結果では、すぐに出す。
  * 戻り値は、出したあとのジャケットを配る間隔（ms）。まだ出さないあいだは null。
  */
-export function useMusicalReveal(postId: string, ready: boolean): number | null {
+export function useMusicalReveal(
+  postId: string,
+  ready: boolean,
+  artworks: ReadonlyArray<string>,
+): number | null {
   const { state, meta } = useReel();
   const known = state.visited.has(postId);
   const [step, setStep] = useState<number | null>(null);
@@ -40,13 +50,22 @@ export function useMusicalReveal(postId: string, ready: boolean): number | null 
     let timer = 0;
     // 3 枚目のジャケットが拍に着地するよう、2 間隔と着地までの時間だけ早く出し始める。
     const lead = 2 * MAX_STEP_MS + IMPACT_MS;
-    void meta.audio
-      .untilMoment({
-        minMs: lead + 60,
-        maxMs: MAX_WAIT_MS,
-        patienceMs: PATIENCE_MS,
-        downbeatOnly: false,
-      })
+    // 先にジャケットを展開しておく。配っている最中に展開すると、そのフレームが止まるため。
+    const decoding = Promise.race([
+      preloadArtworks(artworks.slice(0, DECK_SIZE), ARTWORK_PX),
+      new Promise<void>((resolve) => {
+        window.setTimeout(resolve, DECODE_WAIT_MS);
+      }),
+    ]);
+    void decoding
+      .then(() =>
+        meta.audio.untilMoment({
+          minMs: lead + 60,
+          maxMs: MAX_WAIT_MS,
+          patienceMs: PATIENCE_MS,
+          downbeatOnly: false,
+        }),
+      )
       .then((moment) => {
         if (!alive) {
           return;
@@ -59,7 +78,7 @@ export function useMusicalReveal(postId: string, ready: boolean): number | null 
       alive = false;
       window.clearTimeout(timer);
     };
-  }, [known, meta.audio, ready, step]);
+  }, [artworks, known, meta.audio, ready, step]);
 
   if (!ready) {
     return null;
@@ -113,7 +132,7 @@ export function ResultDeck({
   const topRef = useRef<HTMLImageElement | null>(null);
   const [autoOpen] = useState(() => !state.visited.has(postId));
   const [landed, setLanded] = useState(false);
-  const cards = posts.slice(0, 3);
+  const cards = posts.slice(0, DECK_SIZE);
   const open = () => actions.open({ postId, posts: [...posts], start: 0 }, topRef.current);
   const openIfIdle = useEffectEvent(() => {
     if (!userIsBusy()) {
@@ -121,6 +140,14 @@ export function ResultDeck({
     }
   });
   const sessionOpen = state.session !== null;
+
+  // リールのジャケットも、配っているあいだに展開しておく。リールを開く動きの最中に展開させないため。
+  useEffect(() => {
+    void preloadArtworks(
+      posts.map((post) => post.song.artworkUrl),
+      ARTWORK_PX,
+    );
+  }, [posts]);
   // 一度開いたら、閉じたあとにもう一度自動で開かない。
   const opened = state.visited.has(postId);
 
@@ -163,7 +190,7 @@ export function ResultDeck({
                   }
                 : undefined
             }
-            src={artworkUrl(post.song.artworkUrl, 400)}
+            src={artworkUrl(post.song.artworkUrl, ARTWORK_PX)}
             alt=""
             width={400}
             height={400}

@@ -218,7 +218,8 @@ function AssistantSimilarReplyContent() {
     [state.posts, actions.lookupCatalogSong],
   );
   // 似た感想が届いても、投稿した曲の目立つ拍まではジャケットを出さず、探している表示のままにする。
-  const step = useMusicalReveal(meta.postId, !state.isPending && reelPosts.length > 0);
+  const artworks = useMemo(() => reelPosts.map((post) => post.song.artworkUrl), [reelPosts]);
+  const step = useMusicalReveal(meta.postId, !state.isPending && reelPosts.length > 0, artworks);
   const searching = state.isPending || (reelPosts.length > 0 && step === null);
   // 一覧は、リールを一度見たあと（またはリールで見せられる感想がないとき）に出す。
   const showList =
