@@ -1,8 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useAuth } from "#/auth/AuthContext";
+import { prefetchOwnProfile } from "#/lib/route-prefetch";
 import { ProfileScreen } from "#/profile/ProfileScreen";
 
-export const Route = createFileRoute("/profile")({ component: ProfileRoute });
+export const Route = createFileRoute("/profile")({
+  loader: ({ context }) => {
+    void prefetchOwnProfile(context.queryClient);
+  },
+  component: ProfileRoute,
+});
 
 function ProfileRoute() {
   const { state } = useAuth();

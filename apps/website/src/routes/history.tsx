@@ -1,8 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useAuth } from "#/auth/AuthContext";
 import { HistoryScreen } from "#/history/HistoryScreen";
+import { prefetchOwnPosts } from "#/lib/route-prefetch";
 
-export const Route = createFileRoute("/history")({ component: HistoryRoute });
+export const Route = createFileRoute("/history")({
+  loader: ({ context }) => {
+    void prefetchOwnPosts(context.queryClient);
+  },
+  component: HistoryRoute,
+});
 
 function HistoryRoute() {
   const { state } = useAuth();
