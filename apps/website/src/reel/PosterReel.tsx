@@ -1,34 +1,33 @@
 import { create, keyframes, props } from "@stylexjs/stylex";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useEffectEvent, useSyncExternalStore } from "react";
+import type { ReactNode } from "react";
 import { BudouxText } from "#/landing/BudouxText";
 import { artworkUrl } from "#/lib/musickit";
 import { chatTokens as t } from "#/chat/tokens.stylex";
+import { defineCompound } from "#/lib/compound";
 import { motion } from "#/motion.stylex";
-import type { ReelAudio } from "./reel-audio";
 import { FALLBACK_COLORS } from "./reel-posts";
 import type { ReelPost, ReelSession } from "./reel-posts";
+import { useReel } from "./ReelContext";
+import { ReelViewContext, useReelView } from "./ReelViewContext";
 import { useReelLike } from "./use-reel-like";
 import { useActiveSlide, usePagedScroll } from "./use-reel-scroll";
 import { useReducedMotion } from "./use-reduced-motion";
 
 const REDUCED = "@media (prefers-reduced-motion: reduce)";
 
-/** スライドが替わったら曲を替え、試聴が終わったら次へ送り、Esc と最後の感想の先への送りで閉じる。 */
-function useReelPlayback({
-  audio,
-  posts,
-  active,
-  scrollerRef,
-  onClose,
-}: {
-  audio: ReelAudio;
-  posts: ReadonlyArray<ReelPost>;
-  active: number;
-  scrollerRef: { current: HTMLDivElement | null };
-  onClose: (activeIndex: number) => void;
-}) {
+/**
+ * リールの画面の状態（いまのスライド、見たスライド、スクローラー）を持ち、パーツに渡す。
+ * あわせて、スライドが替わったら曲を替え、試聴が終わったら次へ送り、Esc と最後の感想の先への送りで閉じる。
+ */
+function PosterReelRoot({ session, children }: { session: ReelSession; children: ReactNode }) {
+  const { actions, meta } = useReel();
+  const { audio } = meta;
+  const { posts, start } = session;
+  const { scrollerRef, active, seen } = useActiveSlide(start);
   const reduce = useReducedMotion();
-  usePagedScroll(scrollerRef, () => onClose(active));
+  const close = () => actions.close(active);
+  usePagedScroll(scrollerRef, close);
   const previewUrl = posts[active]?.previewUrl ?? null;
 
   useEffect(() => {
@@ -54,18 +53,83 @@ function useReelPlayback({
   }, [audio, scrollerRef, reduce]);
 
   // Esc はキーボードの操作なので、動きを付けずにすぐ閉じる。
+  const closeNow = useEffectEvent(() => actions.close(-1));
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        onClose(-1);
+        closeNow();
       }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, []);
+
+  return (
+    <ReelViewContext
+      value={{ state: { posts, active, seen }, actions: { close }, meta: { scrollerRef } }}
+    >
+      {children}
+    </ReelViewContext>
+  );
 }
 
-function MuteButton({ audio }: { audio: ReelAudio }) {
+/** 画面全体。いま見ている感想のジャケットの色で塗る。 */
+function PosterReelFrame({ children }: { children: ReactNode }) {
+  const { posts, active } = useReelView().state;
+  const current = posts[active]?.colors ?? FALLBACK_COLORS;
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="似た感覚の感想"
+      {...props(styles.root, styles.colors(current.pop, current.ink))}
+    >
+      {/*
+        iOS 26 の Safari は、ステータスバーと下のツールバーの色を、利用者が操作したあとは取り直さない（WebKit の
+        canSampleTopFixedContainerEdge）。そのためバーはチャットの背景色のまま残り、スライドの色との境目がくっきり出る。
+        バーの色は変えられないので、スライドの上下の端を、チャットの背景色へなめらかに溶かして境目を消す。
+      */}
+      <div aria-hidden="true" {...props(styles.edgeFade, styles.edgeFadeTop)} />
+      <div aria-hidden="true" {...props(styles.edgeFade, styles.edgeFadeBottom)} />
+      {children}
+    </div>
+  );
+}
+
+/** 上の帯。閉じるボタン・位置・音のボタンを並べる。 */
+function PosterReelChrome({ children }: { children: ReactNode }) {
+  return <div {...props(styles.chrome)}>{children}</div>;
+}
+
+function PosterReelCloseButton() {
+  const { actions } = useReelView();
+  return (
+    <button
+      type="button"
+      {...props(styles.roundButton)}
+      onClick={actions.close}
+      aria-label="チャットに戻る"
+    >
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d="M6 6l12 12M18 6L6 18"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+      </svg>
+    </button>
+  );
+}
+
+function PosterReelCount() {
+  const { posts, active } = useReelView().state;
+  return <span {...props(styles.count)}>{`${active + 1} / ${posts.length}`}</span>;
+}
+
+function PosterReelMuteButton() {
+  const { audio } = useReel().meta;
   const muted = useSyncExternalStore(
     (fn) => audio.subscribe(fn),
     () => audio.isMuted(),
@@ -126,7 +190,9 @@ function LikeButton({ post }: { post: ReelPost }) {
   );
 }
 
-function Slide({ post, index, seen }: { post: ReelPost; index: number; seen: boolean }) {
+function Slide({ post, index }: { post: ReelPost; index: number }) {
+  // 一度画面に入ったスライドだけ、ジャケットと文字を出す。
+  const seen = useReelView().state.seen.has(index);
   return (
     <section
       data-index={index}
@@ -180,69 +246,65 @@ function Slide({ post, index, seen }: { post: ReelPost; index: number; seen: boo
   );
 }
 
+/** 感想を 1 枚ずつ縦に送るスクローラー。 */
+function PosterReelSlides() {
+  // state と meta を別々に読む。ref を持つ meta と同じ値から state を読むと、React Compiler が描画中の ref の読み取りとみなすため。
+  const { posts } = useReelView().state;
+  const { scrollerRef } = useReelView().meta;
+  return (
+    <div ref={scrollerRef} {...props(styles.scroller)}>
+      {posts.map((post, i) => (
+        <Slide key={post.id} post={post} index={i} />
+      ))}
+    </div>
+  );
+}
+
+/** 下の案内。最後の感想では、チャットへ戻る送り方を出す。 */
+function PosterReelHint() {
+  const { posts, active, seen } = useReelView().state;
+  const atEnd = active === posts.length - 1;
+  return (
+    <p {...props(styles.hint, !atEnd && seen.size > 1 && styles.hintGone)} aria-hidden="true">
+      {atEnd ? "上にスワイプでチャットに戻る" : "上にスワイプで次の感想"}
+      <span {...props(styles.chevron)} />
+    </p>
+  );
+}
+
+/** 似た感想のリールのパーツ。PosterReel.Root の中で組み合わせる。 */
+const PosterReel = defineCompound({
+  Root: PosterReelRoot,
+  Frame: PosterReelFrame,
+  Chrome: PosterReelChrome,
+  CloseButton: PosterReelCloseButton,
+  Count: PosterReelCount,
+  MuteButton: PosterReelMuteButton,
+  Slides: PosterReelSlides,
+  Hint: PosterReelHint,
+});
+
 /**
  * 似た感想を 1 枚ずつ縦に送って見る画面。画面全体をジャケットの色 1 色で塗り、感想を特大の文字で載せる。
- * 見ている感想の曲の試聴を流し、流れ終わったら次の感想へ送る。
+ * 見ている感想の曲の試聴を流し、流れ終わったら次の感想へ送る。リールが開いていないときは何も出さない。
  */
-export function PosterReel({
-  session,
-  audio,
-  onClose,
-}: {
-  session: ReelSession;
-  audio: ReelAudio;
-  onClose: (activeIndex: number) => void;
-}) {
-  const { posts, start } = session;
-  const { scrollerRef, active, seen } = useActiveSlide(start);
-  useReelPlayback({ audio, posts, active, scrollerRef, onClose });
-  const current = posts[active]?.colors ?? FALLBACK_COLORS;
-  const atEnd = active === posts.length - 1;
-
+export function PosterReelScreen() {
+  const { session } = useReel().state;
+  if (!session) {
+    return null;
+  }
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="似た感覚の感想"
-      {...props(styles.root, styles.colors(current.pop, current.ink))}
-    >
-      {/*
-        iOS 26 の Safari は、ステータスバーと下のツールバーの色を、利用者が操作したあとは取り直さない（WebKit の
-        canSampleTopFixedContainerEdge）。そのためバーはチャットの背景色のまま残り、スライドの色との境目がくっきり出る。
-        バーの色は変えられないので、スライドの上下の端を、チャットの背景色へなめらかに溶かして境目を消す。
-      */}
-      <div aria-hidden="true" {...props(styles.edgeFade, styles.edgeFadeTop)} />
-      <div aria-hidden="true" {...props(styles.edgeFade, styles.edgeFadeBottom)} />
-      <div {...props(styles.chrome)}>
-        <button
-          type="button"
-          {...props(styles.roundButton)}
-          onClick={() => onClose(active)}
-          aria-label="チャットに戻る"
-        >
-          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              d="M6 6l12 12M18 6L6 18"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-            />
-          </svg>
-        </button>
-        <span {...props(styles.count)}>{`${active + 1} / ${posts.length}`}</span>
-        <MuteButton audio={audio} />
-      </div>
-      <div ref={scrollerRef} {...props(styles.scroller)}>
-        {posts.map((post, i) => (
-          <Slide key={post.id} post={post} index={i} seen={seen.has(i)} />
-        ))}
-      </div>
-      <p {...props(styles.hint, !atEnd && seen.size > 1 && styles.hintGone)} aria-hidden="true">
-        {atEnd ? "上にスワイプでチャットに戻る" : "上にスワイプで次の感想"}
-        <span {...props(styles.chevron)} />
-      </p>
-    </div>
+    <PosterReel.Root session={session}>
+      <PosterReel.Frame>
+        <PosterReel.Chrome>
+          <PosterReel.CloseButton />
+          <PosterReel.Count />
+          <PosterReel.MuteButton />
+        </PosterReel.Chrome>
+        <PosterReel.Slides />
+        <PosterReel.Hint />
+      </PosterReel.Frame>
+    </PosterReel.Root>
   );
 }
 

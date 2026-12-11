@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import type { AppleSong } from "#/lib/musickit";
 import { AppToasts } from "#/shell/AppToasts";
 import { usePreviewPlayer } from "#/songs/preview-player";
-import { PosterReel } from "./PosterReel";
+import { PosterReelScreen } from "./PosterReel";
 import { ReelAudio } from "./reel-audio";
 import type { ReelSession } from "./reel-posts";
 import { ReelContext } from "./ReelContext";
@@ -96,13 +96,11 @@ export function ReelProvider({ children }: { children: ReactNode }) {
   return (
     <ReelContext value={{ state: { session, visited }, actions, meta: { audio } }}>
       {children}
-      {session ? (
-        // いいねの失敗を知らせるトースト。チャットの画面にはトーストの置き場がないので、リールに持たせる。
-        <AppToasts.Provider>
-          <PosterReel session={session} audio={audio} onClose={close} />
-          <AppToasts.Viewport side="top" align="center" />
-        </AppToasts.Provider>
-      ) : null}
+      {/* いいねの失敗を知らせるトースト。チャットの画面にはトーストの置き場がないので、リールに持たせる。 */}
+      <AppToasts.Provider>
+        <PosterReelScreen />
+        <AppToasts.Viewport side="top" align="center" />
+      </AppToasts.Provider>
     </ReelContext>
   );
 }
