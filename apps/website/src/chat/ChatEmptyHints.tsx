@@ -2,7 +2,6 @@ import { create, props } from "@stylexjs/stylex";
 import { Button } from "@ui-sdk/react/button";
 import { motion } from "#/motion.stylex";
 import { useChat } from "./ChatContext";
-import { EMPTY_HINT_ANGLES } from "./draft-assist-copy";
 import { useDraftAssist } from "./DraftAssistContext";
 import { chatMedia, chatTokens as t } from "./tokens.stylex";
 
@@ -21,7 +20,7 @@ export function ChatEmptyHints() {
       aria-hidden={!state.showEmptyHints}
       {...props(styles.hintBar, !state.showEmptyHints && styles.hintBarHidden)}
     >
-      {EMPTY_HINT_ANGLES.map((angle) => {
+      {state.visibleEmptyHintAngles.map((angle) => {
         const selected = state.selectedAngle === angle.id;
         return (
           <Button

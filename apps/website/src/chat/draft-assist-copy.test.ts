@@ -3,6 +3,7 @@ import {
   ASSIST_POPUP_MESSAGES,
   EMPTY_HINT_ANGLES,
   pickAssistMessage,
+  pickEmptyHintAngles,
   pickEmptyPlaceholder,
 } from "./draft-assist-copy";
 
@@ -33,6 +34,13 @@ describe("draft-assist-copy", () => {
     expect(first.index).not.toBe(second.index);
     expect(first.item.text).not.toBe(second.item.text);
     expect(first.item.angle).toBe("sensory");
+  });
+
+  test("白紙ヒントは4観点から3つを選び、定義順に並べて返す", () => {
+    const always0 = pickEmptyHintAngles(3, () => 0);
+    expect(always0.map((a) => a.id)).toEqual(["scene", "sound", "memory"]);
+    const almost1 = pickEmptyHintAngles(3, () => 0.999);
+    expect(almost1.map((a) => a.id)).toEqual(["mood", "scene", "sound"]);
   });
 
   test("白紙プレースホルダーは観点指定時に該当観点の例文を返し、現在値と異なるものを優先する", () => {
