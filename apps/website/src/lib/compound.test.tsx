@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import "#/test/setup";
 import { render } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";

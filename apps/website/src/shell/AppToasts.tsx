@@ -27,7 +27,7 @@ type AppToastMeta = {
   toaster: Toaster<ReactNode>;
 };
 
-export type AppToastContextValue = {
+type AppToastContextValue = {
   state: AppToastState;
   actions: AppToastActions;
   meta: AppToastMeta;
@@ -35,9 +35,11 @@ export type AppToastContextValue = {
 
 const EMPTY_STATE: AppToastState = {};
 
-export const [AppToastContext, useAppToast] = createCompoundContext<AppToastContextValue>(
+const [AppToastContext, useAppToast] = createCompoundContext<AppToastContextValue>(
   "useAppToast は AppToasts.Provider の中で使う",
 );
+
+export { useAppToast };
 
 function Provider({ duration = 4000, children }: { duration?: number; children: ReactNode }) {
   const [toaster] = useState(() => createToaster({ duration }));

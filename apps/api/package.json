@@ -22,20 +22,20 @@
     "embedding:experiment": "vpx ./scripts/experiment-disentangle.ts"
   },
   "dependencies": {
-    "@better-auth/drizzle-adapter": "^1.7.25",
+    "@better-auth/drizzle-adapter": "catalog:",
     "@hono/zod-validator": "catalog:",
     "@libsql/client": "catalog:",
-    "better-auth": "^1.7.25",
+    "better-auth": "catalog:",
     "db": "workspace:*",
     "drizzle-orm": "catalog:",
     "errore": "catalog:",
-    "hono": "^4.13.18",
-    "jose": "^6.2.17",
-    "zod": "^4.6.7"
+    "hono": "catalog:",
+    "jose": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "catalog:",
-    "cf": "^1.0.0-rc.2",
+    "cf": "catalog:",
     "fast-check": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",

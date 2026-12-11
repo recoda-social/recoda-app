@@ -1,4 +1,4 @@
-import cloudflare from "@cloudflare/oxlint-config";
+import cloudflare from "@cloudflare/oxlint-config/vite-plus";
 import { defineConfig } from "vite-plus";
 import { configDefaults } from "vite-plus/test/config";
 
@@ -32,6 +32,10 @@ export default defineConfig({
     // ファイルごとにワーカーを作り直さず使い回す。起動の重複がなくなり、全体で約 3 秒（3 割）短くなる。
     // モジュールの状態はファイルをまたいで残るので、状態に依存するテストは vi.resetModules() で読み込み直す。
     isolate: false,
+    // isolate: false では、テストファイルが import したモジュールはワーカーごとに 1 回しか評価されない。
+    // setup を import で読むと、afterEach(cleanup) が最初のファイルにしか登録されず、前のファイルの DOM が残る。
+    // setupFiles はファイルごとに毎回実行されるので、ここで読む。
+    setupFiles: ["./apps/website/src/test/setup.ts"],
   },
   staged: {
     "*": "vp check --fix",
@@ -39,11 +43,26 @@ export default defineConfig({
   fmt: {
     // ツールが生成するファイルは整形しない。
     // routeTree.gen.ts は開発サーバーが起動中に書き直すので、整形すると差分が出続ける。
-    ignorePatterns: ["**/migrations/**/snapshot.json", "**/routeTree.gen.ts"],
+    // .agents と .claude は外部から取り込んだスキルなので、lint と同じく対象にしない。
+    ignorePatterns: [
+      ".agents/**",
+      ".claude/**",
+      "**/migrations/**/snapshot.json",
+      "**/routeTree.gen.ts",
+    ],
   },
   // run.cache は設定せず、Vite+ の既定（package.json のスクリプトはキャッシュしない）にしている。
   // db:migrate や deploy のようにデータベースや外部のサービスを変更するスクリプトがキャッシュされると、
   // 2 回目以降は実行されず、前回の出力が表示されるだけになるためである。
+  // 副作用のない検査だけを run.tasks に置き、キャッシュする（タスクは既定でキャッシュされる）。
+  // CI は node_modules/.vite/task-cache を actions/cache で持ち越し、入力が同じ検査を再生で済ませる。
+  run: {
+    tasks: {
+      "ci:check": "vp check",
+      "ci:test": "vp test",
+      "ci:knip": "knip",
+    },
+  },
   lint: {
     ...cloudflare,
     ignorePatterns: [

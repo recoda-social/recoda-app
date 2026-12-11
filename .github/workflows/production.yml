@@ -26,10 +26,32 @@ jobs:
           node-version: "24"
           cache: true
 
+      # vp run のタスクキャッシュと Vitest のモジュールキャッシュを持ち越す（vite.config.ts の run.tasks）。
+      # install が node_modules を作り直すので、setup-vp の後に戻す。入力の変化は Vite Task が判定するので、key には入れない。
+      - name: Restore task cache
+        id: task-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            node_modules/.vite/task-cache
+            node_modules/.vitest-cache
+          key: vite-task-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            vite-task-${{ runner.os }}-${{ runner.arch }}-
+
       # Workers の型（.cloudflare/types）は Git に入れていないので、vp check の前に生成する。
       - run: vp run api#typecheck
-      - run: vp check
-      - run: vp test
+      - run: vp run ci:check
+      - run: vp run ci:test
+      # デプロイの成否に関わらず残すため、検査の直後に保存する。main で保存した分は PR からも読める。
+      - name: Save task cache
+        if: success()
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            node_modules/.vite/task-cache
+            node_modules/.vitest-cache
+          key: ${{ steps.task-cache.outputs.cache-primary-key }}
 
       - name: Migrate the production database
         run: vp run db#db:migrate
