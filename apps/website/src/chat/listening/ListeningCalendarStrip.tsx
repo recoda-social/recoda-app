@@ -396,6 +396,9 @@ const styles = create({
       default: 8,
       [chatMedia.compact]: 6,
     },
+    // ui-sdk の calendar ルートは align-items: center なので、上段の行が中身の幅に縮んで中央に寄り、
+    // 週表示と月表示でボタンの位置がずれる。stretch で週表示と同じ全幅にそろえる。
+    alignItems: "stretch",
     width: "100%",
     padding: 0,
     backgroundColor: "transparent",
