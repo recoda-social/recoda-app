@@ -1,6 +1,7 @@
 import { create, props } from "@stylexjs/stylex";
 import { useEffect } from "react";
 import type { Me } from "#/lib/auth";
+import { ReelProvider } from "#/reel/ReelProvider";
 import { usePreviewPlayer } from "#/songs/preview-player";
 import { ChatComposer } from "./ChatComposer";
 import { useChat } from "./ChatContext";
@@ -98,15 +99,17 @@ function ChatShell({ user }: { user: Me }) {
 
 export function ChatWorkspace({ user }: { user: Me }) {
   return (
-    <ChatProvider userPublicId={user.publicId}>
-      <ListeningLogProvider>
-        <DraftAssistProvider>
-          <ChatTopChrome.Provider>
-            <ChatShell user={user} />
-          </ChatTopChrome.Provider>
-        </DraftAssistProvider>
-      </ListeningLogProvider>
-    </ChatProvider>
+    <ReelProvider>
+      <ChatProvider userPublicId={user.publicId}>
+        <ListeningLogProvider>
+          <DraftAssistProvider>
+            <ChatTopChrome.Provider>
+              <ChatShell user={user} />
+            </ChatTopChrome.Provider>
+          </DraftAssistProvider>
+        </ListeningLogProvider>
+      </ChatProvider>
+    </ReelProvider>
   );
 }
 

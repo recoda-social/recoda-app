@@ -8,6 +8,9 @@ import { artworkUrl } from "#/lib/musickit";
 import type { AppleSong } from "#/lib/musickit";
 import type { PostView } from "#/lib/posts";
 import { motion } from "#/motion.stylex";
+import { useReel } from "#/reel/ReelContext";
+import { ResultDeck, useMusicalReveal } from "#/reel/ResultDeck";
+import { toReelPosts } from "#/reel/reel-posts";
 import { PreviewToggle } from "#/songs/PreviewToggle";
 import { useChat } from "./ChatContext";
 import { EyeSlashIcon, MusicNoteIcon } from "./icons";
@@ -209,6 +212,17 @@ function SimilarPostCard({
 function AssistantSimilarReplyContent() {
   const { state, actions, meta } = useSimilarPosts();
   const { registerTarget } = useSearchingNotes().actions;
+  const reel = useReel();
+  const reelPosts = useMemo(
+    () => toReelPosts(state.posts, actions.lookupCatalogSong),
+    [state.posts, actions.lookupCatalogSong],
+  );
+  // 似た感想が届いても、投稿した曲の目立つ拍まではジャケットを出さず、探している表示のままにする。
+  const step = useMusicalReveal(meta.postId, !state.isPending && reelPosts.length > 0);
+  const searching = state.isPending || (reelPosts.length > 0 && step === null);
+  // 一覧は、リールを一度見たあと（またはリールで見せられる感想がないとき）に出す。
+  const showList =
+    state.posts.length > 0 && (reelPosts.length === 0 || reel.state.visited.has(meta.postId));
 
   return (
     <article {...props(styles.turn, styles.turnAssistant, styles.turnAssistantEnter)}>
@@ -225,7 +239,7 @@ function AssistantSimilarReplyContent() {
         <div {...props(styles.assistantHeader)}>
           <p {...props(styles.assistantLead)}>
             「{meta.songTitle}」の感想を投稿しました。
-            {state.isPending
+            {searching
               ? "近い感覚の曲を探しています…"
               : state.posts.length > 0
                 ? "似た感覚の感想が見つかりました。"
@@ -246,7 +260,11 @@ function AssistantSimilarReplyContent() {
           </p>
         ) : null}
 
-        {state.posts.length > 0 ? (
+        {step !== null && reelPosts.length > 0 ? (
+          <ResultDeck postId={meta.postId} posts={reelPosts} step={step} />
+        ) : null}
+
+        {showList ? (
           <div {...props(styles.similarList)}>
             {state.posts.map((post, index) => (
               <SimilarPostCard
