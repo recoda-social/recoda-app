@@ -885,6 +885,8 @@ oracleProperty({
         .filter(
           ([id, c]) =>
             id !== op.postId &&
+            // 似た感想は他人の感想を探すためのものなので、元の投稿者の投稿は返さない
+            c.userId !== candState.get(op.postId)?.userId &&
             c.hasEmb &&
             (op.includeSameSong || c.songIsrc !== "JPAA00000001") &&
             isPubliclyVisible(id),

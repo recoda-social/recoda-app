@@ -77,7 +77,7 @@ async function vectorOfPost({
 }
 
 /**
- * 投稿に近い感想を返す（スコアの大きい順）。その投稿自身は除く。
+ * 投稿に近い感想を返す（スコアの大きい順）。その投稿自身と、同じ投稿者の投稿は除く。
  * 曲をまたいで、同じ観点・感性の感想を探すのが目的なので、includeSameSong が false なら、同じ曲の投稿も除く
  * （docs/adr/0020-embedding-pca-without-whitening.md）。
  */
@@ -112,18 +112,20 @@ export async function findSimilarPosts({
   });
 }
 
-/** 短い言葉に近い感想を返す（スコアの大きい順）。言葉は保存しない。 */
+/** 短い言葉に近い感想を返す（スコアの大きい順）。言葉は保存しない。excludeUserId の投稿は除く。 */
 export async function searchPostsByText({
   db,
   embed,
   transform,
   text,
+  excludeUserId,
   limit,
 }: {
   db: Database;
   embed: Embedder;
   transform: Transform;
   text: string;
+  excludeUserId: string;
   limit: number;
 }) {
   const xs = await embed([text]);
@@ -135,5 +137,5 @@ export async function searchPostsByText({
     return validated;
   }
   const { z } = project(transform, validated[0]);
-  return searchSimilarPosts({ db, z, limit, candidates: CANDIDATES });
+  return searchSimilarPosts({ db, z, limit, candidates: CANDIDATES, excludeUserId });
 }

@@ -251,6 +251,7 @@ oracleProperty({
       const T0 = new Date("2026-01-01T00:00:00Z");
       await db.insert(users).values([
         { id: "u1", name: "Active", email: "u1@x", publicId: "pub1" },
+        { id: "u2", name: "Other", email: "u2@x", publicId: "pub2" },
         { id: "uSusp", name: "Susp", email: "s@x", publicId: "pubS", suspendedAt: T0 },
         { id: "uDel", name: "Del", email: "d@x", publicId: "pubD", deletedAt: T0 },
       ]);
@@ -265,9 +266,9 @@ oracleProperty({
       if (h.id === "cosineWithoutMetricAndVisibility") {
         await db.insert(posts).values([
           { id: "pSelf", userId: "u1", content: "self", songIsrc: "JPAA00000001" },
-          { id: "pSameSong", userId: "u1", content: "same", songIsrc: "JPAA00000001" },
-          { id: "pOtherSong", userId: "u1", content: "other", songIsrc: "JPAA00000002" },
-          { id: "pNullSong", userId: "u1", content: "nullsong", songIsrc: null },
+          { id: "pSameSong", userId: "u2", content: "same", songIsrc: "JPAA00000001" },
+          { id: "pOtherSong", userId: "u2", content: "other", songIsrc: "JPAA00000002" },
+          { id: "pNullSong", userId: "u2", content: "nullsong", songIsrc: null },
           { id: "pPriv", userId: "u1", content: "priv", visibility: "private" },
           { id: "pHid", userId: "u1", content: "hid", hiddenAt: T0 },
           { id: "pDel", userId: "u1", content: "del", deletedAt: T0 },
@@ -639,15 +640,18 @@ oracleProperty({
         ]);
       const db = await getCleanDb();
       const T0 = new Date("2026-01-01T00:00:00Z");
-      await db.insert(users).values({ id: "u1", name: "Alice", email: "a@x", publicId: "pub1" });
+      await db.insert(users).values([
+        { id: "u1", name: "Alice", email: "a@x", publicId: "pub1" },
+        { id: "u2", name: "Bob", email: "b@x", publicId: "pub2" },
+      ]);
       await db.insert(songs).values([
         { isrc: "JPAA00000001", appleSongId: "1", fetchedAt: T0 },
         { isrc: "JPAA00000002", appleSongId: "2", fetchedAt: T0 },
       ]);
       await db.insert(posts).values([
         { id: "p1", userId: "u1", content: "one", songIsrc: "JPAA00000001" },
-        { id: "p2", userId: "u1", content: "two", songIsrc: "JPAA00000001" },
-        { id: "p3", userId: "u1", content: "three", songIsrc: "JPAA00000002" },
+        { id: "p2", userId: "u2", content: "two", songIsrc: "JPAA00000001" },
+        { id: "p3", userId: "u2", content: "three", songIsrc: "JPAA00000002" },
       ]);
 
       if (h.id === "embedPostsAndSaveProjectedIdempotency") {
@@ -805,6 +809,7 @@ oracleProperty({
           embed: shortVecEmbed,
           transform: TEST_TRANSFORM,
           text: "hello",
+          excludeUserId: "u1",
           limit: 5,
         });
         const sbFail = await searchPostsByText({
@@ -812,6 +817,7 @@ oracleProperty({
           embed: failingEmbed,
           transform: TEST_TRANSFORM,
           text: "hello",
+          excludeUserId: "u1",
           limit: 5,
         });
 
@@ -1019,6 +1025,7 @@ oracleProperty({
         embed: async () => [x2],
         transform: TEST_TRANSFORM,
         text: "search text",
+        excludeUserId: "uNobody",
         limit: 5,
       });
 
@@ -1120,7 +1127,10 @@ oracleProperty({
       const T0 = new Date("2026-01-01T00:00:00Z");
       const MODEL = "m-test";
       const OTHER_MODEL = "00-other-model";
-      await db.insert(users).values({ id: "u1", name: "Alice", email: "a@x", publicId: "pub1" });
+      await db.insert(users).values([
+        { id: "u1", name: "Alice", email: "a@x", publicId: "pub1" },
+        { id: "u2", name: "Bob", email: "b@x", publicId: "pub2" },
+      ]);
 
       if (h.id === "refreshLifecycleStates") {
         await withSelectGuard(db, 100, async () => {

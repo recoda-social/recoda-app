@@ -38,6 +38,7 @@ const xOf = new Map<string, Float32Array>([
   ["遠い1", randomX()],
   ["遠い2", randomX()],
   ["非表示で近い", near(0.05)],
+  ["自分で近い", near(0.03)],
 ]);
 
 const calls: Array<Array<string>> = [];
@@ -51,9 +52,11 @@ beforeEach(async () => {
   calls.length = 0;
   store = memoryStore();
   db = await createTestDb();
-  await db
-    .insert(users)
-    .values({ id: "u", name: "u", email: "u@example.com", publicId: "u00000000001" });
+  // u は閲覧者で、origin と mine の投稿者。o は他人
+  await db.insert(users).values([
+    { id: "u", name: "u", email: "u@example.com", publicId: "u00000000001" },
+    { id: "o", name: "o", email: "o@example.com", publicId: "o00000000001" },
+  ]);
   const now = new Date();
   await db.insert(songs).values([
     { isrc: "JPAA00000001", appleSongId: "1", fetchedAt: now },
@@ -67,8 +70,12 @@ beforeEach(async () => {
     { id: "far1", content: "遠い1", songIsrc: "JPAA00000002" },
     { id: "far2", content: "遠い2", songIsrc: null },
     { id: "hidden", content: "非表示で近い", songIsrc: "JPAA00000002", hiddenAt: now },
+    { id: "mine", content: "自分で近い", songIsrc: "JPAA00000002" },
   ];
-  await db.insert(posts).values(rows.map((row) => ({ ...row, userId: "u" })));
+  const mineIds = new Set(["origin", "mine"]);
+  await db
+    .insert(posts)
+    .values(rows.map((row) => ({ ...row, userId: mineIds.has(row.id) ? "u" : "o" })));
   // origin 以外は、埋め込みのバッチが作ったものとして先に入れておく
   const embedded = await embedPosts({
     db,
@@ -84,7 +91,7 @@ beforeEach(async () => {
 });
 
 describe("getSimilarPosts", () => {
-  test("近い順に 3 件返し、その投稿自身・同じ曲・見せられない投稿は除く", async () => {
+  test("近い順に 3 件返し、その投稿自身・同じ投稿者・同じ曲・見せられない投稿は除く", async () => {
     const result = await getSimilarPosts({
       db,
       embedding: { embed, store: store.store, transform },
@@ -99,7 +106,8 @@ describe("getSimilarPosts", () => {
     expect(result.posts.map((post) => post.id)).toEqual(["close", "mid", expect.any(String)]);
     expect(result.posts.map((post) => post.id)).not.toContain("samesong");
     expect(result.posts.map((post) => post.id)).not.toContain("hidden");
-    expect(result.posts[0]?.author.publicId).toBe("u00000000001");
+    expect(result.posts.map((post) => post.id)).not.toContain("mine");
+    expect(result.posts[0]?.author.publicId).toBe("o00000000001");
   });
 
   test("includeSameSong が true なら、同じ曲の感想も含める", async () => {
@@ -224,7 +232,7 @@ describe("getSimilarPosts", () => {
 });
 
 describe("searchPosts", () => {
-  test("言葉に近い感想から順に返す。見せられない投稿は除く", async () => {
+  test("言葉に近い感想から順に返す。見せられない投稿と、閲覧者自身の投稿は除く", async () => {
     // 「元」と同じ x になる言葉で探すので、同じ曲の投稿も含めて近い順に並ぶ
     const result = await searchPosts({
       db,
@@ -238,7 +246,8 @@ describe("searchPosts", () => {
     const ids = result.map((post) => post.id);
     expect(ids.slice(0, 3)).toEqual(["samesong", "close", "mid"]);
     expect(ids).not.toContain("hidden");
+    expect(ids).not.toContain("mine");
     // 言葉の x は D1 に入れない
-    expect(store.rows.size).toBe(6);
+    expect(store.rows.size).toBe(7);
   });
 });

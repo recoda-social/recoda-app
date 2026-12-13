@@ -226,6 +226,7 @@ export async function searchPosts({
     embed: embedding.embed,
     transform,
     text,
+    excludeUserId: viewerId,
     limit: SEARCH_POSTS_LIMIT,
   });
   if (hits instanceof Error) {
