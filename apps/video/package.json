@@ -1,0 +1,23 @@
+{
+  "name": "video",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "remotion studio",
+    "render": "remotion render RecodaIntro out/recoda-intro.mp4",
+    "render:4k": "remotion render RecodaIntro out/recoda-intro-4k.mp4 --scale=2",
+    "still": "remotion still RecodaIntro out/still.png"
+  },
+  "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "catalog:",
+    "@fontsource/zen-kaku-gothic-new": "catalog:",
+    "@remotion/cli": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "remotion": "catalog:"
+  },
+  "devDependencies": {
+    "@types/react": "catalog:",
+    "typescript": "catalog:"
+  }
+}
