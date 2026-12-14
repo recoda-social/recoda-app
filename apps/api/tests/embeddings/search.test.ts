@@ -58,6 +58,7 @@ beforeAll(async () => {
   db = await createTestDb();
   await db.insert(users).values([
     { id: "author", name: "投稿者", email: "a@example.com", publicId: "author000001" },
+    { id: "self", name: "自分", email: "s@example.com", publicId: "self00000001" },
     {
       id: "banned",
       name: "停止中",
@@ -71,7 +72,8 @@ beforeAll(async () => {
   await db.insert(posts).values(
     ids.map((id, i) => ({
       id,
-      userId: i === 1 ? "banned" : "author",
+      // post4 と post8 は「自分」の投稿
+      userId: i === 1 ? "banned" : i === 4 || i === 8 ? "self" : "author",
       content: id,
       hiddenAt: i === 2 ? new Date() : null,
       visibility: i === 7 ? ("private" as const) : ("public" as const),
@@ -152,7 +154,7 @@ describe("searchSimilarPosts", () => {
     expect(result.map((r) => r.postId)).toEqual(expected.map((r) => r.postId));
   });
 
-  test("exclude を渡すと、その投稿と同じ曲の投稿を除く", async () => {
+  test("exclude を渡すと、その投稿と、同じ投稿者の投稿と、同じ曲の投稿を除く", async () => {
     const result = await searchSimilarPosts({
       db,
       z: stored.get("post4")!,
@@ -165,11 +167,29 @@ describe("searchSimilarPosts", () => {
       throw result;
     }
     const ids = result.map((r) => r.postId);
-    for (const id of ["post4", "post5", "post6"]) {
+    for (const id of ["post4", "post5", "post6", "post8"]) {
       expect(ids).not.toContain(id);
     }
     // 曲の無い投稿（songIsrc が NULL）は除かない
-    expect(ids).toHaveLength(N - 3 - 3);
+    expect(ids).toHaveLength(N - 3 - 4);
+  });
+
+  test("excludeUserId を渡すと、そのユーザーの投稿を除く", async () => {
+    const result = await searchSimilarPosts({
+      db,
+      z: stored.get("post8")!,
+      metric: null,
+      limit: N,
+      candidates: N,
+      excludeUserId: "self",
+    });
+    if (result instanceof Error) {
+      throw result;
+    }
+    const ids = result.map((r) => r.postId);
+    expect(ids).not.toContain("post4");
+    expect(ids).not.toContain("post8");
+    expect(ids).toHaveLength(N - 3 - 2);
   });
 
   test("停止中のユーザーの投稿と、非表示・非公開の投稿は返さない", async () => {
