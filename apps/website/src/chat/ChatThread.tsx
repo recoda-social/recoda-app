@@ -13,7 +13,7 @@ import { ResultDeck, useMusicalReveal } from "#/reel/ResultDeck";
 import { toReelPosts } from "#/reel/reel-posts";
 import { PreviewToggle } from "#/songs/PreviewToggle";
 import { useChat } from "./ChatContext";
-import { EyeSlashIcon, MusicNoteIcon } from "./icons";
+import { LockIcon, MusicNoteIcon } from "./icons";
 import { SearchingNotes, useSearchingNotes } from "./SearchingNotes";
 import { useSimilarPosts } from "./SimilarPostsContext";
 import { SimilarPostsProvider } from "./SimilarPostsProvider";
@@ -371,14 +371,14 @@ function PublicWelcome() {
   );
 }
 
-/** 投稿がまだないときの案内。公開範囲が「非公開」のときに出し、だれに見えるのかを説明する。 */
+/** 投稿がまだないときの案内。公開範囲が「自分だけ」のときに出し、だれに見えるのかを説明する。 */
 function PrivateWelcome() {
   return (
-    <section {...props(styles.welcome)} aria-label="非公開の記録">
+    <section {...props(styles.welcome)} aria-label="自分だけの記録">
       <span {...props(styles.welcomeBadge)}>
-        <EyeSlashIcon size={18} />
+        <LockIcon size={18} />
       </span>
-      <h1 {...props(styles.welcomeTitle)}>非公開の記録</h1>
+      <h1 {...props(styles.welcomeTitle)}>自分だけの記録</h1>
       <p {...props(styles.welcomeDesc)}>
         ここで送る感想はあなたにだけ見えます。プロフィールや検索、ほかの人の「似た感想」には出ません。
       </p>
