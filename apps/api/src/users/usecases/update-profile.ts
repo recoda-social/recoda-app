@@ -5,7 +5,10 @@ import { updateUser } from "../repository.ts";
 import { meSchema } from "../schemas.ts";
 import type { updateProfileInput } from "../schemas.ts";
 
-/** ログイン中のユーザーの表示名と自己紹介を変え、変えた後の自分の情報を返す。 */
+/**
+ * ログイン中のユーザーの表示名と自己紹介を変え、変えた後の自分の情報を返す。
+ * 表示名を変えたら、利用者が表示名を決めた日時（nameSetAt）も記録する。
+ */
 export async function updateProfile({
   db,
   userId,
@@ -15,7 +18,8 @@ export async function updateProfile({
   userId: string;
   input: z.output<typeof updateProfileInput>;
 }) {
-  const updated = await updateUser({ db, userId, values: input });
+  const values = input.name === undefined ? input : { ...input, nameSetAt: new Date() };
+  const updated = await updateUser({ db, userId, values });
   if (updated instanceof Error) {
     return updated;
   }

@@ -24,6 +24,8 @@ export const meSchema = createSelectSchema(users).pick({
   publicId: true,
   bio: true,
   isAdmin: true,
+  // NULL なら、登録後にまだ表示名を決めていない。website は表示名を決める画面を出す。
+  nameSetAt: true,
 });
 
 const profileFields = createInsertSchema(users, {
