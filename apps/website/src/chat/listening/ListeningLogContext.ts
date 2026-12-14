@@ -1,7 +1,7 @@
 import type { RefObject } from "react";
 import type { ListeningLogView } from "#/lib/listening-logs";
 import type { AppleSong } from "#/lib/musickit";
-import { createCompoundContext } from "#/lib/compound";
+import { createCompoundContext } from "compound";
 
 export type ComposerMode = "review" | "log";
 

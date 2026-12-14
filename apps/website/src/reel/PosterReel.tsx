@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { BudouxText } from "#/landing/BudouxText";
 import { artworkUrl } from "#/lib/musickit";
 import { chatTokens as t } from "#/chat/tokens.stylex";
-import { defineCompound } from "#/lib/compound";
+import { defineCompound } from "compound";
 import { motion } from "#/motion.stylex";
 import { FALLBACK_COLORS } from "./reel-posts";
 import type { ReelPost, ReelSession } from "./reel-posts";

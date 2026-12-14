@@ -53,7 +53,7 @@ import { useComposerPopoverHeight } from "../use-composer-popover-height";
 import { BottomSheetDrawer } from "./BottomSheetDrawer";
 import { formatJapaneseDate, shiftDateKey } from "./calendar-utils";
 import { useListeningLog } from "./ListeningLogContext";
-import { createCompoundContext, defineCompound } from "#/lib/compound";
+import { createCompoundContext, defineCompound } from "compound";
 
 type TargetDatePickerContextValue = {
   state: {

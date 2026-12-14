@@ -1,5 +1,5 @@
 import type { AppleSong } from "#/lib/musickit";
-import { createCompoundContext } from "#/lib/compound";
+import { createCompoundContext } from "compound";
 import type { ReelAudio } from "./reel-audio";
 import type { ReelSession } from "./reel-posts";
 

@@ -16,7 +16,7 @@ import type { FavoriteDecoration } from "#/lib/profile";
 import { favoriteAccentStyles } from "./favorite-colors";
 import { favoriteStyles as styles } from "./favorite-styles";
 import { ChevronDownIcon, ChevronUpIcon, TrashIcon } from "./icons";
-import { createCompoundContext, defineCompound } from "#/lib/compound";
+import { createCompoundContext, defineCompound } from "compound";
 import { orThrow } from "#/lib/query";
 import type { AppQueryError } from "#/lib/query";
 

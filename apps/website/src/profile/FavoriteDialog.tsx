@@ -18,8 +18,8 @@ import type { FavoriteDecoration } from "#/lib/profile";
 import { FavoriteDecorationFields, validateDecoration } from "./FavoriteDecorationEditor";
 import { favoriteStyles as styles } from "./favorite-styles";
 import { EditIcon, SearchIcon } from "./icons";
-import { createCompoundContext, defineCompound } from "#/lib/compound";
-import type { NotFunction } from "#/lib/compound";
+import { createCompoundContext, defineCompound } from "compound";
+import type { NotFunction } from "compound";
 import type { AppQueryError } from "#/lib/query";
 
 const EMPTY_DECORATION: FavoriteDecoration = { comment: null, emoji: null, color: null };

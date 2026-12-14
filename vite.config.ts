@@ -1,5 +1,5 @@
 import cloudflare from "@cloudflare/oxlint-config/vite-plus";
-import { jsPlugins, reactAppOverrides, reactRules } from "lint-config";
+import { compoundPackageOverrides, jsPlugins, reactAppOverrides, reactRules } from "lint-config";
 import { defineConfig } from "vite-plus";
 import { configDefaults } from "vite-plus/test/config";
 
@@ -56,6 +56,7 @@ export default defineConfig({
     ],
     overrides: [
       ...(cloudflare.overrides ?? []),
+      ...compoundPackageOverrides,
       ...reactAppOverrides({ src: "apps/website/src", entryFiles: ["apps/website/src/main.tsx"] }),
       {
         files: ["**/scripts/**", "apps/api/src/lib/log.ts"],

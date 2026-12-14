@@ -1,5 +1,5 @@
 import type { AssistMessageItem, AssistPopupId, EmptyHintAngle } from "#/lib/draft-assist";
-import { createCompoundContext } from "#/lib/compound";
+import { createCompoundContext } from "compound";
 import type { EmptyHintAngleItem } from "./draft-assist-copy";
 
 export interface ActiveAssistPopup {

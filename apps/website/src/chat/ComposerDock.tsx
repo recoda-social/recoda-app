@@ -4,7 +4,7 @@ import { useChat } from "./ChatContext";
 import { useListeningLog } from "./listening/ListeningLogContext";
 import type { ComposerMode } from "./listening/ListeningLogContext";
 import { chatMedia, chatTokens as t } from "./tokens.stylex";
-import { defineCompound } from "#/lib/compound";
+import { defineCompound } from "compound";
 
 function Root({ children }: { children: ReactNode }) {
   const { state } = useChat();

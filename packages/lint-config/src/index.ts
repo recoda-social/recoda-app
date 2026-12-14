@@ -26,7 +26,7 @@ const CREATE_CONTEXT_RESTRICTION = {
   name: "react",
   importNames: ["createContext"],
   message:
-    "context は #/lib/compound の createCompoundContext で作る。値の型を { state, actions, meta } にそろえるため。",
+    "context は compound パッケージの createCompoundContext で作る。値の型を { state, actions, meta } にそろえるため。",
 };
 // state-decouple-implementation：状態の取得と管理を知るのは Provider だけにする。
 // hook の名前ではなく import 元で制限するので、TanStack Query に hook が増えても一覧を直す必要がない。
@@ -57,6 +57,19 @@ const ERRORE_RULES = [
   "errore/wrap-mutate-async",
 ];
 
+/**
+ * compound パッケージの overrides。context を作ってよい唯一の場所なので createContext の制限を外す。
+ * hook が Provider の外で呼ばれたときの例外は、プログラマーの誤りなので残す（docs/adr/0009-errors-as-values-with-errore.md）。
+ */
+export const compoundPackageOverrides: Array<Override> = [
+  {
+    files: ["packages/compound/src/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": ["error", { paths: [REACT19_RESTRICTION] }],
+    },
+  },
+];
+
 type ReactAppOptions = {
   /** アプリのソースのディレクトリ。リポジトリのルートからの相対パス（apps/website/src など）。 */
   src: string;
@@ -66,11 +79,10 @@ type ReactAppOptions = {
 
 /**
  * React のアプリ 1 つ分の overrides。
- * アプリは次の規約に従う：context と compound は `${src}/lib/compound.ts`、
+ * アプリは次の規約に従う：compound components は compound パッケージで作り、
  * TanStack Query との境目は `${src}/lib/query.ts` に置く。
  */
 export function reactAppOverrides({ src, entryFiles = [] }: ReactAppOptions): Array<Override> {
-  const compound = `${src}/lib/compound.ts`;
   return [
     {
       // errore の方式を守らせる。
@@ -79,8 +91,8 @@ export function reactAppOverrides({ src, entryFiles = [] }: ReactAppOptions): Ar
     },
     {
       // 例外として残してよい場所（docs/adr/0009-errors-as-values-with-errore.md）：
-      // Provider の外で context の hook を呼んだとき、TanStack Query・ui-sdk との境目、テスト。
-      files: [compound, `${src}/lib/query.ts`, `${src}/**/*.test.{ts,tsx}`],
+      // TanStack Query・ui-sdk との境目、テスト。
+      files: [`${src}/lib/query.ts`, `${src}/**/*.test.{ts,tsx}`],
       rules: Object.fromEntries(ERRORE_RULES.map((rule) => [rule, "off"])),
     },
     // vercel-composition-patterns の検査（レイヤー A：組み込みルール）。
@@ -99,13 +111,6 @@ export function reactAppOverrides({ src, entryFiles = [] }: ReactAppOptions): Ar
           "error",
           { paths: [REACT19_RESTRICTION, CREATE_CONTEXT_RESTRICTION] },
         ],
-      },
-    },
-    {
-      // context を作ってよい唯一のファイル。
-      files: [compound],
-      rules: {
-        "no-restricted-imports": ["error", { paths: [REACT19_RESTRICTION] }],
       },
     },
     {

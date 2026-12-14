@@ -7,7 +7,7 @@ import { useAuth } from "#/auth/AuthContext";
 import { AppShell } from "#/shell/AppShell";
 import { MiniPlayerBar } from "#/songs/MiniPlayerBar";
 import { chatMedia, chatTokens as t } from "./tokens.stylex";
-import { createCompoundContext, defineCompound } from "#/lib/compound";
+import { createCompoundContext, defineCompound } from "compound";
 import { useWritingReview } from "./use-writing-review";
 
 type ChatTopChromeState = {

@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { useAuth } from "#/auth/AuthContext";
 import { chatMedia, chatTokens as t } from "#/chat/tokens.stylex";
 import { motion } from "#/motion.stylex";
-import { defineCompound } from "#/lib/compound";
+import { defineCompound } from "compound";
 
 /** 画面上部のバー。position（固定・sticky など）は style で渡す。 */
 function Topbar({ style, children }: { style?: StyleXStyles; children: ReactNode }) {

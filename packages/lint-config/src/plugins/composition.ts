@@ -2,7 +2,7 @@ import { definePlugin, defineRule } from "vite-plus/lint/plugins";
 import type { ESTree } from "vite-plus/lint/plugins";
 
 // vercel-composition-patterns を守らせる、構文だけを見るルール。
-// oxlint の JS プラグインには型情報が渡されないので、型に関わる契約は #/lib/compound の型で守らせ、
+// oxlint の JS プラグインには型情報が渡されないので、型に関わる契約は compound パッケージ の型で守らせ、
 // このプラグインはその補助関数を迂回させないことを受け持つ。
 
 /** PascalCase の名前か。ICONS のような定数を除くため、小文字を 1 文字以上含むことを求める。 */
@@ -35,11 +35,11 @@ const requireDefineCompound = defineRule({
     type: "problem",
     docs: {
       description:
-        "コンポーネントをまとめる名前空間を、#/lib/compound の defineCompound か defineVariants で作らせる。",
+        "コンポーネントをまとめる名前空間を、compound パッケージ の defineCompound か defineVariants で作らせる。",
     },
     messages: {
       useDefineCompound:
-        "コンポーネントをまとめる名前空間 {{name}} は、#/lib/compound で作る。context を共有するパーツなら defineCompound、同じものの変種なら defineVariants を使う。props の契約を型で検査するため。",
+        "コンポーネントをまとめる名前空間 {{name}} は、compound パッケージ で作る。context を共有するパーツなら defineCompound、同じものの変種なら defineVariants を使う。props の契約を型で検査するため。",
     },
   },
   create(context) {

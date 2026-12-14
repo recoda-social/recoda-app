@@ -13,7 +13,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { chatMedia, chatTokens as t } from "#/chat/tokens.stylex";
 import { motion } from "#/motion.stylex";
-import { createCompoundContext, defineCompound } from "#/lib/compound";
+import { createCompoundContext, defineCompound } from "compound";
 
 type AppToastState = Record<string, never>;
 
