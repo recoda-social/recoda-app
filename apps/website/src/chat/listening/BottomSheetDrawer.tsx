@@ -11,7 +11,7 @@ import { useCallback, useLayoutEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import { motion } from "#/motion.stylex";
 import { chatTokens as t } from "../tokens.stylex";
-import { createCompoundContext, defineCompound } from "#/lib/compound";
+import { createCompoundContext, defineCompound } from "compound";
 
 type BottomSheetContextValue = {
   state: {

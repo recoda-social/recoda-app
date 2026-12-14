@@ -2,7 +2,7 @@
 import { render } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { createCompoundContext, defineCompound, defineVariants } from "./compound";
+import { createCompoundContext, defineCompound, defineVariants } from "./index.ts";
 
 const [SampleContext, useSample] = createCompoundContext<{
   state: { count: number };

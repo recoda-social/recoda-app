@@ -20,7 +20,7 @@ import { chatMedia, chatTokens as t } from "#/chat/tokens.stylex";
 import { motion } from "#/motion.stylex";
 import { EditIcon } from "./icons";
 import { useProfile } from "./ProfileContext";
-import { createCompoundContext } from "#/lib/compound";
+import { createCompoundContext } from "compound";
 
 function initials(name: string) {
   return Array.from(name.trim()).slice(0, 2).join("") || "U";

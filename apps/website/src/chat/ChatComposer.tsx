@@ -9,7 +9,7 @@ import { Textarea } from "@ui-sdk/react/textarea";
 import type { PostVisibility } from "db/constants";
 import { useCallback, useLayoutEffect, useRef } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
-import { defineCompound } from "#/lib/compound";
+import { defineCompound } from "compound";
 import { artworkUrl } from "#/lib/musickit";
 import { useMediaQuery } from "#/lib/use-media-query";
 import { motion } from "#/motion.stylex";

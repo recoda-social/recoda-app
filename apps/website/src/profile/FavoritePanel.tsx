@@ -1,7 +1,7 @@
 import { props } from "@stylexjs/stylex";
 import type { ReactNode } from "react";
 import { favoriteStyles as styles } from "./favorite-styles";
-import { defineCompound } from "#/lib/compound";
+import { defineCompound } from "compound";
 
 function Root({ children }: { children: ReactNode }) {
   return <div {...props(styles.panel)}>{children}</div>;

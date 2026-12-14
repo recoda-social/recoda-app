@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import type { ReactNode } from "react";
 import type { AppleSong } from "#/lib/musickit";
-import { createCompoundContext } from "#/lib/compound";
+import { createCompoundContext } from "compound";
 import { useAppleMusicConnection } from "./use-apple-music-connection";
 import { useFullPlayback } from "./use-full-playback";
 import { usePlaybackState } from "./use-playback-state";

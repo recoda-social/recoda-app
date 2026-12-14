@@ -2,7 +2,8 @@ import { createContext, use } from "react";
 import type { Context, ReactNode } from "react";
 
 // vercel-composition-patterns の compound components を、型で守らせるための補助関数。
-// context はこのファイルの createCompoundContext からだけ作る（vite.config.ts の no-restricted-imports で強制している）。
+// React のアプリ（website、これから作る React Native のモバイル）で共有する。DOM に依存しない。
+// context はこのファイルの createCompoundContext からだけ作る（lint-config の no-restricted-imports で強制している）。
 
 /** compound components が共有する context の値。state・actions・meta の 3 つに分ける。 */
 export type CompoundContextValue<State, Actions, Meta> = {

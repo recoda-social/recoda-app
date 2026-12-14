@@ -5,7 +5,7 @@
  * - `src/lib/posts.ts`
  * - `src/lib/profile.ts`
  * - `src/lib/listening-logs.ts`
- * - `src/lib/compound.ts`
+ * - `packages/compound/src/index.ts`（compound パッケージ）
  * - `src/lib/agent.ts`
  */
 import { MutationObserver, QueryClient } from "@tanstack/react-query";
@@ -18,7 +18,7 @@ import type { ReactNode } from "react";
 import { vi } from "vite-plus/test";
 import { ApiNetworkError, ApiResponseError } from "./api";
 import { meQuery } from "./auth";
-import { createCompoundContext, defineCompound, defineVariants } from "./compound";
+import { createCompoundContext, defineCompound, defineVariants } from "compound";
 import { requestDraftAssist, sendDraftAssistEvent } from "./draft-assist";
 import {
   createListeningLog,
@@ -55,7 +55,7 @@ import {
 
 const AUTHORITY =
   "apps/website/src/lib/auth.ts; apps/website/src/lib/draft-assist.ts; apps/website/src/lib/posts.ts; " +
-  "apps/website/src/lib/profile.ts; apps/website/src/lib/listening-logs.ts; apps/website/src/lib/compound.ts; " +
+  "apps/website/src/lib/profile.ts; apps/website/src/lib/listening-logs.ts; packages/compound/src/index.ts; " +
   "apps/website/src/lib/agent.ts; Decision by Kimura Yusuke (GitHub Ucekay), 2026-12-08: restrict meQuery null fallback to HTTP 401 and swallow sync/async sendBeacon/fetch throws in sendDraftAssistEvent.";
 
 const L_AUTH_DA =
@@ -871,7 +871,7 @@ const HELPER_CASES = ["compoundAndAgentBridge"] as const;
 
 oracleProperty({
   id: "website/compound-and-agent-helpers",
-  owns: ["src/lib/compound.ts", "src/lib/agent.ts"],
+  owns: ["../../packages/compound/src/index.ts", "src/lib/agent.ts"],
   law: {
     statement: L_HELPERS,
     authority: AUTHORITY,

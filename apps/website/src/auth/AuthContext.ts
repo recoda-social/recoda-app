@@ -1,6 +1,6 @@
 import { createTaggedError } from "errore";
 import type { Me } from "#/lib/auth";
-import { createCompoundContext } from "#/lib/compound";
+import { createCompoundContext } from "compound";
 
 type AuthState = {
   user: Me | null;

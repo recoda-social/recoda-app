@@ -1,6 +1,6 @@
 import type { AppleSong } from "#/lib/musickit";
 import type { PostView } from "#/lib/posts";
-import { createCompoundContext } from "#/lib/compound";
+import { createCompoundContext } from "compound";
 
 type PostDetailState = {
   post: PostView | null;

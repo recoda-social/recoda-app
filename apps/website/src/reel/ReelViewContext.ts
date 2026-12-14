@@ -1,5 +1,5 @@
 import type { RefObject } from "react";
-import { createCompoundContext } from "#/lib/compound";
+import { createCompoundContext } from "compound";
 import type { ReelPost } from "./reel-posts";
 
 type ReelViewState = {

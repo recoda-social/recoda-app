@@ -19,6 +19,7 @@
     "@stylexjs/eslint-plugin": "catalog:",
     "@tanstack/oracles": "catalog:",
     "knip": "catalog:",
+    "lint-config": "workspace:*",
     "vite-plus": "catalog:"
   },
   "devEngines": {

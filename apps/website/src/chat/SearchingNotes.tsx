@@ -2,8 +2,8 @@ import { create, props as stylexProps } from "@stylexjs/stylex";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 import { chatTokens as t } from "./tokens.stylex";
-import { defineCompound } from "#/lib/compound";
-import { createCompoundContext } from "#/lib/compound";
+import { defineCompound } from "compound";
+import { createCompoundContext } from "compound";
 
 type NoteGlyphKind = "eighth" | "beamed" | "quarter" | "double";
 type SpawnSide = "top" | "left" | "bottom" | "right";

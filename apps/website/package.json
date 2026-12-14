@@ -26,6 +26,7 @@
     "api": "workspace:*",
     "better-auth": "catalog:",
     "budoux": "catalog:",
+    "compound": "workspace:*",
     "db": "workspace:*",
     "errore": "catalog:",
     "hono": "catalog:",

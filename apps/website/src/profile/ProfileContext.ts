@@ -7,7 +7,7 @@ import type {
   FavoriteSongItem,
   ProfileView,
 } from "#/lib/profile";
-import { createCompoundContext } from "#/lib/compound";
+import { createCompoundContext } from "compound";
 import type { AppQueryError } from "#/lib/query";
 
 type ProfileState = {

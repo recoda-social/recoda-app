@@ -1,6 +1,6 @@
 import { create, props } from "@stylexjs/stylex";
 import type { StyleXStyles } from "@stylexjs/stylex";
-import { defineVariants } from "#/lib/compound";
+import { defineVariants } from "compound";
 
 const baseStyles = create({
   base: {

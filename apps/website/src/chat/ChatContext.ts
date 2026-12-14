@@ -1,8 +1,8 @@
 import type { RefObject } from "react";
 import type { PostVisibility } from "db/constants";
 import type { AppleSong } from "#/lib/musickit";
-import { createCompoundContext } from "#/lib/compound";
-import type { CompoundContextValue } from "#/lib/compound";
+import { createCompoundContext } from "compound";
+import type { CompoundContextValue } from "compound";
 import type { ChatTurn } from "./types";
 
 export type SongSearchTrigger = "@" | "/";
