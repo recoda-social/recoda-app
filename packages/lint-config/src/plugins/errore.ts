@@ -2,7 +2,7 @@ import { definePlugin, defineRule } from "vite-plus/lint/plugins";
 import type { ESTree } from "vite-plus/lint/plugins";
 
 // errore の方式（想定される失敗を Error | T の値として返す）を守らせるルール。
-// 例外として残してよい場所は、vite.config.ts の overrides でこのルールを外す（docs/adr/0009-errors-as-values-with-errore.md）。
+// 例外として残してよい場所は、src/index.ts の reactAppOverrides でこのルールを外す（docs/adr/0009-errors-as-values-with-errore.md）。
 
 const noExceptions = defineRule({
   meta: {
