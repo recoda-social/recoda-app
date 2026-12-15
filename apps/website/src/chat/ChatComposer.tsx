@@ -326,7 +326,7 @@ const VISIBILITY_OPTIONS: Array<{
   {
     value: "public",
     label: "全員に公開",
-    description: "プロフィールや検索、ほかの人の「似た感想」に出ます",
+    description: "プロフィール・検索・似た感想に出ます",
     icon: <GlobeIcon />,
   },
   {
@@ -671,6 +671,9 @@ const styles = create({
     width: "min(300px, calc(100vw - 24px))",
     padding: 6,
     color: t.text,
+    // 入力欄の上の帯（ComposerDock.Header）は pointer-events: none で、メニューはその中に描かれる。
+    // 受け取らないと、項目を押しても後ろの画面に届き、外を押したとみなされて閉じるだけになる。
+    pointerEvents: "auto",
     outline: "none",
     backgroundColor: t.surfaceElevated,
     borderColor: t.border,
@@ -690,6 +693,8 @@ const styles = create({
       },
       default: "scale(1)",
       ":is([data-ending-style])": "scale(0.96)",
+      // 動きを減らす設定では、閉じるときも縮めない（opacity だけで消す）。
+      [chatMedia.reducedMotion]: "none",
     },
     transformOrigin: "var(--transform-origin)",
     transition: {
@@ -743,6 +748,8 @@ const styles = create({
     color: t.muted,
   },
   visibilityItemCheck: {
+    // ui-sdk は indicator を absolute で置くので、grid の右の列に戻す。
+    position: "static",
     display: "grid",
     placeItems: "center",
     height: 18,
