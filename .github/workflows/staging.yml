@@ -173,16 +173,16 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
+      # スクリーンショットのコメント（screenshots.yml）を上書きしないように、印を付けたコメントを書き換える。
       - name: Comment the Preview URL
         run: |
-          gh pr comment "$PR" --edit-last --create-if-none --body "$(cat <<EOF
+          bash .github/scripts/upsert-pr-comment.sh preview <<EOF
           ### Preview に反映しました
           - Preview: \`$PREVIEW_NAME\`
           - URL: $URL
           - コミット: $SHA
           - マイグレーション: staging の DB に適用済み
           EOF
-          )"
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

@@ -52,7 +52,8 @@ const config = defineConfig(({ mode }) => {
 
   return {
     // ブラウザテストはタスクにしてキャッシュする。入力が変わらなければ、CI は Playwright の導入ごと飛ばせる。
-    run: { tasks: { "test:browser": "vp test" } },
+    // スクリーンショット（*.screenshot.browser.test.tsx）は PR に貼るためのもので、.github/workflows/screenshots.yml が撮る。
+    run: { tasks: { "test:browser": "vp test --project browser" } },
     resolve: { tsconfigPaths: true },
     plugins: lazyPlugins((): Array<PluginOption> => [
       ...(mode === "test" ? [] : [devtools()]),
@@ -71,7 +72,6 @@ const config = defineConfig(({ mode }) => {
       viteReact({ compiler: { reportDiagnostics: true } }),
     ]),
     test: {
-      include: ["src/**/*.browser.test.{ts,tsx}"],
       setupFiles: ["./src/test/browser-setup.ts"],
       browser: {
         enabled: true,
@@ -86,6 +86,20 @@ const config = defineConfig(({ mode }) => {
         // 失敗したテストだけ Playwright のトレースを __traces__ に残す。CI の失敗を手元で再現せずに調べるため。
         trace: "retain-on-failure",
       },
+      projects: [
+        {
+          extends: true,
+          test: {
+            name: "browser",
+            include: ["src/**/*.browser.test.{ts,tsx}"],
+            exclude: ["src/**/*.screenshot.browser.test.{ts,tsx}"],
+          },
+        },
+        {
+          extends: true,
+          test: { name: "screenshots", include: ["src/**/*.screenshot.browser.test.{ts,tsx}"] },
+        },
+      ],
     },
     server: {
       // 起動直後に入口とルートを変換しておき、最初にページを開いたときの待ち時間を減らす。

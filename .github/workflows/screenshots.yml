@@ -1,0 +1,122 @@
+# website を変えた PR で、画面のスクリーンショット（apps/website の *.screenshot.browser.test.tsx）を撮り、PR にコメントする。
+# PR に画像を上げる API はないので、画像はこのリポジトリの pr-screenshots ブランチに置き、その URL をコメントに書く。
+# 理由は docs/adr/0028-pr-screenshots-from-browser-tests.md を参照。
+name: Screenshots
+
+on:
+  # 積んだ PR（main 以外に向けた PR）でもスクリーンショットを見られるように、向け先のブランチは絞らない。
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - "apps/website/**"
+      - ".github/workflows/screenshots.yml"
+
+permissions:
+  # pr-screenshots ブランチに画像を push するため。
+  contents: write
+  pull-requests: write
+
+jobs:
+  screenshots:
+    # フォークからの PR には、書き込みの権限を渡さない。
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    concurrency:
+      group: screenshots-pr-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          # cache-toolchain は Node のバージョンを正確に指定する必要がある。
+          node-version: "24.24.0"
+          cache: true
+          cache-toolchain: true
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+      - run: vp -C apps/website exec playwright install-deps webkit
+      - run: vp -C apps/website exec playwright install webkit
+      # 画面は system-ui のフォントで描くので、日本語のフォントがないと文字が豆腐になる。
+      - run: sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+      # タスク（vp run）にしない。キャッシュから再生すると、画像のファイルが作られないため。
+      - run: vp -C apps/website test --project screenshots
+
+      - name: Push the screenshots to the pr-screenshots branch
+        id: push
+        run: |
+          shopt -s globstar nullglob
+          shots=("$GITHUB_WORKSPACE"/apps/website/src/**/__screenshots__/*.png)
+          if [ ${#shots[@]} -eq 0 ]; then
+            echo "スクリーンショットのテストがないので、コメントしません。"
+            exit 0
+          fi
+
+          # 前のコミットの画像は消す。前のコメントの画像は、コミットの SHA を指す URL なので消えない。
+          dir="pr-$PR/${SHA:0:7}"
+          mkdir "$RUNNER_TEMP/pr-screenshots"
+          cd "$RUNNER_TEMP/pr-screenshots"
+          git init -q
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add origin "https://x-access-token:$GH_TOKEN@github.com/$GH_REPO.git"
+
+          publish() {
+            if git ls-remote --exit-code origin refs/heads/pr-screenshots > /dev/null; then
+              git fetch -q --depth=1 origin pr-screenshots
+              git checkout -q --force --detach FETCH_HEAD
+            else
+              git checkout -q --orphan "pr-screenshots-$1"
+              git rm -rqf --ignore-unmatch .
+            fi
+            git clean -qfdx
+            rm -rf "pr-$PR"
+            mkdir -p "$dir"
+            cp "${shots[@]}" "$dir/"
+            git add -A
+            git commit -q -m "Screenshots for #$PR at ${SHA:0:7}"
+            git push -q origin HEAD:refs/heads/pr-screenshots
+          }
+
+          # 別の PR が同時に push すると拒否されるので、最新のブランチから作り直して 3 回まで試す。
+          for attempt in 1 2 3; do
+            if publish "$attempt"; then
+              echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+              echo "dir=$dir" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          echo "::error::pr-screenshots ブランチに push できませんでした"
+          exit 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+
+      - name: Comment the screenshots
+        if: steps.push.outputs.commit != ''
+        run: |
+          base="https://raw.githubusercontent.com/$GH_REPO/$COMMIT/$DIR"
+          {
+            echo "### 画面のスクリーンショット"
+            echo
+            echo "コミット $SHA の画面です（WebKit、414×896、タッチ端末として描画）。"
+            echo
+            for file in "$RUNNER_TEMP/pr-screenshots/$DIR"/*.png; do
+              name=$(basename "$file" .png)
+              echo "<details open><summary>$name</summary>"
+              echo
+              echo "<img src=\"$base/$name.png\" width=\"300\" alt=\"$name\">"
+              echo
+              echo "</details>"
+            done
+          } | bash .github/scripts/upsert-pr-comment.sh screenshots
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          COMMIT: ${{ steps.push.outputs.commit }}
+          DIR: ${{ steps.push.outputs.dir }}

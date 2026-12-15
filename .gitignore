@@ -41,3 +41,5 @@ local.db*
 
 # Vitest Browser Mode の出力・キャッシュ
 .vitest
+# PR に貼るスクリーンショット（apps/website/src/test/screenshot.ts）
+__screenshots__
