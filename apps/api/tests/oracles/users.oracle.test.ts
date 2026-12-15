@@ -1,6 +1,6 @@
 /**
  * This oracle owns user profile management (`updateProfile`, `getMe`, `getProfile`,
- * `requireUserById`, `getProfileOfUser`, `toDisplayName`), account deletion (`deleteAccount`),
+ * `requireUserById`, `getProfileOfUser`), account deletion (`deleteAccount`),
  * favorites replacement (`replaceFavoriteSongsOfUser`, `replaceFavoriteArtistsOfUser`,
  * `favorite-decoration`), `src/users/repository.ts`, and `src/users/schemas.ts`.
  */
@@ -25,7 +25,6 @@ import {
 } from "db";
 import { EMBEDDING_DIMENSIONS } from "db/constants";
 import { eq } from "drizzle-orm";
-import fc from "fast-check";
 import type { CatalogArtist, CatalogSong } from "../../src/lib/apple-music/catalog.ts";
 import {
   AppleArtistNotFoundError,
@@ -42,7 +41,6 @@ const AUTHORITY =
   "apps/api/src/users/usecases/*; apps/api/src/users/repository.ts; apps/api/src/users/schemas.ts; apps/api/src/users/display-name.ts; " +
   "Decision by Kimura Yusuke (GitHub Ucekay), 2026-12-08: strict non-empty PATCH /api/me (rejecting {} and unknown keys), deletedAt guard on updateUser and softDeleteUser, trim-before-max validation, ISRC/ID validation, post-resolution artist canonical dedupe, and single-emoji flag/keycap precision.";
 
-const SEEDS = [20_261_208];
 const L_PROFILE = "U1 user profile CRUD, visibility, display name, and idempotent soft deletion";
 const L_FAV = "U2 favorites ordering, decoration defaults, fetch caching, and duplicate errors";
 const L_SCHEMA = "U3 users/schemas non-empty PATCH, trim-before-max, ISRC/ID, and isSingleEmoji";
@@ -138,7 +136,6 @@ type ProfileCaseId =
   | "patchSingleQueryAndDeletedUser"
   | "getProfileVisibilityAndSort"
   | "deleteAccountCascadesAndIdempotent"
-  | "toDisplayNameBoundaries"
   | "profileDbAndOutputErrors";
 
 const PROFILE_CASES: ReadonlyArray<ProfileCaseId> = [
@@ -146,7 +143,6 @@ const PROFILE_CASES: ReadonlyArray<ProfileCaseId> = [
   "patchSingleQueryAndDeletedUser",
   "getProfileVisibilityAndSort",
   "deleteAccountCascadesAndIdempotent",
-  "toDisplayNameBoundaries",
   "profileDbAndOutputErrors",
 ];
 
@@ -159,7 +155,6 @@ oracleProperty({
     "src/users/usecases/get-profile.ts#requireUserById",
     "src/users/usecases/get-profile.ts#getProfileOfUser",
     "src/users/usecases/delete-account.ts#deleteAccount",
-    "src/users/display-name.ts#toDisplayName",
     "src/users/repository.ts#findProfileByPublicId",
     "src/users/repository.ts#findUserById",
     "src/users/repository.ts#updateUser",
@@ -167,7 +162,7 @@ oracleProperty({
   ],
   law: {
     statement:
-      "updateProfile executes in a single RETURNING query respecting deletedAt, getProfile excludes email/id and hides suspended/deleted users while sorting favorites by position asc, deleteAccount clears PII/sessions/accounts/favorites/embeddings/likes preserving post updatedAt and initial deletedAt on repeat calls, and toDisplayName trims/slices to USER_NAME_MAX code points.",
+      "updateProfile executes in a single RETURNING query respecting deletedAt, getProfile excludes email/id and hides suspended/deleted users while sorting favorites by position asc, deleteAccount clears PII/sessions/accounts/favorites/embeddings/likes preserving post updatedAt and initial deletedAt on repeat calls.",
     authority: AUTHORITY,
     limits: "Uses SQL execution spy and injected DB faults.",
   },
@@ -252,15 +247,6 @@ oracleProperty({
           otherUserPostEmbeddingsKept: 1,
           profileErr: "UserNotFoundError",
         };
-      case "toDisplayNameBoundaries":
-        return {
-          trimmed: "Alice",
-          emptyFallback: "名前未設定",
-          spacesFallback: "名前未設定",
-          nullFallback: "名前未設定",
-          undefFallback: "名前未設定",
-          exactMaxEmojiLen: USER_NAME_MAX,
-        };
       case "profileDbAndOutputErrors":
         return {
           findProfileFailCause: true,
@@ -281,14 +267,12 @@ oracleProperty({
   driver: async (h: { id: ProfileCaseId }, observe) => {
     try {
       const [
-        { toDisplayName },
         { findProfileByPublicId, updateUser },
         { deleteAccount },
         { getMe },
         { getProfile, getProfileOfUser, requireUserById },
         { updateProfile },
       ] = await Promise.all([
-        import("../../src/users/display-name.ts"),
         import("../../src/users/repository.ts"),
         import("../../src/users/usecases/delete-account.ts"),
         import("../../src/users/usecases/get-me.ts"),
@@ -572,19 +556,6 @@ oracleProperty({
             await db.select().from(postEmbeddings).where(eq(postEmbeddings.postId, "pU"))
           ).length,
           profileErr: profAfter instanceof Error ? profAfter.name : "ok",
-        });
-        return;
-      }
-
-      if (h.id === "toDisplayNameBoundaries") {
-        const longEmoji = "😀".repeat(USER_NAME_MAX + 5);
-        observe("case", {
-          trimmed: toDisplayName("  Alice  "),
-          emptyFallback: toDisplayName(""),
-          spacesFallback: toDisplayName("   "),
-          nullFallback: toDisplayName(null),
-          undefFallback: toDisplayName(undefined),
-          exactMaxEmojiLen: Array.from(toDisplayName(longEmoji)).length,
         });
         return;
       }
@@ -1339,6 +1310,7 @@ oracleProperty({
         publicId: "pub1",
         bio: "hello",
         isAdmin: true,
+        nameSetAt: null,
         deletedAt: new Date(),
       });
       const prof = profileOutput.safeParse({
@@ -1360,6 +1332,7 @@ oracleProperty({
           me.data.publicId === "pub1" &&
           me.data.bio === "hello" &&
           me.data.isAdmin === true &&
+          me.data.nameSetAt === null &&
           !("id" in me.data) &&
           !("deletedAt" in me.data) &&
           prof.success &&
@@ -1393,80 +1366,4 @@ oracleProperty({
       corrupt: () => [{ checkpoint: "schema", value: { ok: false } }],
     },
   ],
-});
-
-// Keep fast-check randomized sanity property for random display names too
-oracleProperty({
-  id: "users/display-name-property",
-  owns: ["src/users/display-name.ts#toDisplayName"],
-  law: {
-    statement:
-      "For any string/null/undefined input, toDisplayName returns non-empty trimmed string with code-point length in [1, USER_NAME_MAX], matching '名前未設定' iff trimmed input is empty.",
-    authority: AUTHORITY,
-    limits: "Arbitrary unicode/surrogate strings up to length 80.",
-  },
-  histories: {
-    arbitrary: fc.record({
-      raw: fc.oneof(
-        fc.constant(null),
-        fc.constant(undefined),
-        fc.constant("   "),
-        fc.string({ maxLength: 80 }),
-        fc.string({ unit: fc.constantFrom("😀", "あ", " ", "A"), maxLength: 70 }),
-      ),
-    }),
-    states: ["empty fallback", "trimmed short", "clamped at USER_NAME_MAX"],
-    runs: 50,
-    fixedSeeds: SEEDS,
-    constructed: [
-      {
-        name: "empty fallback",
-        enters: ["empty fallback"],
-        build: () => ({ raw: "   " }),
-      },
-      {
-        name: "trimmed short",
-        enters: ["trimmed short"],
-        build: () => ({ raw: "  Alice  " }),
-      },
-      {
-        name: "clamped emoji length",
-        enters: ["clamped at USER_NAME_MAX"],
-        build: () => ({ raw: "😀".repeat(USER_NAME_MAX + 3) }),
-      },
-    ],
-  },
-  reached: (h) => {
-    const cp = Array.from((h.raw ?? "").trim());
-    if (cp.length === 0) {
-      return ["empty fallback"];
-    }
-    if (cp.length <= USER_NAME_MAX) {
-      return ["trimmed short"];
-    }
-    return ["clamped at USER_NAME_MAX"];
-  },
-  model: (h: { raw: string | null | undefined }) => {
-    const cp = Array.from((h.raw ?? "").trim());
-    return { value: cp.length === 0 ? "名前未設定" : cp.slice(0, USER_NAME_MAX).join("") };
-  },
-  driver: async (h: { raw: string | null | undefined }, observe) => {
-    try {
-      const { toDisplayName } = await import("../../src/users/display-name.ts");
-      observe("out", { value: toDisplayName(h.raw) });
-    } catch (error) {
-      observe("threw", String(error));
-    }
-  },
-  check: (_h, trace: ReadonlyArray<Observation>, owed): Verdict => {
-    const threw = trace.find((o) => o.checkpoint === "threw");
-    if (threw) {
-      return violation("threw", `unexpected throw: ${String(threw.value)}`, L_PROFILE);
-    }
-    const obs = trace.find((o) => o.checkpoint === "out")?.value;
-    if (!obs) {
-      return violation("out", "missing out observation", L_PROFILE);
-    }
-    return differs("out", L_PROFILE, obs, owed) ?? pass;
-  },
 });

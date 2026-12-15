@@ -92,6 +92,7 @@ const testUser: Me = {
   image: null,
   bio: null,
   isAdmin: false,
+  nameSetAt: "2026-01-01T00:00:00.000Z",
 };
 
 const mountedContainers: Array<HTMLElement> = [];

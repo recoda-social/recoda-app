@@ -6,7 +6,7 @@
 
 - Better Auth は、ログイン中のユーザーが自分の表示名と画像を変える API（`/api/auth/update-user`）と、メールアドレスを変える API（`/api/auth/change-email`）を、既定で公開している。
 - 表示名の上限（`USER_NAME_MAX`）と自己紹介の上限（`USER_BIO_MAX`）は、ADR 0012 のとおり、drizzle のテーブル定義（`text({ length })` と CHECK 制約）に書いている。
-- 表示名は、新規登録のときに Google のプロフィールの名前から作られる。
+- 表示名は、新規登録のときは仮の名前で、登録後に利用者が決める（ADR 0027）。
 - お気に入りは、曲とアーティストがそれぞれ 10 件まで（`FAVORITE_LIMIT`）で、利用者が並び順を決める。
 
 ## 理由
@@ -25,7 +25,7 @@
 
 - `apps/api/src/auth/auth.ts`
   - `disabledPaths: ["/update-user", "/change-email"]`。
-  - `databaseHooks.user.create.before` で、登録時の表示名を `toDisplayName`（`apps/api/src/users/display-name.ts`）に通す。前後の空白を除いて `USER_NAME_MAX` 文字で切り、空なら仮の名前にする。Google の名前が CHECK 制約を満たさなくても、登録が失敗しないようにするためである。
+  - `databaseHooks.user.create.before` で、登録時の表示名を仮の名前（`PENDING_DISPLAY_NAME`、`apps/api/src/users/display-name.ts`）にする。Google の名前は使わない（ADR 0027）。
 - `apps/api/src/users/`
   - `GET /api/me` は、セッションのクッキーキャッシュ（ADR 0005、最大 5 分）ではなく DB からユーザーを読む。表示名を変えた直後でも新しい値を返すためである。
   - `PUT /api/me/favorite-songs` は、曲を `getOrCreateSong` で確定した後、Apple が返した ISRC で重複を確かめる。入力の ISRC が違っても、同じ曲を 2 回選べないようにするためである。

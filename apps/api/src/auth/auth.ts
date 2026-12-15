@@ -4,7 +4,7 @@ import { oAuthProxy } from "better-auth/plugins";
 import { accounts, sessions, users, verifications } from "db";
 import { db } from "../lib/db.ts";
 import { createPublicId } from "../lib/id.ts";
-import { toDisplayName } from "../users/display-name.ts";
+import { PENDING_DISPLAY_NAME } from "../users/display-name.ts";
 import { requireEnv } from "../lib/env.ts";
 
 const PRODUCTION_HOST = "app.recoda-social.workers.dev";
@@ -84,13 +84,13 @@ export const auth = betterAuth({
     cookieCache: { enabled: true, maxAge: 5 * 60, strategy: "compact" },
   },
   databaseHooks: {
-    // 表示名は Google のプロフィールの名前から作られる。DB の CHECK 制約（1〜USER_NAME_MAX 文字）を
-    // 満たさない名前でも登録できるように、作る前に整える。
     user: {
-      // Google のプロフィール写真の URL は保存しない。users.image は公開するので、このサービスが用意した画像だけを入れる。
+      // Google のプロフィールの名前と写真の URL は保存しない。users.name と users.image は公開するので、
+      // 表示名は仮の名前にして、登録後に利用者が決める（users.nameSetAt が NULL の間、website が決める画面を出す）。
+      // 画像は、このサービスが用意したものだけを入れる。
       create: {
         before: async (user) => ({
-          data: { ...user, name: toDisplayName(user.name), image: null },
+          data: { ...user, name: PENDING_DISPLAY_NAME, image: null },
         }),
       },
     },

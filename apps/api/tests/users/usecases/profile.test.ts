@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, test } from "vite-plus/test";
 import type { CatalogSong } from "../../../src/lib/apple-music/catalog.ts";
 import { AppleSongNotFoundError } from "../../../src/lib/apple-music/errors.ts";
 import type { Database } from "../../../src/lib/db.ts";
-import { toDisplayName } from "../../../src/users/display-name.ts";
 import { DuplicateFavoriteSongError, UserNotFoundError } from "../../../src/users/errors.ts";
 import { getMe } from "../../../src/users/usecases/get-me.ts";
 import { getProfile } from "../../../src/users/usecases/get-profile.ts";
@@ -73,8 +72,23 @@ describe("getMe / updateProfile", () => {
       publicId: "abc123def456",
       bio: "よろしく",
       isAdmin: false,
+      nameSetAt: expect.any(Date),
     });
     expect(await getMe({ db, userId: "u1" })).toEqual(me);
+  });
+
+  test("表示名を決める前は nameSetAt が null で、自己紹介だけを変えても null のままにする", async () => {
+    const before = await getMe({ db, userId: "u1" });
+    if (before instanceof Error) {
+      throw before;
+    }
+    expect(before.nameSetAt).toBeNull();
+
+    const me = await updateProfile({ db, userId: "u1", input: { bio: "よろしく" } });
+    if (me instanceof Error) {
+      throw me;
+    }
+    expect(me.nameSetAt).toBeNull();
   });
 
   test("DB の CHECK 制約で、上限を超える表示名を保存しない", async () => {
@@ -84,14 +98,6 @@ describe("getMe / updateProfile", () => {
       input: { name: "あ".repeat(USER_NAME_MAX + 1) },
     });
     expect(me).toBeInstanceOf(Error);
-  });
-});
-
-describe("toDisplayName", () => {
-  test("登録時の表示名を、DB の制約に合う長さに切り、空なら仮の名前にする", () => {
-    expect(toDisplayName("  山田 太郎 ")).toBe("山田 太郎");
-    expect(Array.from(toDisplayName("あ".repeat(80))).length).toBe(USER_NAME_MAX);
-    expect(toDisplayName("")).toBe("名前未設定");
   });
 });
 

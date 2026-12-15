@@ -41,9 +41,10 @@ export const findUserById = ({ db, userId }: { db: Database; userId: string }) =
     .then((user) => user ?? null)
     .catch((error: unknown) => new UserQueryError({ cause: error }));
 
-export type UserProfilePatch =
+export type UserProfilePatch = (
   | { name: string; bio?: string | null }
-  | { name?: string; bio: string | null };
+  | { name?: string; bio: string | null }
+) & { nameSetAt?: Date };
 
 /** 表示名と自己紹介を変え、更新後の行を返す。退会済みユーザーには更新せず null を返す。 */
 export const updateUser = ({

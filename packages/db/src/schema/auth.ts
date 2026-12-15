@@ -40,6 +40,9 @@ export const users = snakeCase.table(
     // 退会。立てた時点で name・bio・お気に入り・ログイン連携を消し、email を無効な値に置き換える。
     // 行そのものは 90 日後にバッチが物理削除し、CASCADE で投稿なども消える。
     deletedAt: timestamp(),
+    // 利用者が表示名を決めた日時。登録直後は NULL で、website は表示名を決める画面を出す。
+    // 登録時の表示名は仮の名前で、Google のプロフィールの名前は使わない（apps/api/src/auth/auth.ts）。
+    nameSetAt: timestamp(),
   },
   (t) => [
     // このサービス独自
