@@ -1,10 +1,15 @@
 import { create, props } from "@stylexjs/stylex";
 import { Button } from "@ui-sdk/react/button";
 import {
-  SegmentedControl,
-  SegmentedControlIndicator,
-  SegmentedControlItem,
-} from "@ui-sdk/react/segmented-control";
+  Menu,
+  MenuContent,
+  MenuGroupLabel,
+  MenuItemIcon,
+  MenuItemIndicator,
+  MenuRadioGroup,
+  MenuRadioItem,
+  MenuTrigger,
+} from "@ui-sdk/react/menu";
 import { Textarea } from "@ui-sdk/react/textarea";
 import type { PostVisibility } from "db/constants";
 import { useCallback, useLayoutEffect, useRef } from "react";
@@ -21,9 +26,11 @@ import { ChatSongPicker } from "./ChatSongPicker";
 import { useDraftAssist } from "./DraftAssistContext";
 import {
   ArrowUpIcon,
+  CheckIcon,
+  ChevronDownIcon,
   CloseIcon,
-  EyeIcon,
-  EyeSlashIcon,
+  GlobeIcon,
+  LockIcon,
   MusicNoteIcon,
   PlusIcon,
   SparklesIcon,
@@ -309,61 +316,77 @@ function Submit() {
   );
 }
 
+/** 公開範囲の選択肢。だれが読めるかを、名前と一文の説明で伝える。 */
+const VISIBILITY_OPTIONS: Array<{
+  value: PostVisibility;
+  label: string;
+  description: string;
+  icon: ReactNode;
+}> = [
+  {
+    value: "public",
+    label: "全員に公開",
+    description: "プロフィール・検索・似た感想に出ます",
+    icon: <GlobeIcon />,
+  },
+  {
+    value: "private",
+    label: "自分だけ",
+    description: "あなたにだけ見えます",
+    icon: <LockIcon />,
+  },
+];
+
 /**
- * 次に送る感想の公開範囲を選ぶ。開いた目が「全員に公開」、斜線の入った目が「非公開」。
- * 二つを並べて選ばれている方を塗るので、もう一方に切り替えられることが見て分かる。
- * 形と色は、左に並ぶ ListeningComposer.ModeSwitch と同じにする。
+ * 次に送る感想の公開範囲を選ぶ。今の公開範囲を地球または鍵と文字で見せ、押すとメニューで選び直せる。
+ * 目のアイコンは「画面の表示を切り替える」と読まれやすいので使わない。
+ * 隣の ListeningComposer.ModeSwitch（モードの切り替え）と区別するため、日付の選択と同じチップの形にする。
  */
 function VisibilitySwitch() {
   const { state, actions } = useChat();
+  const current =
+    VISIBILITY_OPTIONS.find((option) => option.value === state.visibility) ?? VISIBILITY_OPTIONS[0];
 
   return (
-    <SegmentedControl
-      aria-label="公開範囲"
-      value={state.visibility}
-      onValueChange={(next) => {
-        if (next === "public" || next === "private") {
-          actions.setVisibility(next);
-        }
-      }}
-      {...props(styles.visibilitySwitch)}
-    >
-      <SegmentedControlIndicator {...props(styles.visibilityIndicator)} />
-      <VisibilityOption value="public" label="全員に公開">
-        <EyeIcon />
-      </VisibilityOption>
-      <VisibilityOption value="private" label="非公開">
-        <EyeSlashIcon />
-      </VisibilityOption>
-    </SegmentedControl>
-  );
-}
-
-/** 公開範囲の選択肢を一つ描く。アイコンだけを見せ、label は読み上げとホバー時の説明に使う。 */
-function VisibilityOption({
-  value,
-  label,
-  children,
-}: {
-  value: PostVisibility;
-  label: string;
-  children: ReactNode;
-}) {
-  return (
-    <SegmentedControlItem
-      value={value}
-      aria-label={label}
-      render={(itemProps, itemState) => (
-        <button
-          type="button"
-          title={label}
-          {...itemProps}
-          {...props(styles.visibilityBtn, itemState.checked && styles.visibilityBtnActive)}
-        />
-      )}
-    >
-      {children}
-    </SegmentedControlItem>
+    <Menu>
+      <MenuTrigger
+        aria-label={`公開範囲を変更（現在: ${current.label}）`}
+        {...props(styles.visibilityTrigger)}
+      >
+        {current.icon}
+        <span>{current.label}</span>
+        <ChevronDownIcon />
+      </MenuTrigger>
+      <MenuContent side="top" align="end" sideOffset={8} {...props(styles.visibilityMenu)}>
+        <MenuRadioGroup
+          value={state.visibility}
+          onValueChange={(next) => {
+            if (next === "public" || next === "private") {
+              actions.setVisibility(next);
+            }
+          }}
+        >
+          <MenuGroupLabel {...props(styles.visibilityMenuLabel)}>公開範囲</MenuGroupLabel>
+          {VISIBILITY_OPTIONS.map((option) => (
+            <MenuRadioItem
+              key={option.value}
+              value={option.value}
+              closeOnSelect
+              {...props(styles.visibilityItem)}
+            >
+              <MenuItemIcon {...props(styles.visibilityItemIcon)}>{option.icon}</MenuItemIcon>
+              <span {...props(styles.visibilityItemText)}>
+                <span {...props(styles.visibilityItemTitle)}>{option.label}</span>
+                <span {...props(styles.visibilityItemDesc)}>{option.description}</span>
+              </span>
+              <MenuItemIndicator {...props(styles.visibilityItemCheck)}>
+                <CheckIcon />
+              </MenuItemIndicator>
+            </MenuRadioItem>
+          ))}
+        </MenuRadioGroup>
+      </MenuContent>
+    </Menu>
   );
 }
 
@@ -600,62 +623,137 @@ const styles = create({
       [chatMedia.reducedMotion]: "background-color 120ms ease",
     },
   },
-  // visibilitySwitch・visibilityIndicator・visibilityBtn は ListeningComposer.ModeSwitch と同じ値。
-  // ボタンはアイコンだけなので、幅を固定する。
-  visibilitySwitch: {
-    position: "relative",
+  // 日付の選択（ListeningComposer の datePillTrigger）と同じチップの形にする。
+  visibilityTrigger: {
     display: "inline-flex",
-    gap: 2,
-    padding: 2,
+    gap: 5,
+    alignItems: "center",
+    height: 28,
+    paddingBlock: 0,
+    paddingInline: 10,
+    fontFamily: "inherit",
+    fontSize: 12,
+    fontWeight: 500,
+    color: t.text,
+    whiteSpace: "nowrap",
     pointerEvents: "auto",
-    backgroundColor: t.bg,
+    cursor: "pointer",
+    backgroundColor: {
+      default: t.bg,
+      ":is([data-open])": t.hover,
+      ":hover": {
+        default: t.bg,
+        [chatMedia.hover]: t.hover,
+      },
+      ":active": t.hover,
+    },
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
     borderRadius: 9999,
-    isolation: "isolate",
-  },
-  // 位置は left ではなく transform で動かす（レイアウトを計算し直さずに GPU で動く）。
-  // 二つの選択肢は同じ幅なので、幅は動かさない。
-  visibilityIndicator: {
-    position: "absolute",
-    top: "var(--segmented-control-indicator-top)",
-    left: 0,
-    zIndex: -1,
-    width: "var(--segmented-control-indicator-width)",
-    height: "var(--segmented-control-indicator-height)",
-    backgroundColor: t.primary,
-    borderRadius: 9999,
-    transform: "translateX(var(--segmented-control-indicator-left))",
+    transform: {
+      default: null,
+      ":active": {
+        default: "scale(0.97)",
+        [chatMedia.reducedMotion]: "none",
+      },
+    },
     transition: {
-      default: `transform 180ms ${motion.easeInOut}`,
-      [chatMedia.reducedMotion]: "none",
-      // 最初に置かれたとき（data-activation-direction="none"）は動かさない。
-      // 「曲だけを記録」から戻ったときなど、作り直された直後に左端から滑ってくるのを防ぐ。
-      ':is([data-activation-direction="none"])': "none",
+      default: `transform 150ms ${motion.easeOut}, background-color 150ms ${motion.easeOut}`,
+      [chatMedia.reducedMotion]: "background-color 120ms ease",
     },
   },
-  visibilityBtn: {
+  // 押したチップから広がるように、transform-origin をトリガーの位置に合わせる。閉じるときは開くときより短くする。
+  visibilityMenu: {
+    display: "flex",
+    flexDirection: "column",
+    gap: 2,
+    width: "min(300px, calc(100vw - 24px))",
+    padding: 6,
+    color: t.text,
+    // 入力欄の上の帯（ComposerDock.Header）は pointer-events: none で、メニューはその中に描かれる。
+    // 受け取らないと、項目を押しても後ろの画面に届き、外を押したとみなされて閉じるだけになる。
+    pointerEvents: "auto",
+    outline: "none",
+    backgroundColor: t.surfaceElevated,
+    borderColor: t.border,
+    borderStyle: "solid",
+    borderWidth: 1,
+    borderRadius: 16,
+    boxShadow: t.shadow,
+    opacity: {
+      "@starting-style": 0,
+      default: 1,
+      ":is([data-ending-style])": 0,
+    },
+    transform: {
+      "@starting-style": {
+        default: "scale(0.96)",
+        [chatMedia.reducedMotion]: "none",
+      },
+      default: "scale(1)",
+      ":is([data-ending-style])": "scale(0.96)",
+      // 動きを減らす設定では、閉じるときも縮めない（opacity だけで消す）。
+      [chatMedia.reducedMotion]: "none",
+    },
+    transformOrigin: "var(--transform-origin)",
+    transition: {
+      default: `opacity 150ms ${motion.easeOut}, transform 160ms ${motion.easeOut}`,
+      ":is([data-ending-style])": `opacity 120ms ${motion.easeOut}, transform 120ms ${motion.easeOut}`,
+      [chatMedia.reducedMotion]: "opacity 120ms ease",
+    },
+  },
+  visibilityMenuLabel: {
+    paddingBlock: 6,
+    paddingInline: 10,
+    fontSize: 11.5,
+    fontWeight: 600,
+    color: t.muted,
+  },
+  visibilityItem: {
+    display: "grid",
+    gridTemplateColumns: "16px 1fr 14px",
+    gap: 10,
+    alignItems: "start",
+    paddingBlock: 8,
+    paddingInline: 10,
+    cursor: "pointer",
+    outline: "none",
+    backgroundColor: {
+      default: "transparent",
+      ":is([data-highlighted])": t.hover,
+    },
+    borderRadius: 10,
+  },
+  visibilityItemIcon: {
     display: "grid",
     placeItems: "center",
-    width: 36,
-    height: 26,
-    padding: 0,
+    height: 18,
     color: t.muted,
-    touchAction: "manipulation",
-    cursor: "pointer",
-    backgroundColor: "transparent",
-    borderStyle: "none",
-    borderWidth: 0,
-    borderRadius: 9999,
-    // 背景が着くのと同時に色が変わるよう、背景と同じ長さと曲線にする。
-    transition: {
-      default: `color 180ms ${motion.easeInOut}`,
-      [chatMedia.reducedMotion]: "none",
-    },
   },
-  visibilityBtnActive: {
-    color: t.primaryFg,
+  visibilityItemText: {
+    display: "flex",
+    flexDirection: "column",
+    gap: 2,
+    minWidth: 0,
+  },
+  visibilityItemTitle: {
+    fontSize: 13.5,
+    fontWeight: 600,
+    lineHeight: "18px",
+  },
+  visibilityItemDesc: {
+    fontSize: 12,
+    lineHeight: 1.5,
+    color: t.muted,
+  },
+  visibilityItemCheck: {
+    // ui-sdk は indicator を absolute で置くので、grid の右の列に戻す。
+    position: "static",
+    display: "grid",
+    placeItems: "center",
+    height: 18,
+    color: t.primary,
   },
   assistLabelLong: {
     display: {

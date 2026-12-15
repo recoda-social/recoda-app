@@ -164,10 +164,8 @@ export function SearchIcon() {
   );
 }
 
-const EYE_OUTLINE = "M1.75 8S4 3.75 8 3.75 14.25 8 14.25 8 12 12.25 8 12.25 1.75 8 1.75 8Z";
-
-/** 開いた目。投稿がほかの人にも見えることを示す。 */
-export function EyeIcon({ size = 16 }: { size?: number }) {
+/** 地球。投稿が全員に公開されることを示す。 */
+export function GlobeIcon({ size = 16 }: { size?: number }) {
   return (
     <svg
       width={size}
@@ -180,14 +178,15 @@ export function EyeIcon({ size = 16 }: { size?: number }) {
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      <path d={EYE_OUTLINE} />
-      <circle cx="8" cy="8" r="2" />
+      <circle cx="8" cy="8" r="6.25" />
+      <path d="M1.75 8h12.5" />
+      <path d="M8 1.75c1.7 1.7 2.5 3.8 2.5 6.25S9.7 12.55 8 14.25C6.3 12.55 5.5 10.45 5.5 8S6.3 3.45 8 1.75Z" />
     </svg>
   );
 }
 
-/** 斜線の入った目。投稿がほかの人には見えないことを示す。 */
-export function EyeSlashIcon({ size = 16 }: { size?: number }) {
+/** 鍵。投稿が自分にだけ見えることを示す。 */
+export function LockIcon({ size = 16 }: { size?: number }) {
   return (
     <svg
       width={size}
@@ -200,9 +199,27 @@ export function EyeSlashIcon({ size = 16 }: { size?: number }) {
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      <path d={EYE_OUTLINE} />
-      <circle cx="8" cy="8" r="2" />
-      <path d="M2.5 2.5l11 11" />
+      <rect x="3.25" y="7" width="9.5" height="7" rx="1.75" />
+      <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
+    </svg>
+  );
+}
+
+/** チェック。メニューで選ばれている項目を示す。 */
+export function CheckIcon({ size = 14 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="m3.5 8.25 3 3 6-6.5" />
     </svg>
   );
 }

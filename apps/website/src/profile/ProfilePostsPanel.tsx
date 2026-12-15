@@ -11,7 +11,7 @@ import {
 } from "@ui-sdk/react/alert-dialog";
 import { Button } from "@ui-sdk/react/button";
 import { Toggle } from "@ui-sdk/react/toggle";
-import { EyeSlashIcon, MusicNoteIcon } from "#/chat/icons";
+import { LockIcon, MusicNoteIcon } from "#/chat/icons";
 import { chatMedia, chatTokens as t } from "#/chat/tokens.stylex";
 import { artworkUrl } from "#/lib/musickit";
 import type { AppleSong } from "#/lib/musickit";
@@ -94,7 +94,7 @@ function PostCard({ post, catalogSong }: { post: PostView; catalogSong?: AppleSo
           {/* 公開がふつうなので、非公開の投稿にだけ印を付ける */}
           {post.visibility === "private" ? (
             <span {...props(styles.privateMark)}>
-              <EyeSlashIcon size={13} />
+              <LockIcon size={13} />
               非公開
             </span>
           ) : null}
