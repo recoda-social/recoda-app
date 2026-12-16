@@ -1,0 +1,505 @@
+import { create, props as stylexProps } from "@stylexjs/stylex";
+import { tryFn } from "errore";
+import { useEffect, useRef, useState } from "react";
+import type { PointerEvent as ReactPointerEvent, RefObject } from "react";
+import {
+  ACESFilmicToneMapping,
+  DirectionalLight,
+  HemisphereLight,
+  PerspectiveCamera,
+  Raycaster,
+  Scene,
+  SRGBColorSpace,
+  Vector2,
+  WebGLRenderer,
+} from "three";
+import { artworkUrl } from "#/lib/musickit";
+import type { PostView } from "#/lib/posts";
+import { useReducedMotion } from "#/reel/use-reduced-motion";
+import { postToBlindCDProps } from "./blind-cd-props";
+import { createBlindCDAsset, loadImage } from "./blindCd/createBlindCDAsset";
+import type { BlindCDAssetInstance } from "./blindCd/createBlindCDAsset";
+
+const ENVELOPE_BASE_URL = "/assets/envelope_blank_sticker.jpg";
+const CAMERA_FOV = 36;
+const TAN_HALF_FOV = Math.tan(((CAMERA_FOV / 2) * Math.PI) / 180);
+const PEEL_DRAG_DISTANCE_PX = 140;
+const PEEL_COMMIT_THRESHOLD = 0.42;
+
+let envelopeBaseImgPromise: Promise<HTMLImageElement | null> | null = null;
+
+function getEnvelopeBaseImage(): Promise<HTMLImageElement | null> {
+  envelopeBaseImgPromise ??= loadImage(ENVELOPE_BASE_URL);
+  return envelopeBaseImgPromise;
+}
+
+type StageMode = "feed" | "focused";
+
+type StageAnimState = {
+  mode: StageMode;
+  unsealed: boolean;
+  playing: boolean;
+  reducedMotion: boolean;
+  pointerX: number;
+  pointerY: number;
+  targetPointerX: number;
+  targetPointerY: number;
+};
+
+type StageStatus = "loading" | "ready" | "error";
+
+type SceneHandle = {
+  asset: BlindCDAssetInstance;
+  camera: PerspectiveCamera;
+};
+
+function computeCameraPlacement(width: number, height: number, mode: StageMode, unsealed: boolean) {
+  const aspect = Math.max(0.35, width / Math.max(1, height));
+  // focused かつ開封後は CD カバー（上）と封筒の感想全体（下）の合計高さ ~7.2 が収まる距離にする
+  const expanded = mode === "focused" && unsealed;
+  const requiredHeight = expanded ? 7.2 : 4.3;
+  const requiredWidth = expanded ? 4.05 : 4.15;
+  const zForHeight = requiredHeight / (2 * TAN_HALF_FOV);
+  const zForWidth = requiredWidth / (2 * TAN_HALF_FOV * aspect);
+  return {
+    y: expanded ? -0.18 : 0.08,
+    z: Math.min(16, Math.max(zForHeight, zForWidth)),
+  };
+}
+
+function hitTestSealArea(
+  clientX: number,
+  clientY: number,
+  rect: DOMRect,
+  handle: SceneHandle | null,
+): boolean {
+  if (!handle) {
+    return false;
+  }
+  const ndcX = ((clientX - rect.left) / rect.width) * 2 - 1;
+  const ndcY = -((clientY - rect.top) / rect.height) * 2 + 1;
+  const raycaster = new Raycaster();
+  raycaster.setFromCamera(new Vector2(ndcX, ndcY), handle.camera);
+
+  // 1. 封緘シール自体への直接ヒット
+  if (raycaster.intersectObjects(handle.asset.sealGroup.children, true).length > 0) {
+    return true;
+  }
+  // 2. 指で掴みやすいよう、封筒上端中央のシール周辺もヒット対象にする
+  const envHits = raycaster.intersectObjects(handle.asset.envelopeGroup.children, true);
+  const first = envHits[0];
+  if (first) {
+    const localPt = handle.asset.envelopeGroup.worldToLocal(first.point.clone());
+    if (Math.abs(localPt.x) <= 0.72 && localPt.y >= 0.85) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function mountBlindCdScene({
+  container,
+  post,
+  stateRef,
+  handleRef,
+  onStatus,
+}: {
+  container: HTMLDivElement;
+  post: PostView;
+  stateRef: RefObject<StageAnimState>;
+  handleRef: RefObject<SceneHandle | null>;
+  onStatus: (status: StageStatus) => void;
+}) {
+  let cancelled = false;
+  let rafId = 0;
+  let asset: BlindCDAssetInstance | null = null;
+  let renderer: WebGLRenderer | null = null;
+  let resizeObserver: ResizeObserver | null = null;
+  let canvas: HTMLCanvasElement | null = null;
+
+  const boot = async () => {
+    const createdRenderer = tryFn(
+      () =>
+        new WebGLRenderer({
+          antialias: true,
+          alpha: true,
+          powerPreference: "high-performance",
+        }),
+    );
+    if (createdRenderer instanceof Error) {
+      if (!cancelled) {
+        onStatus("error");
+      }
+      return;
+    }
+
+    const envBaseImg = await getEnvelopeBaseImage();
+    if (cancelled) {
+      createdRenderer.dispose();
+      return;
+    }
+
+    const cdProps = postToBlindCDProps(post, null);
+    const createdAsset = tryFn(() => createBlindCDAsset(envBaseImg, cdProps));
+    if (createdAsset instanceof Error) {
+      createdRenderer.dispose();
+      onStatus("error");
+      return;
+    }
+
+    renderer = createdRenderer;
+    asset = createdAsset;
+
+    if (stateRef.current.unsealed) {
+      asset.setStage(2);
+    }
+
+    renderer.outputColorSpace = SRGBColorSpace;
+    renderer.toneMapping = ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 0.98;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+    const scene = new Scene();
+    const camera = new PerspectiveCamera(CAMERA_FOV, 1, 0.5, 60);
+    handleRef.current = { asset, camera };
+
+    // blind_cd_vite_asset（mountBlindCDViewer.ts）と同じスタジオ照明
+    scene.add(new HemisphereLight(0xff_f6_ea, 0x26_22_28, 0.85));
+    const keyLight = new DirectionalLight(0xff_f4_e4, 1.05);
+    keyLight.position.set(4.5, 5.5, 6.5);
+    scene.add(keyLight);
+    const rimLight = new DirectionalLight(0x9b_c8_ff, 0.72);
+    rimLight.position.set(-5.0, 2.5, -5.0);
+    scene.add(rimLight);
+    const backLight = new DirectionalLight(0xff_d7_b5, 0.58);
+    backLight.position.set(2.5, -3.0, -6.0);
+    scene.add(backLight);
+
+    scene.add(asset.root);
+
+    canvas = renderer.domElement;
+    canvas.style.width = "100%";
+    canvas.style.height = "100%";
+    canvas.style.display = "block";
+    container.append(canvas);
+
+    let camTargetY = 0.08;
+    let camTargetZ = 7.8;
+
+    const updateSize = () => {
+      if (!renderer) {
+        return;
+      }
+      const w = Math.max(1, container.clientWidth);
+      const h = Math.max(1, container.clientHeight);
+      camera.aspect = w / h;
+      const placement = computeCameraPlacement(
+        w,
+        h,
+        stateRef.current.mode,
+        stateRef.current.unsealed,
+      );
+      camTargetY = placement.y;
+      camTargetZ = placement.z;
+      camera.position.set(0, camTargetY, camTargetZ);
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h, false);
+    };
+    updateSize();
+
+    resizeObserver = new ResizeObserver(updateSize);
+    resizeObserver.observe(container);
+    onStatus("ready");
+
+    const artTemplate = post.song?.artworkUrl;
+    if (artTemplate) {
+      void loadImage(artworkUrl(artTemplate, 600)).then((jacketImg) => {
+        if (!cancelled && asset && jacketImg) {
+          asset.updateProps({ jacketImg });
+        }
+      });
+    }
+
+    let lastTime = performance.now();
+    const tick = (now: number) => {
+      if (cancelled || !renderer || !asset) {
+        return;
+      }
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      const st = stateRef.current;
+
+      // 開封時にカメラを滑らかに引いて CD カバーと封筒全体が収まる構図へ移す
+      const w = Math.max(1, container.clientWidth);
+      const h = Math.max(1, container.clientHeight);
+      const placement = computeCameraPlacement(w, h, st.mode, st.unsealed);
+      camTargetY = placement.y;
+      camTargetZ = placement.z;
+      const camLerp = 1 - Math.exp(-dt * 6);
+      camera.position.y += (camTargetY - camera.position.y) * camLerp;
+      camera.position.z += (camTargetZ - camera.position.z) * camLerp;
+
+      const lerp = 1 - Math.exp(-dt * 8);
+      st.pointerX += (st.targetPointerX - st.pointerX) * lerp;
+      st.pointerY += (st.targetPointerY - st.pointerY) * lerp;
+
+      const tSec = now / 1000;
+      const baseY = st.mode === "focused" ? -0.08 : -0.14;
+      const idleY = st.reducedMotion ? baseY : baseY + Math.sin(tSec * 0.9) * 0.045;
+      const idleX = st.reducedMotion ? 0.04 : 0.04 + Math.cos(tSec * 0.7) * 0.02;
+      asset.root.rotation.y = idleY + st.pointerX * 0.24;
+      asset.root.rotation.x = idleX + st.pointerY * 0.14;
+
+      asset.update(dt);
+      renderer.render(scene, camera);
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+  };
+
+  void boot();
+
+  return () => {
+    cancelled = true;
+    window.cancelAnimationFrame(rafId);
+    resizeObserver?.disconnect();
+    handleRef.current = null;
+    asset?.dispose();
+    renderer?.dispose();
+    if (canvas && canvas.parentElement === container) {
+      container.removeChild(canvas);
+    }
+  };
+}
+
+type BlindCdStageProps = {
+  post: PostView;
+  mode: StageMode;
+  mounted: boolean;
+  unsealed: boolean;
+  playing: boolean;
+  onTap: () => void;
+  onReady?: () => void;
+  onPeelComplete?: () => void;
+  onPeelingChange?: (peeling: boolean) => void;
+};
+
+/**
+ * 1 枚のブラインド CD を blind_cd_vite_asset（createBlindCDAsset）で描画するステージ。
+ * - mode="feed": 連続スクロール一覧内で封筒全体を見やすく表示
+ * - mode="focused": 中央フォーカス時にタップまたはシールのドラッグ剥がしで開封し、
+ *   CD カバー（上）と封筒の感想全体（下）が同時に収まる構図へ滑らかに移る
+ */
+export function BlindCdStage({
+  post,
+  mode,
+  mounted,
+  unsealed,
+  playing,
+  onTap,
+  onReady,
+  onPeelComplete,
+  onPeelingChange,
+}: BlindCdStageProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const handleRef = useRef<SceneHandle | null>(null);
+  const reducedMotion = useReducedMotion();
+  const [status, setStatus] = useState<StageStatus>("loading");
+
+  const stateRef = useRef<StageAnimState>({
+    mode,
+    unsealed,
+    playing,
+    reducedMotion,
+    pointerX: 0,
+    pointerY: 0,
+    targetPointerX: 0,
+    targetPointerY: 0,
+  });
+
+  const peelDragRef = useRef<{
+    pointerId: number;
+    startY: number;
+    active: boolean;
+    progress: number;
+    hapticFired: boolean;
+  } | null>(null);
+  const suppressClickRef = useRef(false);
+
+  useEffect(() => {
+    stateRef.current.mode = mode;
+    stateRef.current.unsealed = unsealed;
+    stateRef.current.playing = playing;
+    stateRef.current.reducedMotion = reducedMotion;
+  }, [mode, unsealed, playing, reducedMotion]);
+
+  useEffect(() => {
+    const asset = handleRef.current?.asset;
+    if (!asset || !unsealed) {
+      return;
+    }
+    asset.setManualSealPeel(null);
+    asset.setStage(2);
+  }, [unsealed, status]);
+
+  useEffect(() => {
+    if (!mounted) {
+      return;
+    }
+    const container = containerRef.current;
+    if (!container) {
+      return;
+    }
+    return mountBlindCdScene({
+      container,
+      post,
+      stateRef,
+      handleRef,
+      onStatus: (next) => {
+        setStatus(next);
+        if (next === "ready") {
+          onReady?.();
+        }
+      },
+    });
+  }, [mounted, post, onReady]);
+
+  const handlePointerDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    if (mode !== "focused" || unsealed) {
+      return;
+    }
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (!hitTestSealArea(e.clientX, e.clientY, rect, handleRef.current)) {
+      return;
+    }
+    peelDragRef.current = {
+      pointerId: e.pointerId,
+      startY: e.clientY,
+      active: false,
+      progress: 0,
+      hapticFired: false,
+    };
+    onPeelingChange?.(true);
+    tryFn(() => e.currentTarget.setPointerCapture(e.pointerId));
+  };
+
+  const handlePointerMove = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    const drag = peelDragRef.current;
+    if (drag && drag.pointerId === e.pointerId) {
+      const dy = drag.startY - e.clientY; // 上方向へドラッグで正
+      if (!drag.active && dy > 6) {
+        drag.active = true;
+        suppressClickRef.current = true;
+      }
+      if (drag.active) {
+        const nextProgress = Math.max(0, Math.min(1, dy / PEEL_DRAG_DISTANCE_PX));
+        drag.progress = nextProgress;
+        handleRef.current?.asset.setManualSealPeel(nextProgress);
+        if (!drag.hapticFired && nextProgress >= PEEL_COMMIT_THRESHOLD) {
+          drag.hapticFired = true;
+          if ("vibrate" in navigator) {
+            navigator.vibrate(8);
+          }
+        }
+      }
+      return;
+    }
+
+    if (e.pointerType !== "mouse") {
+      return;
+    }
+    const rect = e.currentTarget.getBoundingClientRect();
+    const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+    stateRef.current.targetPointerX = Math.max(-1, Math.min(1, nx));
+    stateRef.current.targetPointerY = Math.max(-1, Math.min(1, ny));
+  };
+
+  const finishPeelDrag = (e: ReactPointerEvent<HTMLButtonElement>, cancelled: boolean) => {
+    const drag = peelDragRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) {
+      return;
+    }
+    peelDragRef.current = null;
+    onPeelingChange?.(false);
+    tryFn(() => e.currentTarget.releasePointerCapture(e.pointerId));
+
+    const asset = handleRef.current?.asset;
+    asset?.setManualSealPeel(null);
+
+    if (!cancelled && drag.active && drag.progress >= PEEL_COMMIT_THRESHOLD) {
+      onPeelComplete?.();
+    }
+  };
+
+  const handlePointerLeave = () => {
+    stateRef.current.targetPointerX = 0;
+    stateRef.current.targetPointerY = 0;
+  };
+
+  const handleClick = () => {
+    if (suppressClickRef.current) {
+      suppressClickRef.current = false;
+      return;
+    }
+    onTap();
+  };
+
+  const label = unsealed
+    ? playing
+      ? `${post.song?.title ?? "曲"} を一時停止`
+      : `${post.song?.title ?? "曲"} を再生`
+    : mode === "focused"
+      ? "シールを上にドラッグ、またはタップして開封して曲を聴く"
+      : "タップしてこのブラインド CD を中央に表示";
+
+  return (
+    <button
+      type="button"
+      onClick={handleClick}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={(e) => finishPeelDrag(e, false)}
+      onPointerCancel={(e) => finishPeelDrag(e, true)}
+      onPointerLeave={handlePointerLeave}
+      aria-label={label}
+      {...stylexProps(styles.stageButton, mode === "focused" && styles.stageButtonFocused)}
+    >
+      <div
+        ref={containerRef}
+        {...stylexProps(styles.canvasHost, status === "ready" && styles.canvasReady)}
+      />
+    </button>
+  );
+}
+
+const styles = create({
+  stageButton: {
+    WebkitTapHighlightColor: "transparent",
+    position: "relative",
+    display: "grid",
+    placeItems: "center",
+    width: "100%",
+    height: "100%",
+    padding: 0,
+    color: "inherit",
+    touchAction: "pan-y",
+    cursor: "pointer",
+    outline: "none",
+    backgroundColor: "transparent",
+    borderStyle: "none",
+  },
+  stageButtonFocused: {
+    touchAction: "none",
+  },
+  canvasHost: {
+    position: "absolute",
+    inset: 0,
+    opacity: 0,
+    transition: "opacity 220ms ease",
+  },
+  canvasReady: {
+    opacity: 1,
+  },
+});
