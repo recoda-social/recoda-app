@@ -7,6 +7,7 @@ import {
   DirectionalLight,
   HemisphereLight,
   PerspectiveCamera,
+  PointLight,
   Raycaster,
   Scene,
   SRGBColorSpace,
@@ -156,24 +157,27 @@ function mountBlindCdScene({
 
     renderer.outputColorSpace = SRGBColorSpace;
     renderer.toneMapping = ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.98;
+    renderer.toneMappingExposure = 1.28;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 
     const scene = new Scene();
     const camera = new PerspectiveCamera(CAMERA_FOV, 1, 0.5, 60);
     handleRef.current = { asset, camera };
 
-    // blind_cd_vite_asset（mountBlindCDViewer.ts）と同じスタジオ照明
-    scene.add(new HemisphereLight(0xff_f6_ea, 0x26_22_28, 0.85));
-    const keyLight = new DirectionalLight(0xff_f4_e4, 1.05);
-    keyLight.position.set(4.5, 5.5, 6.5);
+    // 柔らかなギャラリー調のスタジオ照明（温かな光で全体を均一に包む）
+    scene.add(new HemisphereLight(0xff_fa_f2, 0x5c_4a_46, 1.55));
+    const keyLight = new DirectionalLight(0xff_f6_e8, 1.45);
+    keyLight.position.set(2.8, 4.8, 7.2);
     scene.add(keyLight);
-    const rimLight = new DirectionalLight(0x9b_c8_ff, 0.72);
-    rimLight.position.set(-5.0, 2.5, -5.0);
+    const fillLight = new DirectionalLight(0xf6_ef_e6, 0.95);
+    fillLight.position.set(-4.5, 1.8, 5.5);
+    scene.add(fillLight);
+    const rimLight = new DirectionalLight(0xff_e4_c4, 0.7);
+    rimLight.position.set(1.5, 3.2, -5.0);
     scene.add(rimLight);
-    const backLight = new DirectionalLight(0xff_d7_b5, 0.58);
-    backLight.position.set(2.5, -3.0, -6.0);
-    scene.add(backLight);
+    const lampLight = new PointLight(0xff_f2_df, 1.6, 18, 1.5);
+    lampLight.position.set(0, 1.6, 5.2);
+    scene.add(lampLight);
 
     scene.add(asset.root);
 

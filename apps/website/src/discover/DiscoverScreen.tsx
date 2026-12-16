@@ -7,66 +7,13 @@ import { motion } from "#/motion.stylex";
 import { usePreviewPlayer } from "#/songs/preview-player";
 import { getCachedBlindCdSnapshot, renderBlindCdSnapshot } from "./blind-cd-snapshot";
 import { BlindCdStage } from "./BlindCdStage";
+import { BlindCdVirtualFeed } from "./BlindCdVirtualFeed";
 import { useBlindFeed } from "./use-blind-feed";
 
 const SWIPE_CLOSE_PX = 52;
 const SWIPE_FLICK_MIN_PX = 24;
 const SWIPE_FLICK_SPEED = 0.45;
 const WHEEL_CLOSE_PX = 44;
-const CARD_ROW_HEIGHT = 432;
-const FEED_PAD_TOP = 72;
-const FEED_PAD_BOTTOM = 120;
-const OVERSCAN_ROWS = 3;
-
-function useVirtualWindow(scrollerRef: { current: HTMLDivElement | null }, itemCount: number) {
-  const [viewport, setViewport] = useState({ scrollTop: 0, height: 900 });
-
-  useEffect(() => {
-    const el = scrollerRef.current;
-    if (!el) {
-      return;
-    }
-    let rafId = 0;
-    const sync = () => {
-      rafId = 0;
-      setViewport((prev) => {
-        const nextTop = el.scrollTop;
-        const nextH = el.clientHeight || 900;
-        if (Math.abs(prev.scrollTop - nextTop) < 40 && prev.height === nextH) {
-          return prev;
-        }
-        return { scrollTop: nextTop, height: nextH };
-      });
-    };
-    const onScroll = () => {
-      if (!rafId) {
-        rafId = window.requestAnimationFrame(sync);
-      }
-    };
-    sync();
-    el.addEventListener("scroll", onScroll, { passive: true });
-    const ro = new ResizeObserver(sync);
-    ro.observe(el);
-    return () => {
-      window.cancelAnimationFrame(rafId);
-      el.removeEventListener("scroll", onScroll);
-      ro.disconnect();
-    };
-  }, [scrollerRef, itemCount]);
-
-  const startIndex = Math.max(
-    0,
-    Math.floor((viewport.scrollTop - FEED_PAD_TOP) / CARD_ROW_HEIGHT) - OVERSCAN_ROWS,
-  );
-  const endIndex = Math.min(
-    itemCount - 1,
-    Math.ceil((viewport.scrollTop + viewport.height - FEED_PAD_TOP) / CARD_ROW_HEIGHT) +
-      OVERSCAN_ROWS,
-  );
-  const totalHeight = FEED_PAD_TOP + itemCount * CARD_ROW_HEIGHT + FEED_PAD_BOTTOM;
-
-  return { startIndex, endIndex, totalHeight };
-}
 
 function DiscoverChrome({ backLabel, onShuffle }: { backLabel: string; onShuffle: () => void }) {
   return (
@@ -436,15 +383,7 @@ export function DiscoverScreen() {
   const [pendingPlaySongId, setPendingPlaySongId] = useState<string | null>(null);
   const playedPendingRef = useRef<string | null>(null);
 
-  const { startIndex, endIndex, totalHeight } = useVirtualWindow(scrollerRef, posts.length);
-
   useEffect(() => () => closePlayer(), [closePlayer]);
-
-  useEffect(() => {
-    if (posts.length > 0 && endIndex >= posts.length - 3 && hasMore) {
-      loadMore();
-    }
-  }, [endIndex, posts.length, hasMore, loadMore]);
 
   useEffect(() => {
     if (!pendingPlaySongId || playedPendingRef.current === pendingPlaySongId) {
@@ -540,32 +479,27 @@ export function DiscoverScreen() {
           </Link>
         </main>
       ) : (
-        <div ref={scrollerRef} {...stylexProps(styles.scroller)}>
-          <div {...stylexProps(styles.virtualCanvas(totalHeight))}>
-            {posts.slice(startIndex, endIndex + 1).map((post, offset) => {
-              const index = startIndex + offset;
-              const top = FEED_PAD_TOP + index * CARD_ROW_HEIGHT;
-              return (
-                <div key={post.id} {...stylexProps(styles.virtualRow(top, CARD_ROW_HEIGHT))}>
-                  <BlindCdFeedCard post={post} onSelect={handleSelectPost} />
-                </div>
-              );
-            })}
-          </div>
-
-          {!hasMore ? (
-            <div {...stylexProps(styles.feedEnd)}>
-              <p {...stylexProps(styles.stateText)}>いまあるブラインド CD をすべて巡りました</p>
-              <button type="button" onClick={handleShuffle} {...stylexProps(styles.retryButton)}>
-                シャッフルしてもう一度聴く
-              </button>
-            </div>
-          ) : isFetchingMore ? (
-            <div {...stylexProps(styles.moreIndicator)} aria-live="polite">
-              次の CD を読み込み中…
-            </div>
-          ) : null}
-        </div>
+        <BlindCdVirtualFeed
+          scrollerRef={scrollerRef}
+          posts={posts}
+          hasMore={hasMore}
+          onNeedMore={loadMore}
+          renderCard={(post) => <BlindCdFeedCard post={post} onSelect={handleSelectPost} />}
+          footer={
+            !hasMore ? (
+              <div {...stylexProps(styles.feedEnd)}>
+                <p {...stylexProps(styles.stateText)}>いまあるブラインド CD をすべて巡りました</p>
+                <button type="button" onClick={handleShuffle} {...stylexProps(styles.retryButton)}>
+                  シャッフルしてもう一度聴く
+                </button>
+              </div>
+            ) : isFetchingMore ? (
+              <div {...stylexProps(styles.moreIndicator)} aria-live="polite">
+                次の CD を読み込み中…
+              </div>
+            ) : null
+          }
+        />
       )}
 
       {focusedTarget ? (
@@ -589,10 +523,10 @@ const styles = create({
     height: "100dvh",
     overflow: "hidden",
     WebkitFontSmoothing: "antialiased",
-    color: "#f5f1ea",
-    backgroundColor: "#171213",
+    color: "#f8f4ee",
+    backgroundColor: "#241d1e",
     backgroundImage:
-      "radial-gradient(circle at 50% 42%, rgba(114, 66, 70, 0.32) 0%, rgba(23, 18, 19, 0.96) 68%)",
+      "radial-gradient(circle at 50% 38%, rgba(196, 152, 134, 0.36) 0%, rgba(46, 36, 37, 0.94) 64%, rgba(30, 23, 24, 1) 100%)",
   },
   chrome: {
     position: "absolute",
@@ -635,31 +569,6 @@ const styles = create({
     transform: { default: null, ":active": "scale(0.92)" },
     transition: `transform 160ms ${motion.easeOut}, background-color 150ms ease`,
   },
-  scroller: {
-    position: "relative",
-    width: "100%",
-    height: "100%",
-    overflowX: "hidden",
-    overflowY: "auto",
-    overscrollBehavior: "contain",
-    touchAction: "pan-y pinch-zoom",
-    scrollbarWidth: "none",
-  },
-  virtualCanvas: (totalHeight: number) => ({
-    position: "relative",
-    width: "100%",
-    height: totalHeight,
-  }),
-  virtualRow: (top: number, height: number) => ({
-    position: "absolute",
-    top: 0,
-    left: 0,
-    display: "flex",
-    justifyContent: "center",
-    width: "100%",
-    height,
-    transform: `translate3d(0, ${top}px, 0)`,
-  }),
   feedCardButton: {
     WebkitTapHighlightColor: "transparent",
     display: "grid",
@@ -689,9 +598,9 @@ const styles = create({
     width: "100%",
     height: "100dvh",
     touchAction: "none",
-    backgroundColor: "#171213",
+    backgroundColor: "#241d1e",
     backgroundImage:
-      "radial-gradient(circle at 50% 45%, rgba(114, 66, 70, 0.36) 0%, rgba(20, 15, 16, 0.98) 70%)",
+      "radial-gradient(circle at 50% 40%, rgba(204, 160, 140, 0.4) 0%, rgba(44, 34, 35, 0.95) 66%, rgba(28, 22, 23, 1) 100%)",
   },
   focusOverlayEntering: {
     opacity: 0,
