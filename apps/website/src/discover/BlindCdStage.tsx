@@ -19,6 +19,7 @@ import type { PostView } from "#/lib/posts";
 import { useReducedMotion } from "#/reel/use-reduced-motion";
 import { postToBlindCDProps } from "./blind-cd-props";
 import { blindCdSfx } from "./blind-cd-sfx";
+import type { BlindCdSurface } from "./blind-cd-sfx";
 import { createBlindCDAsset, loadImage } from "./blindCd/createBlindCDAsset";
 import type { BlindCDAssetInstance } from "./blindCd/createBlindCDAsset";
 import { useDiscover } from "./DiscoverContext";
@@ -69,20 +70,39 @@ function computeCameraPlacement(width: number, height: number, unsealed: boolean
   };
 }
 
-function hitTestCdObject(
+/**
+ * 3D レイキャストで触れている面と素材（封筒のクラフト紙 / 感想シートの上質紙 / プラスチックケース）を判別する。
+ */
+function hitTestCdSurface(
   clientX: number,
   clientY: number,
   rect: DOMRect,
   handle: SceneHandle | null,
-): boolean {
+): BlindCdSurface | null {
   if (!handle) {
-    return false;
+    return null;
   }
   const ndcX = ((clientX - rect.left) / rect.width) * 2 - 1;
   const ndcY = -((clientY - rect.top) / rect.height) * 2 + 1;
   const raycaster = new Raycaster();
   raycaster.setFromCamera(new Vector2(ndcX, ndcY), handle.camera);
-  return raycaster.intersectObjects(handle.asset.root.children, true).length > 0;
+  const hits = raycaster.intersectObjects(handle.asset.root.children, true);
+  const first = hits[0];
+  if (!first) {
+    return null;
+  }
+  const name = first.object.name;
+  if (name === "EnvelopeFront" && first.uv) {
+    // 封筒前面の中央に貼られた感想シート領域（滑らかなマット紙）と周囲のクラフト紙を UV で判別
+    if (first.uv.x >= 0.16 && first.uv.x <= 0.84 && first.uv.y >= 0.1 && first.uv.y <= 0.74) {
+      return "sheet";
+    }
+    return "kraft";
+  }
+  if (name === "EnvelopeBack" || name === "SealStickerFront" || name === "SealStickerGlue") {
+    return "kraft";
+  }
+  return "plastic";
 }
 
 function hitTestSealArea(
@@ -338,7 +358,7 @@ export function BlindCdStage({ post, onReady, onPeelingChange }: BlindCdStagePro
   const activePointerIdRef = useRef<number | null>(null);
   const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
   const lastRubPointRef = useRef<{ x: number; y: number; t: number } | null>(null);
-  const hitCdRef = useRef(false);
+  const hitSurfaceRef = useRef<BlindCdSurface | null>(null);
   const suppressClickRef = useRef(false);
 
   useEffect(() => {
@@ -400,9 +420,9 @@ export function BlindCdStage({ post, onReady, onPeelingChange }: BlindCdStagePro
     suppressClickRef.current = false;
     const rect = e.currentTarget.getBoundingClientRect();
     // 3D CD 本体を触っている間はチルト／シール剥がし操作とみなし、親のスワイプ戻しを抑止する
-    const hitCd = hitTestCdObject(e.clientX, e.clientY, rect, handleRef.current);
-    hitCdRef.current = hitCd;
-    if (hitCd) {
+    const surface = hitTestCdSurface(e.clientX, e.clientY, rect, handleRef.current);
+    hitSurfaceRef.current = surface;
+    if (surface) {
       onPeelingChange?.(true);
     }
     if (unsealed) {
@@ -447,11 +467,13 @@ export function BlindCdStage({ post, onReady, onPeelingChange }: BlindCdStagePro
         suppressClickRef.current = true;
       }
       if (drag.active) {
+        const prevProgress = drag.progress;
         const nextProgress = Math.max(0, Math.min(1, dy / PEEL_DRAG_DISTANCE_PX));
+        const deltaProgress = nextProgress - prevProgress;
         drag.progress = nextProgress;
         handleRef.current?.asset.setManualSealPeel(nextProgress);
-        if (stepDy > 0.6 && nextProgress < 1) {
-          blindCdSfx.updateSealPeel(Math.min(1, stepDy / dt / 1.1));
+        if (deltaProgress > 0 && stepDy > 0.4) {
+          blindCdSfx.updateSealPeel(deltaProgress, Math.min(1, stepDy / dt / 1.1));
         }
         if (!drag.hapticFired && nextProgress >= PEEL_COMMIT_THRESHOLD) {
           drag.hapticFired = true;
@@ -463,11 +485,11 @@ export function BlindCdStage({ post, onReady, onPeelingChange }: BlindCdStagePro
       return;
     }
 
-    // 実際に押下ドラッグしている間だけ、指の移動速度に 1:1 連動して紙を軽く撫でる音を鳴らす
+    // 実際に押下ドラッグしている間だけ、3D 表面の素材と指速度に 1:1 連動して物理摩擦音を鳴らす
     const isActivelyDragging =
       activePointerIdRef.current === e.pointerId &&
       (e.pointerType !== "mouse" || (e.buttons & 1) !== 0);
-    if (isActivelyDragging && lastRubPointRef.current && (hitCdRef.current || !unsealed)) {
+    if (isActivelyDragging && lastRubPointRef.current && hitSurfaceRef.current) {
       const stepDist = Math.hypot(
         e.clientX - lastRubPointRef.current.x,
         e.clientY - lastRubPointRef.current.y,
@@ -475,7 +497,11 @@ export function BlindCdStage({ post, onReady, onPeelingChange }: BlindCdStagePro
       if (stepDist >= 1.5) {
         const dt = Math.max(8, e.timeStamp - lastRubPointRef.current.t);
         const speed = Math.min(1, stepDist / dt / 1.4);
-        blindCdSfx.updateCoverRub(speed);
+        const rect = e.currentTarget.getBoundingClientRect();
+        const currentSurface =
+          hitTestCdSurface(e.clientX, e.clientY, rect, handleRef.current) ?? hitSurfaceRef.current;
+        hitSurfaceRef.current = currentSurface;
+        blindCdSfx.updateCoverRub(speed, currentSurface);
         lastRubPointRef.current = { x: e.clientX, y: e.clientY, t: e.timeStamp };
       }
     }
@@ -485,7 +511,7 @@ export function BlindCdStage({ post, onReady, onPeelingChange }: BlindCdStagePro
     activePointerIdRef.current = null;
     pointerStartRef.current = null;
     lastRubPointRef.current = null;
-    hitCdRef.current = false;
+    hitSurfaceRef.current = null;
     blindCdSfx.stopCoverRub();
     stateRef.current.touching = false;
     stateRef.current.targetPointerX = 0;

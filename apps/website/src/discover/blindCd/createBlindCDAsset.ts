@@ -823,6 +823,131 @@ export interface BlindCDAssetInstance {
   dispose: () => void;
 }
 
+type PaperGrainTextures = {
+  normalMap: THREE.CanvasTexture;
+  roughnessMap: THREE.CanvasTexture;
+};
+
+let cachedPaperGrain: PaperGrainTextures | null = null;
+
+/**
+ * 紙の微細なパルプ繊維とザラつきを物理再現するタイリング用 normalMap / roughnessMap を生成（1 回だけキャッシュ）。
+ * チルト時に斜め光が紙表面のマイクロ凹凸を拾い、視覚的にも触覚感が伝わる。
+ */
+function getPaperGrainTextures(): PaperGrainTextures {
+  if (cachedPaperGrain) {
+    return cachedPaperGrain;
+  }
+  const size = 256;
+  const height = new Float32Array(size * size);
+
+  let seed = 0x51a7_39f1;
+  const rand = () => {
+    seed = (Math.imul(seed, 1_664_525) + 1_013_904_223) >>> 0;
+    return seed / 0xffff_ffff;
+  };
+
+  for (let i = 0; i < height.length; i++) {
+    height[i] = (rand() - 0.5) * 0.55;
+  }
+
+  // ランダムな向きの極細紙繊維（タイル端でラップして継ぎ目をなくす）
+  for (let f = 0; f < 420; f++) {
+    let x = rand() * size;
+    let y = rand() * size;
+    const angle = rand() * Math.PI * 2;
+    const dx = Math.cos(angle);
+    const dy = Math.sin(angle);
+    const len = 5 + Math.floor(rand() * 14);
+    const amp = (rand() > 0.45 ? 1 : -1) * (0.22 + rand() * 0.25);
+    for (let s = 0; s < len; s++) {
+      const ix = ((Math.floor(x) % size) + size) % size;
+      const iy = ((Math.floor(y) % size) + size) % size;
+      height[iy * size + ix] = Math.max(-1, Math.min(1, height[iy * size + ix] + amp));
+      x += dx;
+      y += dy;
+    }
+  }
+
+  const smooth = new Float32Array(size * size);
+  for (let y = 0; y < size; y++) {
+    const ym = (y - 1 + size) % size;
+    const yp = (y + 1) % size;
+    for (let x = 0; x < size; x++) {
+      const xm = (x - 1 + size) % size;
+      const xp = (x + 1) % size;
+      smooth[y * size + x] =
+        height[y * size + x] * 0.44 +
+        (height[y * size + xm] +
+          height[y * size + xp] +
+          height[ym * size + x] +
+          height[yp * size + x]) *
+          0.11 +
+        (height[ym * size + xm] +
+          height[ym * size + xp] +
+          height[yp * size + xm] +
+          height[yp * size + xp]) *
+          0.03;
+    }
+  }
+
+  const normalCanvas = document.createElement('canvas');
+  normalCanvas.width = size;
+  normalCanvas.height = size;
+  const normalCtx = normalCanvas.getContext('2d')!;
+  const normalImg = normalCtx.createImageData(size, size);
+
+  const roughCanvas = document.createElement('canvas');
+  roughCanvas.width = size;
+  roughCanvas.height = size;
+  const roughCtx = roughCanvas.getContext('2d')!;
+  const roughImg = roughCtx.createImageData(size, size);
+
+  const strength = 2.6;
+  for (let y = 0; y < size; y++) {
+    const ym = (y - 1 + size) % size;
+    const yp = (y + 1) % size;
+    for (let x = 0; x < size; x++) {
+      const xm = (x - 1 + size) % size;
+      const xp = (x + 1) % size;
+      const dx = (smooth[y * size + xp] - smooth[y * size + xm]) * strength;
+      const dy = (smooth[yp * size + x] - smooth[ym * size + x]) * strength;
+      const dz = 1.0;
+      const invLen = 1 / Math.hypot(dx, dy, dz);
+      const idx = (y * size + x) * 4;
+
+      normalImg.data[idx] = Math.round((-dx * invLen * 0.5 + 0.5) * 255);
+      normalImg.data[idx + 1] = Math.round((-dy * invLen * 0.5 + 0.5) * 255);
+      normalImg.data[idx + 2] = Math.round((dz * invLen * 0.5 + 0.5) * 255);
+      normalImg.data[idx + 3] = 255;
+
+      const rVal = Math.round(Math.max(214, Math.min(255, 236 - smooth[y * size + x] * 26)));
+      roughImg.data[idx] = rVal;
+      roughImg.data[idx + 1] = rVal;
+      roughImg.data[idx + 2] = rVal;
+      roughImg.data[idx + 3] = 255;
+    }
+  }
+
+  normalCtx.putImageData(normalImg, 0, 0);
+  roughCtx.putImageData(roughImg, 0, 0);
+
+  const normalMap = new THREE.CanvasTexture(normalCanvas);
+  normalMap.wrapS = THREE.RepeatWrapping;
+  normalMap.wrapT = THREE.RepeatWrapping;
+  normalMap.repeat.set(6, 6);
+  normalMap.needsUpdate = true;
+
+  const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+  roughnessMap.wrapS = THREE.RepeatWrapping;
+  roughnessMap.wrapT = THREE.RepeatWrapping;
+  roughnessMap.repeat.set(6, 6);
+  roughnessMap.needsUpdate = true;
+
+  cachedPaperGrain = { normalMap, roughnessMap };
+  return cachedPaperGrain;
+}
+
 export function createBlindCDAsset(
   envBaseImg: HTMLImageElement | null,
   initialProps: BlindCDProps
@@ -838,15 +963,23 @@ export function createBlindCDAsset(
   const envelopeGroup = new THREE.Group();
   envelopeGroup.name = 'Envelope';
 
+  const paperGrain = getPaperGrainTextures();
+
   const envFrontMat = new THREE.MeshStandardMaterial({
     map: makeEnvelopeFrontTexture(envBaseImg, props),
+    normalMap: paperGrain.normalMap,
+    normalScale: new THREE.Vector2(0.45, 0.45),
+    roughnessMap: paperGrain.roughnessMap,
     roughness: 0.96,
     metalness: 0.0,
     side: THREE.FrontSide,
   });
   const envBackMat = new THREE.MeshStandardMaterial({
     map: makeEnvelopeBackTexture(props),
-    roughness: 0.92,
+    normalMap: paperGrain.normalMap,
+    normalScale: new THREE.Vector2(0.45, 0.45),
+    roughnessMap: paperGrain.roughnessMap,
+    roughness: 0.94,
     metalness: 0.02,
     side: THREE.FrontSide,
   });
@@ -873,7 +1006,10 @@ export function createBlindCDAsset(
   updateSealGeometry(sealGeom, 0, envH);
   const sealFrontMat = new THREE.MeshStandardMaterial({
     map: makeSealStickerTexture(props),
-    roughness: 0.78,
+    normalMap: paperGrain.normalMap,
+    normalScale: new THREE.Vector2(0.24, 0.24),
+    roughnessMap: paperGrain.roughnessMap,
+    roughness: 0.8,
     metalness: 0.02,
     transparent: true,
     opacity: 1,
