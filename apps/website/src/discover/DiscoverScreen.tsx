@@ -73,17 +73,6 @@ function DiscoverCloseFocusButton() {
   );
 }
 
-function DiscoverBrandTitle() {
-  return <span {...stylexProps(styles.brandPill)}>BLIND CD</span>;
-}
-
-function DiscoverFocusStatusTitle() {
-  const { focusedUnsealed } = useDiscover().state;
-  return (
-    <span {...stylexProps(styles.brandPill)}>{focusedUnsealed ? "NOW PLAYING" : "SEALED"}</span>
-  );
-}
-
 function DiscoverQuotaBadge() {
   const { remaining, authenticated } = useDiscover().state;
   const { openQuotaGate } = useDiscover().actions;
@@ -231,8 +220,6 @@ const Discover = defineCompound({
   ChromeEnd: DiscoverChromeEnd,
   BackLink: DiscoverBackLink,
   CloseFocusButton: DiscoverCloseFocusButton,
-  BrandTitle: DiscoverBrandTitle,
-  FocusStatusTitle: DiscoverFocusStatusTitle,
   QuotaBadge: DiscoverQuotaBadge,
   ShuffleButton: DiscoverShuffleButton,
   MuteButton: DiscoverMuteButton,
@@ -256,7 +243,6 @@ export function DiscoverScreen() {
             <Discover.BackLink />
           </Discover.ChromeStart>
           <Discover.ChromeCenter>
-            <Discover.BrandTitle />
             <Discover.QuotaBadge />
           </Discover.ChromeCenter>
           <Discover.ChromeEnd>
@@ -272,9 +258,7 @@ export function DiscoverScreen() {
             <Discover.ChromeStart>
               <Discover.CloseFocusButton />
             </Discover.ChromeStart>
-            <Discover.ChromeCenter>
-              <Discover.FocusStatusTitle />
-            </Discover.ChromeCenter>
+            <Discover.ChromeCenter>{null}</Discover.ChromeCenter>
             <Discover.ChromeEnd>
               <Discover.MuteButton />
             </Discover.ChromeEnd>
@@ -328,12 +312,6 @@ const styles = create({
     gap: 4,
     alignItems: "center",
     justifyContent: "center",
-  },
-  brandPill: {
-    fontSize: 11,
-    fontWeight: 700,
-    color: "rgba(245, 241, 234, 0.88)",
-    letterSpacing: "0.18em",
   },
   quotaPill: {
     paddingBlock: 2,
