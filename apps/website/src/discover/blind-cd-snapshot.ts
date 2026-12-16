@@ -84,7 +84,7 @@ async function createSharedRig(): Promise<SharedRendererRig | null> {
   scene.add(lampLight);
 
   const root = new Group();
-  root.rotation.set(0.04, -0.14, 0);
+  root.rotation.set(0, 0, 0);
 
   const envW = 3.6;
   const envH = 3.48;

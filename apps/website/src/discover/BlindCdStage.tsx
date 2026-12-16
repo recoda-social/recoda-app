@@ -248,11 +248,10 @@ function mountBlindCdScene({
       st.pointerY += (st.targetPointerY - st.pointerY) * lerp;
 
       const tSec = now / 1000;
-      const baseY = st.mode === "focused" ? -0.08 : -0.14;
-      const idleY = st.reducedMotion ? baseY : baseY + Math.sin(tSec * 0.9) * 0.045;
-      const idleX = st.reducedMotion ? 0.04 : 0.04 + Math.cos(tSec * 0.7) * 0.02;
-      asset.root.rotation.y = idleY + st.pointerX * 0.24;
-      asset.root.rotation.x = idleX + st.pointerY * 0.14;
+      const idleY = st.reducedMotion ? 0 : Math.sin(tSec * 0.9) * 0.025;
+      const idleX = st.reducedMotion ? 0 : Math.cos(tSec * 0.7) * 0.012;
+      asset.root.rotation.y = idleY + st.pointerX * 0.22;
+      asset.root.rotation.x = idleX + st.pointerY * 0.12;
 
       asset.update(dt);
       renderer.render(scene, camera);
