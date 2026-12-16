@@ -273,6 +273,11 @@ function mountBlindCdScene({
     };
     updateSize();
 
+    // 初回の 3D フレームを正面 (0,0,0) で描画し終えてから ready を通知し、ゴースト画像からの切替グリッチを防ぐ
+    asset.root.rotation.set(0, 0, 0);
+    asset.update(0);
+    renderer.render(scene, camera);
+
     resizeObserver = new ResizeObserver(updateSize);
     resizeObserver.observe(container);
     onStatus("ready");
@@ -286,7 +291,8 @@ function mountBlindCdScene({
       });
     }
 
-    let lastTime = performance.now();
+    const mountStart = performance.now();
+    let lastTime = mountStart;
     const tick = (now: number) => {
       if (cancelled || !renderer || !asset) {
         return;
@@ -315,10 +321,11 @@ function mountBlindCdScene({
       st.pointerX += st.velX * dt;
       st.pointerY += st.velY * dt;
 
-      const tSec = now / 1000;
-      // 立体感が伝わる穏やかな揺れ＋指／ポインター位置に合わせた追従チルト
-      const idleY = st.reducedMotion ? 0 : Math.sin(tSec * 1.1) * 0.045;
-      const idleX = st.reducedMotion ? 0 : Math.cos(tSec * 0.85) * 0.022;
+      // 切替直後はスナップショットと同じ正面 (0,0,0) から始め、450ms かけて穏やかな揺れへ自然に移行する
+      const elapsedSec = (now - mountStart) / 1000;
+      const idleBlend = Math.min(1, elapsedSec / 0.45);
+      const idleY = st.reducedMotion ? 0 : Math.sin(elapsedSec * 1.1) * 0.045 * idleBlend;
+      const idleX = st.reducedMotion ? 0 : Math.sin(elapsedSec * 0.85) * 0.022 * idleBlend;
       asset.root.rotation.y = idleY + st.pointerX * 0.34;
       asset.root.rotation.x = idleX + st.pointerY * 0.24;
 
@@ -657,7 +664,6 @@ const styles = create({
     position: "absolute",
     inset: 0,
     opacity: 0,
-    transition: "opacity 220ms ease",
   },
   canvasReady: {
     opacity: 1,

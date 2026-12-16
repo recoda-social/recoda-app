@@ -26,7 +26,8 @@ import {
 } from "./blindCd/createBlindCDAsset";
 
 const ENVELOPE_BASE_URL = "/assets/envelope_blank_sticker.jpg";
-const SNAPSHOT_SIZE = 560;
+// Retina（2x〜3x）端末でも感想シート・シールの文字がくっきり見える解像度でスナップショットを生成する
+const SNAPSHOT_SIZE = 920;
 
 type SharedRendererRig = {
   renderer: WebGLRenderer;
@@ -175,8 +176,11 @@ function yieldTick(lowPriority: boolean): Promise<void> {
 
 async function renderOne(rig: SharedRendererRig, post: PostView): Promise<string | null> {
   const cdProps = postToBlindCDProps(post, null);
+  const maxAniso = Math.min(4, rig.renderer.capabilities.getMaxAnisotropy());
   const nextEnvTex = makeEnvelopeFrontTexture(rig.envBaseImg, cdProps);
+  nextEnvTex.anisotropy = maxAniso;
   const nextSealTex = makeSealStickerTexture(cdProps);
+  nextSealTex.anisotropy = maxAniso;
 
   if (rig.envFrontMat.map) {
     rig.envFrontMat.map.dispose();

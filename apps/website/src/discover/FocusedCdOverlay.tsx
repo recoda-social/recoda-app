@@ -323,8 +323,8 @@ const styles = create({
   focusStageInner: {
     position: "absolute",
     inset: 0,
+    zIndex: 1,
     opacity: 0,
-    transition: `opacity 140ms ${motion.easeOut}`,
   },
   focusStageInnerVisible: {
     opacity: 1,
@@ -337,7 +337,7 @@ const styles = create({
     pointerEvents: "none",
     userSelect: "none",
     objectFit: "contain",
-    transition: `transform ${FLIP_DURATION_MS}ms ${motion.easeOut}, opacity 140ms ease`,
+    transition: `transform ${FLIP_DURATION_MS}ms ${motion.easeOut}, opacity 110ms ease`,
     willChange: "transform, opacity",
   },
   focusGhostFrom: (dx: number, dy: number, scale: number) => ({
