@@ -1,34 +1,105 @@
 import { create, props as stylexProps } from "@stylexjs/stylex";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { useEffect } from "react";
-import type { ReactNode, RefObject } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import type { PostView } from "#/lib/posts";
+import { getCachedBlindCdSnapshot, renderBlindCdSnapshot } from "./blind-cd-snapshot";
+import { useDiscover } from "./DiscoverContext";
 
 const ESTIMATED_CARD_HEIGHT = 468;
 const FEED_PAD_TOP = 72;
 const FEED_PAD_BOTTOM = 120;
 
 /**
- * `@tanstack/react-virtual` の `useVirtualizer()` だけを隔離した薄い仮想スクロールコンポーネント。
+ * 連続スクロール一覧の 1 枚。
+ * 単一の共有 WebGL コンテキストで生成した 3D スナップショット画像をキャッシュ表示するため、
+ * スクロール中の WebGL コンテキスト生成・破棄がなく 120fps で滑らかに動く。
+ */
+function BlindCdFeedCard({ post }: { post: PostView }) {
+  const { selectPost } = useDiscover().actions;
+  const [src, setSrc] = useState<string | null>(() => getCachedBlindCdSnapshot(post.id));
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
+  const imgRef = useRef<HTMLImageElement | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void renderBlindCdSnapshot(post).then((url) => {
+      if (!cancelled && url) {
+        setSrc(url);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [post]);
+
+  const applyMouseTilt = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (e.pointerType !== "mouse") {
+      return;
+    }
+    const rect = e.currentTarget.getBoundingClientRect();
+    const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+    setTilt({
+      rx: Math.max(-1, Math.min(1, -ny)) * 8,
+      ry: Math.max(-1, Math.min(1, nx)) * 10,
+    });
+  };
+
+  const resetTilt = () => {
+    setTilt({ rx: 0, ry: 0 });
+  };
+
+  const handleClick = () => {
+    resetTilt();
+    const rect = imgRef.current?.getBoundingClientRect() ?? null;
+    selectPost({
+      post,
+      originRect: rect
+        ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
+        : null,
+      snapshotUrl: src,
+    });
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={handleClick}
+      onPointerMove={applyMouseTilt}
+      onPointerLeave={resetTilt}
+      aria-label="タップしてこのブラインド CD を中央に表示"
+      {...stylexProps(styles.feedCardButton)}
+    >
+      {src ? (
+        <img
+          ref={imgRef}
+          data-blind-card-img=""
+          src={src}
+          alt=""
+          decoding="async"
+          draggable={false}
+          {...stylexProps(
+            styles.feedCardImg,
+            tilt.rx !== 0 || tilt.ry !== 0 ? styles.feedCardImgTilted(tilt.rx, tilt.ry) : null,
+          )}
+        />
+      ) : null}
+    </button>
+  );
+}
+
+/**
+ * `@tanstack/react-virtual` の `useVirtualizer()` だけを隔離した仮想スクロールコンポーネント。
  * `useVirtualizer()` は React Compiler 非互換 API のため、このコンポーネントだけ `"use no memo"` で
  * 最適化から外し、親の DiscoverScreen や各カード本体は React Compiler の最適化を維持する。
  */
-export function BlindCdVirtualFeed({
-  scrollerRef,
-  posts,
-  hasMore,
-  onNeedMore,
-  renderCard,
-  footer,
-}: {
-  scrollerRef: RefObject<HTMLDivElement | null>;
-  posts: ReadonlyArray<PostView>;
-  hasMore: boolean;
-  onNeedMore: () => void;
-  renderCard: (post: PostView) => ReactNode;
-  footer: ReactNode;
-}) {
+export function BlindCdVirtualFeed({ children }: { children?: ReactNode }) {
   "use no memo";
+
+  const { posts, hasMore } = useDiscover().state;
+  const { loadMore } = useDiscover().actions;
+  const { scrollerRef } = useDiscover().meta;
 
   // oxlint-disable-next-line react/incompatible-library
   const rowVirtualizer = useVirtualizer({
@@ -45,9 +116,9 @@ export function BlindCdVirtualFeed({
 
   useEffect(() => {
     if (posts.length > 0 && lastVisibleIndex >= posts.length - 6 && hasMore) {
-      onNeedMore();
+      loadMore();
     }
-  }, [lastVisibleIndex, posts.length, hasMore, onNeedMore]);
+  }, [lastVisibleIndex, posts.length, hasMore, loadMore]);
 
   // スクロール中も途切れない passive touch リスナーで、指の下にあるカードを 0 再描画で 3D チルトさせる
   useEffect(() => {
@@ -153,12 +224,12 @@ export function BlindCdVirtualFeed({
               key={post.id}
               {...stylexProps(styles.virtualRow(virtualRow.start, virtualRow.size))}
             >
-              {renderCard(post)}
+              <BlindCdFeedCard post={post} />
             </div>
           );
         })}
       </div>
-      {footer}
+      {children}
     </div>
   );
 }
@@ -188,5 +259,32 @@ const styles = create({
     width: "100%",
     height,
     transform: `translate3d(0, ${top}px, 0)`,
+  }),
+  feedCardButton: {
+    WebkitTapHighlightColor: "transparent",
+    display: "grid",
+    placeItems: "center",
+    width: "min(100%, 480px)",
+    height: "100%",
+    padding: 0,
+    touchAction: "pan-y",
+    cursor: "pointer",
+    outline: "none",
+    backgroundColor: "transparent",
+    borderStyle: "none",
+  },
+  feedCardImg: {
+    width: "min(98vw, 460px)",
+    height: "min(98vw, 460px)",
+    pointerEvents: "none",
+    userSelect: "none",
+    objectFit: "contain",
+    transform: "perspective(900px) rotateX(0deg) rotateY(0deg) scale(1)",
+    transition: "transform 480ms cubic-bezier(0.16, 1, 0.3, 1)",
+    willChange: "transform",
+  },
+  feedCardImgTilted: (rx: number, ry: number) => ({
+    transform: `perspective(900px) rotateX(${rx}deg) rotateY(${ry}deg) scale(1.015)`,
+    transition: "transform 110ms cubic-bezier(0.22, 1, 0.36, 1)",
   }),
 });

@@ -21,6 +21,7 @@ import { postToBlindCDProps } from "./blind-cd-props";
 import { blindCdSfx } from "./blind-cd-sfx";
 import { createBlindCDAsset, loadImage } from "./blindCd/createBlindCDAsset";
 import type { BlindCDAssetInstance } from "./blindCd/createBlindCDAsset";
+import { useDiscover } from "./DiscoverContext";
 
 const ENVELOPE_BASE_URL = "/assets/envelope_blank_sticker.jpg";
 const CAMERA_FOV = 36;
@@ -35,10 +36,7 @@ function getEnvelopeBaseImage(): Promise<HTMLImageElement | null> {
   return envelopeBaseImgPromise;
 }
 
-type StageMode = "feed" | "focused";
-
 type StageAnimState = {
-  mode: StageMode;
   unsealed: boolean;
   playing: boolean;
   reducedMotion: boolean;
@@ -58,16 +56,15 @@ type SceneHandle = {
   camera: PerspectiveCamera;
 };
 
-function computeCameraPlacement(width: number, height: number, mode: StageMode, unsealed: boolean) {
+function computeCameraPlacement(width: number, height: number, unsealed: boolean) {
   const aspect = Math.max(0.35, width / Math.max(1, height));
-  // focused かつ開封後は CD カバー（上）と封筒の感想全体（下）が一回り大きく収まる距離にする
-  const expanded = mode === "focused" && unsealed;
-  const requiredHeight = expanded ? 6.55 : 3.72;
-  const requiredWidth = expanded ? 3.72 : 3.68;
+  // 開封後は CD カバー（上）と封筒の感想全体（下）が一回り大きく収まる距離にする
+  const requiredHeight = unsealed ? 6.55 : 3.72;
+  const requiredWidth = unsealed ? 3.72 : 3.68;
   const zForHeight = requiredHeight / (2 * TAN_HALF_FOV);
   const zForWidth = requiredWidth / (2 * TAN_HALF_FOV * aspect);
   return {
-    y: expanded ? -0.14 : 0.06,
+    y: unsealed ? -0.14 : 0.06,
     z: Math.min(15, Math.max(zForHeight, zForWidth)),
   };
 }
@@ -217,12 +214,7 @@ function mountBlindCdScene({
       const w = Math.max(1, container.clientWidth);
       const h = Math.max(1, container.clientHeight);
       camera.aspect = w / h;
-      const placement = computeCameraPlacement(
-        w,
-        h,
-        stateRef.current.mode,
-        stateRef.current.unsealed,
-      );
+      const placement = computeCameraPlacement(w, h, stateRef.current.unsealed);
       camTargetY = placement.y;
       camTargetZ = placement.z;
       camera.position.set(0, camTargetY, camTargetZ);
@@ -256,7 +248,7 @@ function mountBlindCdScene({
       // 開封時にカメラを滑らかに引いて CD カバーと封筒全体が収まる構図へ移す
       const w = Math.max(1, container.clientWidth);
       const h = Math.max(1, container.clientHeight);
-      const placement = computeCameraPlacement(w, h, st.mode, st.unsealed);
+      const placement = computeCameraPlacement(w, h, st.unsealed);
       camTargetY = placement.y;
       camTargetZ = placement.z;
       const camLerp = 1 - Math.exp(-dt * 6);
@@ -305,40 +297,23 @@ function mountBlindCdScene({
 
 type BlindCdStageProps = {
   post: PostView;
-  mode: StageMode;
-  mounted: boolean;
-  unsealed: boolean;
-  playing: boolean;
-  onTap: () => void;
   onReady?: () => void;
-  onPeelComplete?: () => void;
   onPeelingChange?: (peeling: boolean) => void;
 };
 
 /**
- * 1 枚のブラインド CD を blind_cd_vite_asset（createBlindCDAsset）で描画するステージ。
- * - mode="feed": 連続スクロール一覧内で封筒全体を見やすく表示
- * - mode="focused": 中央フォーカス時にタップまたはシールのドラッグ剥がしで開封し、
- *   CD カバー（上）と封筒の感想全体（下）が同時に収まる構図へ滑らかに移る
+ * フォーカス中の 1 枚のブラインド CD を blind_cd_vite_asset（createBlindCDAsset）で実時間 3D 描画するステージ。
+ * タップまたはシールのドラッグ剥がしで開封し、CD カバー（上）と封筒の感想全体（下）が同時に収まる構図へ滑らかに移る。
  */
-export function BlindCdStage({
-  post,
-  mode,
-  mounted,
-  unsealed,
-  playing,
-  onTap,
-  onReady,
-  onPeelComplete,
-  onPeelingChange,
-}: BlindCdStageProps) {
+export function BlindCdStage({ post, onReady, onPeelingChange }: BlindCdStageProps) {
+  const { focusedUnsealed: unsealed, focusedPlaying: playing } = useDiscover().state;
+  const { unsealFocused, toggleFocusedPlay } = useDiscover().actions;
   const containerRef = useRef<HTMLDivElement | null>(null);
   const handleRef = useRef<SceneHandle | null>(null);
   const reducedMotion = useReducedMotion();
   const [status, setStatus] = useState<StageStatus>("loading");
 
   const stateRef = useRef<StageAnimState>({
-    mode,
     unsealed,
     playing,
     reducedMotion,
@@ -364,11 +339,10 @@ export function BlindCdStage({
   const suppressClickRef = useRef(false);
 
   useEffect(() => {
-    stateRef.current.mode = mode;
     stateRef.current.unsealed = unsealed;
     stateRef.current.playing = playing;
     stateRef.current.reducedMotion = reducedMotion;
-  }, [mode, unsealed, playing, reducedMotion]);
+  }, [unsealed, playing, reducedMotion]);
 
   useEffect(() => {
     const asset = handleRef.current?.asset;
@@ -380,9 +354,6 @@ export function BlindCdStage({
   }, [unsealed, status]);
 
   useEffect(() => {
-    if (!mounted) {
-      return;
-    }
     const container = containerRef.current;
     if (!container) {
       return;
@@ -399,7 +370,7 @@ export function BlindCdStage({
         }
       },
     });
-  }, [mounted, post, onReady]);
+  }, [post, onReady]);
 
   const updateTiltFromPointer = (e: ReactPointerEvent<HTMLButtonElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -416,10 +387,6 @@ export function BlindCdStage({
     pointerStartRef.current = { x: e.clientX, y: e.clientY };
     lastRubPointRef.current = { x: e.clientX, y: e.clientY, t: e.timeStamp };
     suppressClickRef.current = false;
-    if (mode !== "focused") {
-      hitCdRef.current = false;
-      return;
-    }
     const rect = e.currentTarget.getBoundingClientRect();
     // 3D CD 本体を触っている間はチルト／シール剥がし操作とみなし、親のスワイプ戻しを抑止する
     const hitCd = hitTestCdObject(e.clientX, e.clientY, rect, handleRef.current);
@@ -478,12 +445,7 @@ export function BlindCdStage({
     }
 
     // カバー表面をドラッグした時の紙こすれ音（フォーカス中は 3D レイキャスト境界にかかわらずカバー操作に追従）
-    if (
-      mode === "focused" &&
-      pointerStartRef.current &&
-      lastRubPointRef.current &&
-      (hitCdRef.current || !unsealed)
-    ) {
+    if (pointerStartRef.current && lastRubPointRef.current && (hitCdRef.current || !unsealed)) {
       const stepDist = Math.hypot(
         e.clientX - lastRubPointRef.current.x,
         e.clientY - lastRubPointRef.current.y,
@@ -516,7 +478,7 @@ export function BlindCdStage({
     asset?.setManualSealPeel(null);
 
     if (!cancelled && drag.active && drag.progress >= PEEL_COMMIT_THRESHOLD) {
-      onPeelComplete?.();
+      unsealFocused("peel");
     }
   };
 
@@ -531,16 +493,18 @@ export function BlindCdStage({
       suppressClickRef.current = false;
       return;
     }
-    onTap();
+    if (unsealed) {
+      toggleFocusedPlay();
+    } else {
+      unsealFocused("tap");
+    }
   };
 
   const label = unsealed
     ? playing
       ? `${post.song?.title ?? "曲"} を一時停止`
       : `${post.song?.title ?? "曲"} を再生`
-    : mode === "focused"
-      ? "シールを上にドラッグ、またはタップして開封して曲を聴く"
-      : "タップしてこのブラインド CD を中央に表示";
+    : "シールを上にドラッグ、またはタップして開封して曲を聴く";
 
   return (
     <button
@@ -554,7 +518,7 @@ export function BlindCdStage({
       onPointerCancel={(e) => finishPeelDrag(e, true)}
       onPointerLeave={handlePointerLeave}
       aria-label={label}
-      {...stylexProps(styles.stageButton, mode === "focused" && styles.stageButtonFocused)}
+      {...stylexProps(styles.stageButton)}
     >
       <div
         ref={containerRef}
@@ -574,14 +538,11 @@ const styles = create({
     height: "100%",
     padding: 0,
     color: "inherit",
-    touchAction: "pan-y",
+    touchAction: "none",
     cursor: "pointer",
     outline: "none",
     backgroundColor: "transparent",
     borderStyle: "none",
-  },
-  stageButtonFocused: {
-    touchAction: "none",
   },
   canvasHost: {
     position: "absolute",
