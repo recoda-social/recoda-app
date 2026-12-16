@@ -21,6 +21,7 @@ export function useBlindFeed() {
 
   const inFlightRef = useRef(false);
   const seenIdsRef = useRef<Array<string>>([]);
+  const pinnedPostRef = useRef<PostView | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -39,8 +40,10 @@ export function useBlindFeed() {
         return;
       }
       const incoming = result.posts.filter((p) => p.song !== null);
-      seenIdsRef.current = incoming.map((p) => p.id);
-      setPosts(incoming);
+      const pinned = pinnedPostRef.current;
+      const merged = pinned ? [pinned, ...incoming.filter((p) => p.id !== pinned.id)] : incoming;
+      seenIdsRef.current = merged.map((p) => p.id);
+      setPosts(merged);
       setErrorMessage(null);
       setHasMore(incoming.length >= BATCH_SIZE);
       setIsLoading(false);
@@ -79,7 +82,16 @@ export function useBlindFeed() {
     });
   }, [hasMore]);
 
+  const prependPost = useCallback((post: PostView) => {
+    pinnedPostRef.current = post;
+    if (!seenIdsRef.current.includes(post.id)) {
+      seenIdsRef.current = [post.id, ...seenIdsRef.current];
+    }
+    setPosts((prev) => [post, ...prev.filter((item) => item.id !== post.id)]);
+  }, []);
+
   const reload = useCallback(() => {
+    pinnedPostRef.current = null;
     setIsLoading(true);
     setHasMore(true);
     setErrorMessage(null);
@@ -108,6 +120,7 @@ export function useBlindFeed() {
     hasMore,
     errorMessage,
     loadMore,
+    prependPost,
     reload,
   };
 }
