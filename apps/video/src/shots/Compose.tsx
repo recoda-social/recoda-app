@@ -14,14 +14,14 @@ import { StatusBar } from "../ui/StatusBar";
  * 縦軸回転（rotateY）は 0 に固定し、冒頭で横軸（rotateX）だけ奥へ倒してから入力を始める。
  */
 const TILT_FRAMES = 32; // 約 1.07 秒かけて横軸で奥に回転
-const TYPING_START = 36; // 回転が落ち着いてから打ち始め
-const SEND_AT = TYPING_START + TYPING_FRAMES + 16; // 152f (5.07s) -> duration 177f (5.90s), 送信後 0.83 秒でカット
+const TYPING_START = 0; // 傾き始めと同時に最初から入力を開始
+const SEND_AT = TYPING_START + TYPING_FRAMES + 16; // 116f (3.87s) -> duration 141f (4.70s), 送信後 0.83 秒でカット
 
-/** 入力：正面に近い角度から横軸でゆっくり奥へ倒し（v4 の見下ろし角）、約 130 字の感想の末尾を打ち切って送る。 */
+/** 入力：以前の初期角度から横軸でゆっくり奥へ倒しながら、最初から約 130 字の感想の末尾を打ち切って送る。 */
 export function Compose() {
   const frame = useCurrentFrame();
   const tilt = progress(frame, 0, TILT_FRAMES, easeInOutLong);
-  const drift = progress(frame, TILT_FRAMES, SHOTS.compose.duration);
+  const drift = progress(frame, 0, SHOTS.compose.duration);
   const typing = typingAt(frame - TYPING_START);
   const sent = frame >= SEND_AT;
 

@@ -101,7 +101,7 @@ function buildSteps(): StepPlan {
 
 const { steps: STEPS, length: TYPING_LENGTH } = buildSteps();
 
-/** 打ち始めから打ち終わりまでのフレーム数（103f = 3.43 秒）。 */
+/** 打ち始めから打ち終わりまでのフレーム数（100f = 3.33 秒）。 */
 export const TYPING_FRAMES = Math.ceil(TYPING_LENGTH);
 
 function candidatesFor(segment: Segment, kana: string): Array<string> {
