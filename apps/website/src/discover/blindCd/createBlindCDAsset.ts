@@ -133,8 +133,8 @@ export function makeEnvelopeFrontTexture(
   ctx.fillRect(sx, sy, sw, sh);
   ctx.restore();
 
-  ctx.fillStyle = '#241e1d';
-  ctx.font = '600 48px Georgia, "Times New Roman", serif';
+  ctx.fillStyle = '#090707';
+  ctx.font = '700 48px Georgia, "Times New Roman", serif';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
   ctx.fillText(props.catalogNo || 'No. 0001', sx + 44, sy + 42);
@@ -144,8 +144,8 @@ export function makeEnvelopeFrontTexture(
   const lineH = Math.round(fontSize * 1.56);
   const maxLines = reviewLen <= 60 ? 7 : reviewLen <= 105 ? 8 : 9;
 
-  ctx.fillStyle = '#1f1918';
-  ctx.font = `500 ${fontSize}px "Hiragino Mincho ProN", "Yu Mincho", serif`;
+  ctx.fillStyle = '#070505';
+  ctx.font = `600 ${fontSize}px "Hiragino Mincho ProN", "Yu Mincho", serif`;
   const reviewLines = wrapJapaneseText(ctx, props.review, sw - 92).slice(0, maxLines);
   const blockH = reviewLines.length * lineH;
   const bodyTop = sy + 132;
@@ -155,12 +155,12 @@ export function makeEnvelopeFrontTexture(
     ctx.fillText(line, sx + 46, startY + idx * lineH);
   });
 
-  drawBarcode(ctx, sx + 44, sy + sh - 96, 220, 46, props.barcodeDigits || '4988001024809', '#211c1b');
+  drawBarcode(ctx, sx + 44, sy + sh - 96, 220, 46, props.barcodeDigits || '4988001024809', '#090707');
 
   const badgeW = 246, badgeH = 52;
   const bx = sx + sw - badgeW - 44;
   const by = sy + sh - 94;
-  ctx.fillStyle = '#2c2726';
+  ctx.fillStyle = '#110e0e';
   ctx.fillRect(bx, by, badgeW, badgeH);
   ctx.fillStyle = '#f6f2ea';
   ctx.font = '600 24px "Inter", sans-serif';
@@ -839,8 +839,8 @@ export function createBlindCDAsset(
 
   const envFrontMat = new THREE.MeshStandardMaterial({
     map: makeEnvelopeFrontTexture(envBaseImg, props),
-    roughness: 0.9,
-    metalness: 0.02,
+    roughness: 0.96,
+    metalness: 0.0,
     side: THREE.FrontSide,
   });
   const envBackMat = new THREE.MeshStandardMaterial({

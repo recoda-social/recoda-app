@@ -60,7 +60,7 @@ async function createSharedRig(): Promise<SharedRendererRig | null> {
 
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.28;
+  renderer.toneMappingExposure = 1.18;
   renderer.setPixelRatio(1);
   renderer.setSize(SNAPSHOT_SIZE, SNAPSHOT_SIZE, false);
 
@@ -79,7 +79,7 @@ async function createSharedRig(): Promise<SharedRendererRig | null> {
   const rimLight = new DirectionalLight(0xff_e4_c4, 0.7);
   rimLight.position.set(1.5, 3.2, -5.0);
   scene.add(rimLight);
-  const lampLight = new PointLight(0xff_f2_df, 1.6, 18, 1.5);
+  const lampLight = new PointLight(0xff_f2_df, 1.0, 18, 1.5);
   lampLight.position.set(0, 1.6, 5.2);
   scene.add(lampLight);
 
@@ -89,8 +89,8 @@ async function createSharedRig(): Promise<SharedRendererRig | null> {
   const envW = 3.6;
   const envH = 3.48;
   const envFrontMat = new MeshStandardMaterial({
-    roughness: 0.9,
-    metalness: 0.02,
+    roughness: 0.96,
+    metalness: 0,
     side: FrontSide,
   });
   const envInnerMat = new MeshStandardMaterial({

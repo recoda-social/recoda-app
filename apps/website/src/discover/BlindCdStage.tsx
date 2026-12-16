@@ -157,7 +157,7 @@ function mountBlindCdScene({
 
     renderer.outputColorSpace = SRGBColorSpace;
     renderer.toneMapping = ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.28;
+    renderer.toneMappingExposure = 1.18;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 
     const scene = new Scene();
@@ -175,7 +175,7 @@ function mountBlindCdScene({
     const rimLight = new DirectionalLight(0xff_e4_c4, 0.7);
     rimLight.position.set(1.5, 3.2, -5.0);
     scene.add(rimLight);
-    const lampLight = new PointLight(0xff_f2_df, 1.6, 18, 1.5);
+    const lampLight = new PointLight(0xff_f2_df, 1.0, 18, 1.5);
     lampLight.position.set(0, 1.6, 5.2);
     scene.add(lampLight);
 
