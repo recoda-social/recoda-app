@@ -624,11 +624,13 @@ const styles = create({
     pointerEvents: "none",
     userSelect: "none",
     objectFit: "contain",
-    transition: `transform 260ms ${motion.easeOut}`,
+    transform: "perspective(900px) rotateX(0deg) rotateY(0deg) scale(1)",
+    transition: "transform 480ms cubic-bezier(0.16, 1, 0.3, 1)",
+    willChange: "transform",
   },
   feedCardImgTilted: (rx: number, ry: number) => ({
     transform: `perspective(900px) rotateX(${rx}deg) rotateY(${ry}deg) scale(1.015)`,
-    transition: "transform 80ms ease-out",
+    transition: "transform 110ms cubic-bezier(0.22, 1, 0.36, 1)",
   }),
   focusOverlay: {
     position: "fixed",

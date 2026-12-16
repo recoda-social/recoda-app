@@ -43,8 +43,11 @@ type StageAnimState = {
   reducedMotion: boolean;
   pointerX: number;
   pointerY: number;
+  velX: number;
+  velY: number;
   targetPointerX: number;
   targetPointerY: number;
+  touching: boolean;
 };
 
 type StageStatus = "loading" | "ready" | "error";
@@ -259,9 +262,15 @@ function mountBlindCdScene({
       camera.position.y += (camTargetY - camera.position.y) * camLerp;
       camera.position.z += (camTargetZ - camera.position.z) * camLerp;
 
-      const lerp = 1 - Math.exp(-dt * 8);
-      st.pointerX += (st.targetPointerX - st.pointerX) * lerp;
-      st.pointerY += (st.targetPointerY - st.pointerY) * lerp;
+      // 2 次のバネ物理（接触中は追従性高く、指を離すと滑らかに減衰して正面へ収束）
+      const stiffness = st.touching ? 120 : 68;
+      const damping = st.touching ? 18 : 13.5;
+      const ax = (st.targetPointerX - st.pointerX) * stiffness - st.velX * damping;
+      const ay = (st.targetPointerY - st.pointerY) * stiffness - st.velY * damping;
+      st.velX += ax * dt;
+      st.velY += ay * dt;
+      st.pointerX += st.velX * dt;
+      st.pointerY += st.velY * dt;
 
       const tSec = now / 1000;
       // 立体感が伝わる穏やかな揺れ＋指／ポインター位置に合わせた追従チルト
@@ -334,8 +343,11 @@ export function BlindCdStage({
     reducedMotion,
     pointerX: 0,
     pointerY: 0,
+    velX: 0,
+    velY: 0,
     targetPointerX: 0,
     targetPointerY: 0,
+    touching: false,
   });
 
   const peelDragRef = useRef<{
@@ -390,6 +402,7 @@ export function BlindCdStage({
     const rect = e.currentTarget.getBoundingClientRect();
     const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+    stateRef.current.touching = true;
     stateRef.current.targetPointerX = Math.max(-1, Math.min(1, nx));
     stateRef.current.targetPointerY = Math.max(-1, Math.min(1, ny));
   };
@@ -458,6 +471,7 @@ export function BlindCdStage({
 
   const finishPeelDrag = (e: ReactPointerEvent<HTMLButtonElement>, cancelled: boolean) => {
     pointerStartRef.current = null;
+    stateRef.current.touching = false;
     stateRef.current.targetPointerX = 0;
     stateRef.current.targetPointerY = 0;
     onPeelingChange?.(false);
@@ -477,6 +491,7 @@ export function BlindCdStage({
   };
 
   const handlePointerLeave = () => {
+    stateRef.current.touching = false;
     stateRef.current.targetPointerX = 0;
     stateRef.current.targetPointerY = 0;
   };

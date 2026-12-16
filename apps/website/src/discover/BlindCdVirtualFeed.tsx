@@ -60,10 +60,13 @@ export function BlindCdVirtualFeed({
     let lastX = 0;
     let lastY = 0;
 
+    const REST_TRANSFORM = "perspective(900px) rotateX(0deg) rotateY(0deg) scale(1)";
+    const RELEASE_TRANSITION = "transform 480ms cubic-bezier(0.16, 1, 0.3, 1)";
+
     const clearTilt = () => {
       if (activeImg) {
-        activeImg.style.transition = "";
-        activeImg.style.transform = "";
+        activeImg.style.transition = RELEASE_TRANSITION;
+        activeImg.style.transform = REST_TRANSFORM;
         activeImg = null;
       }
     };
@@ -87,8 +90,8 @@ export function BlindCdVirtualFeed({
         }
       }
       if (activeImg && activeImg !== hit) {
-        activeImg.style.transition = "";
-        activeImg.style.transform = "";
+        activeImg.style.transition = RELEASE_TRANSITION;
+        activeImg.style.transform = REST_TRANSFORM;
       }
       activeImg = hit;
       if (hit && hitRect) {
@@ -96,7 +99,7 @@ export function BlindCdVirtualFeed({
         const ny = Math.max(-1, Math.min(1, ((lastY - hitRect.top) / hitRect.height) * 2 - 1));
         const rx = -ny * 9;
         const ry = nx * 11;
-        hit.style.transition = "transform 70ms ease-out";
+        hit.style.transition = "transform 110ms cubic-bezier(0.22, 1, 0.36, 1)";
         hit.style.transform = `perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) scale(1.015)`;
       }
     };
