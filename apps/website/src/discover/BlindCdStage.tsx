@@ -18,6 +18,7 @@ import { artworkUrl } from "#/lib/musickit";
 import type { PostView } from "#/lib/posts";
 import { useReducedMotion } from "#/reel/use-reduced-motion";
 import { postToBlindCDProps } from "./blind-cd-props";
+import { blindCdSfx } from "./blind-cd-sfx";
 import { createBlindCDAsset, loadImage } from "./blindCd/createBlindCDAsset";
 import type { BlindCDAssetInstance } from "./blindCd/createBlindCDAsset";
 
@@ -358,6 +359,8 @@ export function BlindCdStage({
     hapticFired: boolean;
   } | null>(null);
   const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
+  const lastRubPointRef = useRef<{ x: number; y: number; t: number } | null>(null);
+  const hitCdRef = useRef(false);
   const suppressClickRef = useRef(false);
 
   useEffect(() => {
@@ -408,15 +411,19 @@ export function BlindCdStage({
   };
 
   const handlePointerDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    blindCdSfx.unlock();
     updateTiltFromPointer(e);
     pointerStartRef.current = { x: e.clientX, y: e.clientY };
+    lastRubPointRef.current = { x: e.clientX, y: e.clientY, t: e.timeStamp };
     suppressClickRef.current = false;
     if (mode !== "focused") {
+      hitCdRef.current = false;
       return;
     }
     const rect = e.currentTarget.getBoundingClientRect();
     // 3D CD 本体を触っている間はチルト／シール剥がし操作とみなし、親のスワイプ戻しを抑止する
     const hitCd = hitTestCdObject(e.clientX, e.clientY, rect, handleRef.current);
+    hitCdRef.current = hitCd;
     if (hitCd) {
       onPeelingChange?.(true);
     }
@@ -454,6 +461,7 @@ export function BlindCdStage({
       if (!drag.active && dy > 6) {
         drag.active = true;
         suppressClickRef.current = true;
+        blindCdSfx.playSealPeel();
       }
       if (drag.active) {
         const nextProgress = Math.max(0, Math.min(1, dy / PEEL_DRAG_DISTANCE_PX));
@@ -466,11 +474,28 @@ export function BlindCdStage({
           }
         }
       }
+      return;
+    }
+
+    // カバー表面をドラッグした時の紙こすれ音
+    if (pointerStartRef.current && hitCdRef.current && lastRubPointRef.current) {
+      const stepDist = Math.hypot(
+        e.clientX - lastRubPointRef.current.x,
+        e.clientY - lastRubPointRef.current.y,
+      );
+      if (stepDist >= 16) {
+        const dt = Math.max(16, e.timeStamp - lastRubPointRef.current.t);
+        const speed = Math.min(1, stepDist / dt / 1.2);
+        blindCdSfx.playCoverTouch(speed);
+        lastRubPointRef.current = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+      }
     }
   };
 
   const finishPeelDrag = (e: ReactPointerEvent<HTMLButtonElement>, cancelled: boolean) => {
     pointerStartRef.current = null;
+    lastRubPointRef.current = null;
+    hitCdRef.current = false;
     stateRef.current.touching = false;
     stateRef.current.targetPointerX = 0;
     stateRef.current.targetPointerY = 0;

@@ -31,6 +31,7 @@ type PreviewPlayerContextValue = {
     togglePlayPause: () => void;
     seek: (timeSec: number) => void;
     close: () => void;
+    setMuted: (muted: boolean) => void;
     preloadAppleMusic: () => void;
     authorizeAppleMusic: () => Promise<boolean>;
     unauthorizeAppleMusic: () => Promise<void>;
@@ -56,7 +57,7 @@ export function PreviewPlayerProvider({ children }: { children: ReactNode }) {
   const { modeRef, playback, setters } = usePlaybackState();
   const connection = useAppleMusicConnection({ modeRef, setters });
   const { getMusic } = connection;
-  const { audioRef, stopPreviewAudio, toggle } = usePreviewAudio({
+  const { audioRef, stopPreviewAudio, toggle, setMuted } = usePreviewAudio({
     modeRef,
     playingId: playback.playingId,
     setters,
@@ -88,6 +89,7 @@ export function PreviewPlayerProvider({ children }: { children: ReactNode }) {
       togglePlayPause,
       seek,
       close,
+      setMuted,
       preloadAppleMusic,
       authorizeAppleMusic,
       unauthorizeAppleMusic,
@@ -98,6 +100,7 @@ export function PreviewPlayerProvider({ children }: { children: ReactNode }) {
       togglePlayPause,
       seek,
       close,
+      setMuted,
       preloadAppleMusic,
       authorizeAppleMusic,
       unauthorizeAppleMusic,

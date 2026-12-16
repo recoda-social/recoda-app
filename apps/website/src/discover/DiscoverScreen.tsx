@@ -1,6 +1,6 @@
 import { create, props as stylexProps } from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useAuth } from "#/auth/AuthContext";
 import { authClient } from "#/lib/auth-client";
 import type { PostView } from "#/lib/posts";
@@ -11,6 +11,7 @@ import {
   prewarmBlindCdSnapshots,
   renderBlindCdSnapshot,
 } from "./blind-cd-snapshot";
+import { blindCdSfx } from "./blind-cd-sfx";
 import { BlindCdStage } from "./BlindCdStage";
 import { BlindCdVirtualFeed } from "./BlindCdVirtualFeed";
 import { useBlindFeed } from "./use-blind-feed";
@@ -22,33 +23,71 @@ const SWIPE_FLICK_MIN_PX = 24;
 const SWIPE_FLICK_SPEED = 0.45;
 const WHEEL_CLOSE_PX = 44;
 
+function DiscoverMuteButton({ muted, onToggle }: { muted: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-pressed={muted}
+      aria-label={muted ? "音を出す" : "音を消す"}
+      {...stylexProps(styles.roundButton)}
+    >
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" />
+        {muted ? (
+          <path
+            d="M16 9.5l5 5M21 9.5l-5 5"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+        ) : (
+          <path
+            d="M15.5 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+        )}
+      </svg>
+    </button>
+  );
+}
+
 function DiscoverChrome({
   backLabel,
   quotaLabel,
   quotaDepleted,
+  muted,
+  onToggleMute,
   onOpenQuotaGate,
   onShuffle,
 }: {
   backLabel: string;
   quotaLabel: string | null;
   quotaDepleted: boolean;
+  muted: boolean;
+  onToggleMute: () => void;
   onOpenQuotaGate: () => void;
   onShuffle: () => void;
 }) {
   return (
     <header {...stylexProps(styles.chrome)}>
-      <Link to="/" aria-label={backLabel} {...stylexProps(styles.roundButton)}>
-        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-          <path
-            d="M15 6l-6 6 6 6"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.1"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      </Link>
+      <div {...stylexProps(styles.chromeLeft)}>
+        <Link to="/" aria-label={backLabel} {...stylexProps(styles.roundButton)}>
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M15 6l-6 6 6 6"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.1"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </Link>
+      </div>
 
       <div {...stylexProps(styles.chromeCenter)}>
         <span {...stylexProps(styles.brandPill)}>BLIND CD</span>
@@ -67,23 +106,26 @@ function DiscoverChrome({
         ) : null}
       </div>
 
-      <button
-        type="button"
-        onClick={onShuffle}
-        aria-label="別のブラインド CD をシャッフルする"
-        {...stylexProps(styles.roundButton)}
-      >
-        <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true">
-          <path
-            d="M4 12a8 8 0 0 1 13.66-5.66L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.66 5.66L4 15.5M4 20v-4.5h4.5"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.9"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      </button>
+      <div {...stylexProps(styles.chromeRight)}>
+        <button
+          type="button"
+          onClick={onShuffle}
+          aria-label="別のブラインド CD をシャッフルする"
+          {...stylexProps(styles.roundButton)}
+        >
+          <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M4 12a8 8 0 0 1 13.66-5.66L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.66 5.66L4 15.5M4 20v-4.5h4.5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.9"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
+        <DiscoverMuteButton muted={muted} onToggle={onToggleMute} />
+      </div>
     </header>
   );
 }
@@ -268,7 +310,9 @@ function FocusedCdOverlay({
   target,
   unsealed,
   playing,
+  muted,
   peelHint,
+  onToggleMute,
   onUnseal,
   onTogglePlay,
   onClose,
@@ -276,8 +320,10 @@ function FocusedCdOverlay({
   target: FocusTarget;
   unsealed: boolean;
   playing: boolean;
+  muted: boolean;
   peelHint: string;
-  onUnseal: () => void;
+  onToggleMute: () => void;
+  onUnseal: (source: "tap" | "peel") => void;
   onTogglePlay: () => void;
   onClose: () => void;
 }) {
@@ -416,28 +462,32 @@ function FocusedCdOverlay({
       )}
     >
       <header {...stylexProps(styles.chrome)}>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="一覧に戻る"
-          {...stylexProps(styles.roundButton)}
-        >
-          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              d="M6 6l12 12M18 6L6 18"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.1"
-              strokeLinecap="round"
-            />
-          </svg>
-        </button>
+        <div {...stylexProps(styles.chromeLeft)}>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="一覧に戻る"
+            {...stylexProps(styles.roundButton)}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M6 6l12 12M18 6L6 18"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.1"
+                strokeLinecap="round"
+              />
+            </svg>
+          </button>
+        </div>
 
         <div {...stylexProps(styles.chromeCenter)}>
           <span {...stylexProps(styles.brandPill)}>{unsealed ? "NOW PLAYING" : "SEALED"}</span>
         </div>
 
-        <span />
+        <div {...stylexProps(styles.chromeRight)}>
+          <DiscoverMuteButton muted={muted} onToggle={onToggleMute} />
+        </div>
       </header>
 
       <div {...stylexProps(styles.focusStage)}>
@@ -463,9 +513,9 @@ function FocusedCdOverlay({
             mounted={true}
             unsealed={unsealed}
             playing={playing}
-            onTap={unsealed ? onTogglePlay : onUnseal}
+            onTap={unsealed ? onTogglePlay : () => onUnseal("tap")}
             onReady={handleStageReady}
-            onPeelComplete={onUnseal}
+            onPeelComplete={() => onUnseal("peel")}
             onPeelingChange={(peeling) => {
               peelingRef.current = peeling;
             }}
@@ -498,9 +548,30 @@ export function DiscoverScreen() {
     useBlindFeed();
 
   const player = usePreviewPlayer();
-  const { toggle, close: closePlayer } = player.actions;
+  const { toggle, close: closePlayer, setMuted: setPlayerMuted } = player.actions;
   const activePlayingId = player.state.playingId;
   const playerStatus = player.state.status;
+  const muted = useSyncExternalStore(
+    (fn) => blindCdSfx.subscribe(fn),
+    () => blindCdSfx.isMuted(),
+    () => false,
+  );
+
+  useEffect(() => {
+    setPlayerMuted(muted);
+  }, [muted, setPlayerMuted]);
+
+  useEffect(() => {
+    return () => {
+      closePlayer();
+      setPlayerMuted(false);
+    };
+  }, [closePlayer, setPlayerMuted]);
+
+  const handleToggleMute = useCallback(() => {
+    blindCdSfx.unlock();
+    blindCdSfx.setMuted(!blindCdSfx.isMuted());
+  }, []);
 
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const [focusedTarget, setFocusedTarget] = useState<FocusTarget | null>(null);
@@ -508,8 +579,6 @@ export function DiscoverScreen() {
   const [activeGate, setActiveGate] = useState<BlindGateKind | null>(null);
   const [pendingPlaySongId, setPendingPlaySongId] = useState<string | null>(null);
   const playedPendingRef = useRef<string | null>(null);
-
-  useEffect(() => () => closePlayer(), [closePlayer]);
 
   // 取得済みのブラインド CD はスクロール到達前にバックグラウンドで先読みレンダリングしておく
   useEffect(() => {
@@ -549,33 +618,40 @@ export function DiscoverScreen() {
   );
 
   const handleSelectPost = useCallback((target: FocusTarget) => {
+    blindCdSfx.unlock();
     setFocusedTarget(target);
     setFocusedUnsealed(false);
   }, []);
 
-  const handleUnsealFocused = useCallback(() => {
-    if (!focusedTarget) {
-      return;
-    }
-    const post = focusedTarget.post;
-    const gate = checkGate(post.id);
-    if (gate) {
-      setActiveGate(gate);
-      return;
-    }
-    setFocusedUnsealed(true);
-    if ("vibrate" in navigator) {
-      navigator.vibrate(12);
-    }
-    startPlayback(post);
-    void recordOpen(post.id).then((result) => {
-      if (!result.allowed) {
-        closePlayer();
-        setFocusedUnsealed(false);
-        setActiveGate(result.gate);
+  const handleUnsealFocused = useCallback(
+    (source: "tap" | "peel") => {
+      if (!focusedTarget) {
+        return;
       }
-    });
-  }, [checkGate, closePlayer, focusedTarget, recordOpen, startPlayback]);
+      const post = focusedTarget.post;
+      const gate = checkGate(post.id);
+      if (gate) {
+        setActiveGate(gate);
+        return;
+      }
+      if (source === "tap") {
+        blindCdSfx.playSealPeel();
+      }
+      setFocusedUnsealed(true);
+      if ("vibrate" in navigator) {
+        navigator.vibrate(12);
+      }
+      startPlayback(post);
+      void recordOpen(post.id).then((result) => {
+        if (!result.allowed) {
+          closePlayer();
+          setFocusedUnsealed(false);
+          setActiveGate(result.gate);
+        }
+      });
+    },
+    [checkGate, closePlayer, focusedTarget, recordOpen, startPlayback],
+  );
 
   const handleCloseFocus = useCallback(() => {
     closePlayer();
@@ -632,6 +708,8 @@ export function DiscoverScreen() {
         backLabel={authState.user ? "チャットに戻る" : "トップに戻る"}
         quotaLabel={quotaLabel}
         quotaDepleted={quotaDepleted}
+        muted={muted}
+        onToggleMute={handleToggleMute}
         onOpenQuotaGate={handleOpenQuotaGate}
         onShuffle={handleShuffle}
       />
@@ -683,7 +761,9 @@ export function DiscoverScreen() {
           target={focusedTarget}
           unsealed={focusedUnsealed}
           playing={focusedPlaying}
+          muted={muted}
           peelHint={peelHint}
+          onToggleMute={handleToggleMute}
           onUnseal={handleUnsealFocused}
           onTogglePlay={() => startPlayback(focusedTarget.post)}
           onClose={handleCloseFocus}
@@ -718,9 +798,20 @@ const styles = create({
     left: 16,
     zIndex: 10,
     display: "grid",
-    gridTemplateColumns: "40px 1fr 40px",
+    gridTemplateColumns: "1fr auto 1fr",
     alignItems: "center",
     pointerEvents: "none",
+  },
+  chromeLeft: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "flex-start",
+  },
+  chromeRight: {
+    display: "flex",
+    gap: 8,
+    alignItems: "center",
+    justifyContent: "flex-end",
   },
   chromeCenter: {
     display: "flex",

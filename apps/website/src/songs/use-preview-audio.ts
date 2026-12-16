@@ -22,6 +22,7 @@ export function usePreviewAudio({
   getMusic: () => MusicKitInstance | null;
 }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const mutedRef = useRef(false);
   const {
     setActiveSong,
     setStatus,
@@ -55,6 +56,13 @@ export function usePreviewAudio({
     tryFn(() => music.pause());
   }, [getMusic]);
 
+  const setMuted = useCallback((muted: boolean) => {
+    mutedRef.current = muted;
+    if (audioRef.current) {
+      audioRef.current.muted = muted;
+    }
+  }, []);
+
   const toggle = useCallback(
     (song: AppleSong) => {
       let audio = audioRef.current;
@@ -81,6 +89,7 @@ export function usePreviewAudio({
       }
 
       audio.src = url;
+      audio.muted = mutedRef.current;
       audio.ontimeupdate = () => {
         if (modeRef.current !== "preview") {
           return;
@@ -131,5 +140,5 @@ export function usePreviewAudio({
     ],
   );
 
-  return { audioRef, stopPreviewAudio, toggle };
+  return { audioRef, stopPreviewAudio, toggle, setMuted };
 }
