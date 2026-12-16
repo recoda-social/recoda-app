@@ -363,7 +363,7 @@ type BlindCdStageProps = {
  * タップまたはシールのドラッグ剥がしで開封し、CD カバー（上）と封筒の感想全体（下）が同時に収まる構図へ滑らかに移る。
  */
 export function BlindCdStage({ post, onReady, onPeelingChange }: BlindCdStageProps) {
-  const { focusedUnsealed: unsealed, focusedPlaying: playing } = useDiscover().state;
+  const { focusedUnsealed: unsealed, focusedPlaying: playing, focusedGate } = useDiscover().state;
   const { unsealFocused, toggleFocusedPlay } = useDiscover().actions;
   const containerRef = useRef<HTMLDivElement | null>(null);
   const handleRef = useRef<SceneHandle | null>(null);
@@ -415,11 +415,11 @@ export function BlindCdStage({ post, onReady, onPeelingChange }: BlindCdStagePro
 
   useEffect(() => {
     const asset = handleRef.current?.asset;
-    if (!asset || !unsealed) {
+    if (!asset) {
       return;
     }
     asset.setManualSealPeel(null);
-    asset.setStage(2);
+    asset.setStage(unsealed ? 2 : 0);
   }, [unsealed, status]);
 
   useEffect(() => {
@@ -588,7 +588,11 @@ export function BlindCdStage({ post, onReady, onPeelingChange }: BlindCdStagePro
     asset?.setManualSealPeel(null);
 
     if (!cancelled && drag.active && drag.progress >= PEEL_COMMIT_THRESHOLD) {
-      blindCdSfx.playSealPeelDetach();
+      if (!focusedGate) {
+        blindCdSfx.playSealPeelDetach();
+      } else {
+        blindCdSfx.stopSealPeel();
+      }
       unsealFocused("peel");
     } else {
       blindCdSfx.stopSealPeel();

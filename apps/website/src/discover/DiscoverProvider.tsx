@@ -54,7 +54,7 @@ function consumePendingPostId(): string | null {
 export function DiscoverProvider({ children }: { children: ReactNode }) {
   const { state: authState } = useAuth();
   const authenticated = Boolean(authState.user);
-  const { remaining, checkGate, recordOpen } = useBlindQuota({
+  const { remaining, isQuotaLoaded, checkGate, recordOpen } = useBlindQuota({
     authenticated,
     authPending: authState.isPending,
   });
@@ -190,14 +190,31 @@ export function DiscoverProvider({ children }: { children: ReactNode }) {
         setActiveGate(gate);
         return;
       }
-      if (source === "tap") {
-        blindCdSfx.playSealPeel();
+
+      const openNow = () => {
+        if (source === "tap") {
+          blindCdSfx.playSealPeel();
+        }
+        setFocusedUnsealed(true);
+        if ("vibrate" in navigator) {
+          navigator.vibrate(12);
+        }
+        startPlayback(post);
+      };
+
+      // ログイン済みでクォータ未取得の間は先行開封せず、サーバー許可を確認してから開封する
+      if (authenticated && !isQuotaLoaded) {
+        void recordOpen(post.id).then((result) => {
+          if (!result.allowed) {
+            setActiveGate(result.gate);
+            return;
+          }
+          openNow();
+        });
+        return;
       }
-      setFocusedUnsealed(true);
-      if ("vibrate" in navigator) {
-        navigator.vibrate(12);
-      }
-      startPlayback(post);
+
+      openNow();
       void recordOpen(post.id).then((result) => {
         if (!result.allowed) {
           closePlayer();
@@ -206,7 +223,15 @@ export function DiscoverProvider({ children }: { children: ReactNode }) {
         }
       });
     },
-    [checkGate, closePlayer, focusedTarget, recordOpen, startPlayback],
+    [
+      authenticated,
+      checkGate,
+      closePlayer,
+      focusedTarget,
+      isQuotaLoaded,
+      recordOpen,
+      startPlayback,
+    ],
   );
 
   const toggleFocusedPlay = useCallback(() => {

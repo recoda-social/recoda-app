@@ -112,8 +112,11 @@ export function useBlindQuota({
     [authenticated, guestOpenedPostId, queryClient],
   );
 
+  const isQuotaLoaded = !authPending && (!authenticated || quotaQuery.data !== undefined);
+
   return {
     remaining,
+    isQuotaLoaded,
     quota: quotaQuery.data ?? null,
     checkGate,
     recordOpen,
