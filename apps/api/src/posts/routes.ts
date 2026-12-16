@@ -12,15 +12,18 @@ import type { RateLimitFactory } from "../lib/rate-limit/middleware.ts";
 import { PostNotFoundError } from "./errors.ts";
 import type { PostView } from "./local-similar.ts";
 import {
+  blindPostsQuery,
   createPostInput,
   searchPostsQuery,
   similarPostsQuery,
   updatePostInput,
 } from "./schemas.ts";
+import { consumeBlindOpen, getBlindQuota, getGuestBlindQuota } from "./usecases/blind-quota.ts";
 import { createPost } from "./usecases/create-post.ts";
 import { deletePost } from "./usecases/delete-post.ts";
 import { getPost } from "./usecases/get-post.ts";
 import { setLike } from "./usecases/like-post.ts";
+import { listBlindPosts } from "./usecases/list-blind-posts.ts";
 import {
   getLocalSimulatedSimilarPosts,
   getSimilarPosts,
@@ -101,6 +104,41 @@ export function createPostsRoutes({
             }
           }
           return c.json(post, 201);
+        },
+      )
+      // ブラインドCDの当日開封残数を返す。未ログインでも利用でき、ログイン時は投稿ボーナス（+3回）を含む残数を返す。
+      .get("/blind/quota", rateLimit("READ_RATE_LIMIT"), async (c) => {
+        const user = c.get("user");
+        if (!user) {
+          return c.json(getGuestBlindQuota());
+        }
+        const quota = await getBlindQuota({ db, userId: user.id });
+        if (quota instanceof Error) {
+          logError(quota);
+          return c.json({ error: INTERNAL_ERROR }, 500);
+        }
+        return c.json(quota);
+      })
+      // ブラインドCDフィード用に、公開されている感想をランダムに返す。未ログインでも使える。
+      // /:id より前に置く（blind を投稿の ID として扱わないため）。
+      .get(
+        "/blind",
+        rateLimit("READ_RATE_LIMIT"),
+        validateInput("query", blindPostsQuery, "クエリが正しくありません"),
+        async (c) => {
+          const { limit, exclude } = c.req.valid("query");
+          const viewerId = c.get("user")?.id ?? null;
+          const posts = await listBlindPosts({ db, viewerId, limit, excludeIds: exclude });
+          if (posts instanceof Error) {
+            logError(posts);
+            return c.json({ error: INTERNAL_ERROR }, 500);
+          }
+          if (posts.length === 0 && localSimilar.enabled()) {
+            const excluded = new Set(exclude);
+            const fallback = (await localSimilar.simulate()).filter((p) => !excluded.has(p.id));
+            return c.json({ posts: fallback.slice(0, limit) });
+          }
+          return c.json({ posts });
         },
       )
       // 短い言葉に近い感想を探す。/:id より前に置く（search を投稿の ID として扱わないため）。
@@ -235,6 +273,28 @@ export function createPostsRoutes({
           return c.json({ error: INTERNAL_ERROR }, 500);
         }
         return c.body(null, 204);
+      })
+      // ブラインドCDを1枚開封し、当日残数を消費する（開封済みの曲は消費しない）。
+      .post("/:id/blind-open", requireAuth, rateLimit("WRITE_RATE_LIMIT"), async (c) => {
+        const result = await consumeBlindOpen({
+          db,
+          userId: c.get("user").id,
+          postId: c.req.param("id"),
+        });
+        if (result instanceof Error) {
+          logError(result);
+          return c.json({ error: INTERNAL_ERROR }, 500);
+        }
+        if (!result.allowed) {
+          return c.json(
+            {
+              error: "今日の開封回数を使い切りました。感想を投稿すると 3 回追加されます",
+              quota: result.quota,
+            },
+            403,
+          );
+        }
+        return c.json(result);
       })
       // いいねを付ける。付け済みでも 200 を返す。
       .put("/:id/like", requireAuth, rateLimit("LIKE_RATE_LIMIT"), async (c) => {

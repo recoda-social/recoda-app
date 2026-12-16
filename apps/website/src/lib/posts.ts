@@ -31,6 +31,40 @@ export function fetchSimilarPosts(postId: string, includeSameSong: boolean) {
   );
 }
 
+type BlindPostsQuery = {
+  limit?: string;
+  exclude?: string;
+};
+
+/** ブラインドCDフィード用にランダムな公開投稿を取得する（未ログインでも可）。 */
+export function fetchBlindPosts(input: { limit?: number; exclude?: ReadonlyArray<string> } = {}) {
+  const query: BlindPostsQuery = {};
+  if (input.limit !== undefined) {
+    query.limit = String(input.limit);
+  }
+  if (input.exclude && input.exclude.length > 0) {
+    query.exclude = input.exclude.join(",");
+  }
+  return readApi(client.api.posts.blind.$get({ query }));
+}
+
+export type BlindQuotaView = InferResponseType<typeof client.api.posts.blind.quota.$get, 200>;
+
+/** ブラインドCDの当日開封残数を取得する（未ログインでも可）。 */
+function fetchBlindQuota() {
+  return readApi(client.api.posts.blind.quota.$get());
+}
+
+export const blindQuotaQuery = queryOptions({
+  queryKey: ["posts", "blind", "quota"],
+  queryFn: toQueryFn(() => fetchBlindQuota()),
+});
+
+/** ログインユーザーがブラインドCDを 1 枚開封したことを記録する。 */
+export function consumeBlindOpen(postId: string) {
+  return readApi(client.api.posts[":id"]["blind-open"].$post({ param: { id: postId } }));
+}
+
 export const postQuery = (postId: string) =>
   queryOptions({
     queryKey: ["posts", "detail", postId],

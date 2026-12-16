@@ -10,7 +10,19 @@ import {
 } from "db";
 import type { NewListeningLog, NewPost } from "db";
 import type { PostVisibility } from "db/constants";
-import { and, asc, eq, exists, gt, inArray, isNull, notExists, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  eq,
+  exists,
+  gt,
+  inArray,
+  isNull,
+  notExists,
+  notInArray,
+  or,
+  sql,
+} from "drizzle-orm";
 import type { Database } from "../lib/db.ts";
 import { PostInsertError, PostQueryError } from "./errors.ts";
 
@@ -116,6 +128,79 @@ export const findVisiblePost = ({
     .findFirst({ where: { id: postId, ...visibleTo(viewerId) }, ...postColumns(viewerId) })
     .then((post) => post ?? null)
     .catch((error: unknown) => new PostQueryError({ cause: error }));
+
+/** 公開されている投稿をランダムに取得する（ブラインドCDフィード用）。viewerId が null のときは未ログイン扱い。 */
+export async function findRandomPublicPosts({
+  db,
+  viewerId,
+  limit,
+  excludeIds,
+}: {
+  db: Database;
+  viewerId: string | null;
+  limit: number;
+  excludeIds: ReadonlyArray<string>;
+}) {
+  const conditions = [
+    eq(posts.visibility, "public"),
+    isNull(posts.deletedAt),
+    isNull(posts.hiddenAt),
+    isNull(users.suspendedAt),
+    isNull(users.deletedAt),
+  ];
+  if (excludeIds.length > 0) {
+    conditions.push(notInArray(posts.id, [...excludeIds]));
+  }
+
+  const picked = await db
+    .select({ id: posts.id })
+    .from(posts)
+    .innerJoin(users, eq(posts.userId, users.id))
+    .where(and(...conditions))
+    .orderBy(sql`RANDOM()`)
+    .limit(limit)
+    .catch((error: unknown) => new PostQueryError({ cause: error }));
+  if (picked instanceof Error) {
+    return picked;
+  }
+  if (picked.length === 0) {
+    return [];
+  }
+
+  const ids = picked.map((row) => row.id);
+  const rows = await db.query.posts
+    .findMany({
+      where: { id: { in: ids } },
+      columns: {
+        id: true,
+        content: true,
+        songIsrc: true,
+        visibility: true,
+        likeCount: true,
+        createdAt: true,
+      },
+      with: {
+        author: { columns: { publicId: true, name: true, image: true } },
+        song: true,
+        likes: viewerId
+          ? { columns: { userId: true }, where: { userId: viewerId } }
+          : { columns: { userId: true }, where: { userId: "" } },
+      },
+    })
+    .catch((error: unknown) => new PostQueryError({ cause: error }));
+  if (rows instanceof Error) {
+    return rows;
+  }
+
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  return ids.flatMap((id) => {
+    const row = byId.get(id);
+    if (!row) {
+      return [];
+    }
+    return [viewerId ? row : { ...row, likes: [] }];
+  });
+}
 
 /**
  * ユーザーの見せてよい投稿を、新しい順に読む。

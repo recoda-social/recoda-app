@@ -69,3 +69,20 @@ export const similarPostsQuery = z.object({
 
 /** GET /api/users/:publicId/posts のクエリ。 */
 export const listPostsQuery = z.object({ cursor: postCursor.optional() });
+
+/** GET /api/posts/blind のクエリ。未ログインでもランダムに公開感想を取得できる。 */
+export const blindPostsQuery = z.object({
+  limit: z.coerce.number().int().min(1).max(20).default(8),
+  exclude: z
+    .string()
+    .optional()
+    .transform((value) =>
+      value
+        ? value
+            .split(",")
+            .map((id) => id.trim())
+            .filter(Boolean)
+            .slice(0, 100)
+        : [],
+    ),
+});

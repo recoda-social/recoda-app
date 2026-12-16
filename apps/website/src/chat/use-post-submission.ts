@@ -50,6 +50,7 @@ export function usePostSubmission({
         void queryClient.invalidateQueries({ queryKey: ["users", "posts", userPublicId] });
       }
       void queryClient.invalidateQueries({ queryKey: ["listening-logs"] });
+      void queryClient.invalidateQueries({ queryKey: ["posts", "blind", "quota"] });
     },
     onError: (error) => {
       setTurns((prev) => [

@@ -26,6 +26,7 @@ export default defineConfig({
       ".claude/**",
       "**/migrations/**/snapshot.json",
       "**/routeTree.gen.ts",
+      "apps/website/src/discover/blindCd/**",
     ],
   },
   // run.cache は設定せず、Vite+ の既定（package.json のスクリプトはキャッシュしない）にしている。
@@ -48,6 +49,7 @@ export default defineConfig({
       ".agents/**",
       ".claude/**",
       "**/routeTree.gen.ts",
+      "apps/website/src/discover/blindCd/**",
     ],
     jsPlugins: [
       ...(cloudflare.jsPlugins ?? []),

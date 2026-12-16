@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { create, props } from "@stylexjs/stylex";
+import { Link } from "@tanstack/react-router";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/react/collapsible";
 import { motion } from "#/motion.stylex";
 import { fontTokens, landingMedia, landingTokens as t } from "./tokens.stylex";
@@ -223,6 +224,9 @@ export function Header() {
           <a href="#voices" {...props(styles.navLink)}>
             Voices
           </a>
+          <Link to="/discover" {...props(styles.navLink)}>
+            Blind CD
+          </Link>
         </nav>
         <StartButton style={styles.headerPrimaryLinkHidden} />
         <CollapsibleTrigger
@@ -252,6 +256,9 @@ export function Header() {
         <a href="#voices" {...props(styles.navLinkMobile)} onClick={() => setIsMenuOpen(false)}>
           Voices
         </a>
+        <Link to="/discover" {...props(styles.navLinkMobile)} onClick={() => setIsMenuOpen(false)}>
+          Blind CD
+        </Link>
       </CollapsiblePanel>
     </Collapsible>
   );

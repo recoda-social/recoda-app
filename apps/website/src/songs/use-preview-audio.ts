@@ -6,6 +6,10 @@ import type { AppleSong, MusicKitInstance } from "#/lib/musickit";
 import type { PlayerMode } from "./preview-player";
 import type { PlaybackSetters } from "./use-playback-state";
 
+/** iOS Safari で <audio> の自動再生ロックを最初のタップで解除するための極小無音 WAV。 */
+const SILENT_WAV_DATA_URI =
+  "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+
 /**
  * 30 秒試聴（<audio>）の再生と停止を扱う。
  * Safari の自動再生制限を避けるため、toggle の中で同期的に audio.play() を呼ぶ。
@@ -22,6 +26,7 @@ export function usePreviewAudio({
   getMusic: () => MusicKitInstance | null;
 }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const mutedRef = useRef(false);
   const {
     setActiveSong,
     setStatus,
@@ -55,6 +60,42 @@ export function usePreviewAudio({
     tryFn(() => music.pause());
   }, [getMusic]);
 
+  const setMuted = useCallback((muted: boolean) => {
+    mutedRef.current = muted;
+    if (audioRef.current) {
+      audioRef.current.muted = muted;
+    }
+  }, []);
+
+  /**
+   * 最初のユーザー操作（click / touchend）の中で呼び出し、iOS Safari の <audio> 自動再生制限を解除する。
+   * すでに実曲の再生中であれば何もしない。
+   */
+  const unlock = useCallback(() => {
+    let audio = audioRef.current;
+    if (!audio) {
+      audio = new Audio();
+      audio.preload = "auto";
+      audioRef.current = audio;
+    }
+    if (!audio.paused && audio.src && audio.src !== SILENT_WAV_DATA_URI) {
+      return;
+    }
+    if (audio.src && audio.src !== SILENT_WAV_DATA_URI) {
+      return;
+    }
+    audio.muted = mutedRef.current;
+    audio.src = SILENT_WAV_DATA_URI;
+    void audio
+      .play()
+      .then(() => {
+        if (audio.src === SILENT_WAV_DATA_URI) {
+          audio.pause();
+        }
+      })
+      .catch(() => undefined);
+  }, []);
+
   const toggle = useCallback(
     (song: AppleSong) => {
       let audio = audioRef.current;
@@ -81,6 +122,7 @@ export function usePreviewAudio({
       }
 
       audio.src = url;
+      audio.muted = mutedRef.current;
       audio.ontimeupdate = () => {
         if (modeRef.current !== "preview") {
           return;
@@ -131,5 +173,5 @@ export function usePreviewAudio({
     ],
   );
 
-  return { audioRef, stopPreviewAudio, toggle };
+  return { audioRef, stopPreviewAudio, toggle, setMuted, unlock };
 }
