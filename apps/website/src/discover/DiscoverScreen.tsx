@@ -94,7 +94,10 @@ function BlindCdFeedCard({
     };
   }, [post]);
 
-  const applyTilt = (e: React.PointerEvent<HTMLButtonElement>) => {
+  const applyMouseTilt = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (e.pointerType !== "mouse") {
+      return;
+    }
     const rect = e.currentTarget.getBoundingClientRect();
     const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
@@ -124,10 +127,7 @@ function BlindCdFeedCard({
     <button
       type="button"
       onClick={handleClick}
-      onPointerDown={applyTilt}
-      onPointerMove={applyTilt}
-      onPointerUp={resetTilt}
-      onPointerCancel={resetTilt}
+      onPointerMove={applyMouseTilt}
       onPointerLeave={resetTilt}
       aria-label="タップしてこのブラインド CD を中央に表示"
       {...stylexProps(styles.feedCardButton)}
@@ -135,6 +135,7 @@ function BlindCdFeedCard({
       {src ? (
         <img
           ref={imgRef}
+          data-blind-card-img=""
           src={src}
           alt=""
           decoding="async"

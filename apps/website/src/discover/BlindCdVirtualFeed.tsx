@@ -49,6 +49,94 @@ export function BlindCdVirtualFeed({
     }
   }, [lastVisibleIndex, posts.length, hasMore, onNeedMore]);
 
+  // スクロール中も途切れない passive touch リスナーで、指の下にあるカードを 0 再描画で 3D チルトさせる
+  useEffect(() => {
+    const root = scrollerRef.current;
+    if (!root) {
+      return;
+    }
+    let activeImg: HTMLElement | null = null;
+    let rafId = 0;
+    let lastX = 0;
+    let lastY = 0;
+
+    const clearTilt = () => {
+      if (activeImg) {
+        activeImg.style.transition = "";
+        activeImg.style.transform = "";
+        activeImg = null;
+      }
+    };
+
+    const applyAtPoint = () => {
+      rafId = 0;
+      const imgs = root.querySelectorAll<HTMLElement>("[data-blind-card-img]");
+      let hit: HTMLElement | null = null;
+      let hitRect: DOMRect | null = null;
+      for (const img of imgs) {
+        const rect = img.getBoundingClientRect();
+        if (
+          lastX >= rect.left &&
+          lastX <= rect.right &&
+          lastY >= rect.top &&
+          lastY <= rect.bottom
+        ) {
+          hit = img;
+          hitRect = rect;
+          break;
+        }
+      }
+      if (activeImg && activeImg !== hit) {
+        activeImg.style.transition = "";
+        activeImg.style.transform = "";
+      }
+      activeImg = hit;
+      if (hit && hitRect) {
+        const nx = Math.max(-1, Math.min(1, ((lastX - hitRect.left) / hitRect.width) * 2 - 1));
+        const ny = Math.max(-1, Math.min(1, ((lastY - hitRect.top) / hitRect.height) * 2 - 1));
+        const rx = -ny * 9;
+        const ry = nx * 11;
+        hit.style.transition = "transform 70ms ease-out";
+        hit.style.transform = `perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) scale(1.015)`;
+      }
+    };
+
+    const onTouch = (e: TouchEvent) => {
+      const t = e.touches[0];
+      if (!t) {
+        return;
+      }
+      lastX = t.clientX;
+      lastY = t.clientY;
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(applyAtPoint);
+      }
+    };
+
+    const onTouchEnd = () => {
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      clearTilt();
+    };
+
+    root.addEventListener("touchstart", onTouch, { passive: true });
+    root.addEventListener("touchmove", onTouch, { passive: true });
+    root.addEventListener("touchend", onTouchEnd, { passive: true });
+    root.addEventListener("touchcancel", onTouchEnd, { passive: true });
+    return () => {
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+      }
+      clearTilt();
+      root.removeEventListener("touchstart", onTouch);
+      root.removeEventListener("touchmove", onTouch);
+      root.removeEventListener("touchend", onTouchEnd);
+      root.removeEventListener("touchcancel", onTouchEnd);
+    };
+  }, [scrollerRef]);
+
   return (
     <div ref={scrollerRef} {...stylexProps(styles.scroller)}>
       <div {...stylexProps(styles.virtualCanvas(rowVirtualizer.getTotalSize()))}>
