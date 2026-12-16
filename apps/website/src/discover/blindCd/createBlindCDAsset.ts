@@ -137,29 +137,47 @@ export function makeEnvelopeFrontTexture(
   ctx.font = '700 48px Georgia, "Times New Roman", serif';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  ctx.fillText(props.catalogNo || 'No. 0001', sx + 44, sy + 42);
+  ctx.fillText(props.catalogNo || 'No. 0001', sx + 38, sy + 34);
 
-  const reviewLen = Array.from(props.review || '').length;
-  const fontSize = reviewLen <= 60 ? 40 : reviewLen <= 105 ? 35 : 31;
-  const lineH = Math.round(fontSize * 1.56);
-  const maxLines = reviewLen <= 60 ? 7 : reviewLen <= 105 ? 8 : 9;
+  // 最大 140 文字でもはみ出さずに最も大きく読めるフォントサイズを自動選択する
+  const maxTextW = sw - 76;
+  const bodyTop = sy + 108;
+  const bodyAreaH = sh - 216; // 548px
+  const candidates = [52, 46, 42, 38, 35, 32];
+  let chosenSize = 32;
+  let chosenLineH = 46;
+  let chosenLines: string[] = [];
 
   ctx.fillStyle = '#070505';
-  ctx.font = `600 ${fontSize}px "Hiragino Mincho ProN", "Yu Mincho", serif`;
-  const reviewLines = wrapJapaneseText(ctx, props.review, sw - 92).slice(0, maxLines);
-  const blockH = reviewLines.length * lineH;
-  const bodyTop = sy + 132;
-  const bodyAreaH = sh - 252;
+  for (const size of candidates) {
+    ctx.font = `600 ${size}px "Hiragino Mincho ProN", "Yu Mincho", serif`;
+    const wrapped = wrapJapaneseText(ctx, props.review, maxTextW);
+    const lh = Math.round(size * 1.44);
+    if (wrapped.length * lh <= bodyAreaH) {
+      chosenSize = size;
+      chosenLineH = lh;
+      chosenLines = wrapped;
+      break;
+    }
+    chosenSize = size;
+    chosenLineH = lh;
+    chosenLines = wrapped;
+  }
+
+  ctx.font = `600 ${chosenSize}px "Hiragino Mincho ProN", "Yu Mincho", serif`;
+  const maxVisibleLines = Math.max(1, Math.floor(bodyAreaH / chosenLineH));
+  const reviewLines = chosenLines.slice(0, maxVisibleLines);
+  const blockH = reviewLines.length * chosenLineH;
   const startY = bodyTop + Math.max(0, (bodyAreaH - blockH) * 0.42);
   reviewLines.forEach((line, idx) => {
-    ctx.fillText(line, sx + 46, startY + idx * lineH);
+    ctx.fillText(line, sx + 38, startY + idx * chosenLineH);
   });
 
-  drawBarcode(ctx, sx + 44, sy + sh - 96, 220, 46, props.barcodeDigits || '4988001024809', '#090707');
+  drawBarcode(ctx, sx + 38, sy + sh - 92, 220, 44, props.barcodeDigits || '4988001024809', '#090707');
 
-  const badgeW = 246, badgeH = 52;
-  const bx = sx + sw - badgeW - 44;
-  const by = sy + sh - 94;
+  const badgeW = 246, badgeH = 50;
+  const bx = sx + sw - badgeW - 38;
+  const by = sy + sh - 90;
   ctx.fillStyle = '#110e0e';
   ctx.fillRect(bx, by, badgeW, badgeH);
   ctx.fillStyle = '#f6f2ea';
