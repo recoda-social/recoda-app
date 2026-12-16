@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import { Img, staticFile } from "remotion";
 import { artStyle, color, uiFont } from "../theme";
 import type { Song } from "../theme";
 import { GlobeIcon, LockIcon, NoteIcon, PauseIcon, SendIcon, SparkIcon } from "./icons";
@@ -102,19 +103,10 @@ export function TopBar() {
       }}
     >
       <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-        <span
-          style={{
-            display: "grid",
-            placeItems: "center",
-            width: 24,
-            height: 24,
-            backgroundColor: color.elevated,
-            border: `1px solid ${color.borderStrong}`,
-            borderRadius: 6,
-          }}
-        >
-          <RecodaMark size={16} color={color.text} />
-        </span>
+        <Img
+          src={staticFile("recoda-icon.png")}
+          style={{ width: 24, height: 24, borderRadius: 6 }}
+        />
         <span
           style={{ fontSize: 15, fontWeight: 600, letterSpacing: "-0.015em", color: color.text }}
         >

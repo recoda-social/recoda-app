@@ -1,4 +1,5 @@
 import { AbsoluteFill, Sequence } from "remotion";
+import { AudioTrack } from "./AudioTrack";
 import { Grain } from "./film/Film";
 import { useFonts } from "./fonts";
 import { Compose } from "./shots/Compose";
@@ -29,6 +30,7 @@ export function RecodaIntro() {
         <Lockup />
       </Sequence>
       <Grain />
+      <AudioTrack />
     </AbsoluteFill>
   );
 }
