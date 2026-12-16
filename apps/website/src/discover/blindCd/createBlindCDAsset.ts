@@ -122,33 +122,48 @@ export function makeEnvelopeFrontTexture(
     ctx.fillRect(216, 208, 622, 686);
   }
 
-  const sx = 224, sy = 216, sw = 606, sh = 672;
+  // 一回り大きい白地シールをクラフト紙の上に重ねて、感想の文字を大きく読みやすくする
+  const sx = 132, sy = 158, sw = 760, sh = 764;
+  ctx.save();
+  ctx.shadowColor = 'rgba(20, 8, 8, 0.32)';
+  ctx.shadowBlur = 18;
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = 6;
+  ctx.fillStyle = '#f5f4ee';
+  ctx.fillRect(sx, sy, sw, sh);
+  ctx.restore();
 
   ctx.fillStyle = '#241e1d';
-  ctx.font = '500 44px Georgia, "Times New Roman", serif';
+  ctx.font = '600 48px Georgia, "Times New Roman", serif';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  ctx.fillText(props.catalogNo || 'No. 0001', sx + 38, sy + 40);
+  ctx.fillText(props.catalogNo || 'No. 0001', sx + 44, sy + 42);
 
-  ctx.fillStyle = '#231d1c';
-  ctx.font = '400 24px "Hiragino Mincho ProN", "Yu Mincho", serif';
-  const reviewLines = wrapJapaneseText(ctx, props.review, sw - 104).slice(0, 8);
-  const lineH = 42;
+  const reviewLen = Array.from(props.review || '').length;
+  const fontSize = reviewLen <= 60 ? 40 : reviewLen <= 105 ? 35 : 31;
+  const lineH = Math.round(fontSize * 1.56);
+  const maxLines = reviewLen <= 60 ? 7 : reviewLen <= 105 ? 8 : 9;
+
+  ctx.fillStyle = '#1f1918';
+  ctx.font = `500 ${fontSize}px "Hiragino Mincho ProN", "Yu Mincho", serif`;
+  const reviewLines = wrapJapaneseText(ctx, props.review, sw - 92).slice(0, maxLines);
   const blockH = reviewLines.length * lineH;
-  const startY = sy + 148 + Math.max(0, (320 - blockH) * 0.45);
+  const bodyTop = sy + 132;
+  const bodyAreaH = sh - 252;
+  const startY = bodyTop + Math.max(0, (bodyAreaH - blockH) * 0.42);
   reviewLines.forEach((line, idx) => {
-    ctx.fillText(line, sx + 52, startY + idx * lineH);
+    ctx.fillText(line, sx + 46, startY + idx * lineH);
   });
 
-  drawBarcode(ctx, sx + 40, sy + sh - 92, 195, 42, props.barcodeDigits || '4988001024809', '#211c1b');
+  drawBarcode(ctx, sx + 44, sy + sh - 96, 220, 46, props.barcodeDigits || '4988001024809', '#211c1b');
 
-  const badgeW = 218, badgeH = 46;
-  const bx = sx + sw - badgeW - 38;
-  const by = sy + sh - 90;
+  const badgeW = 246, badgeH = 52;
+  const bx = sx + sw - badgeW - 44;
+  const by = sy + sh - 94;
   ctx.fillStyle = '#2c2726';
   ctx.fillRect(bx, by, badgeW, badgeH);
   ctx.fillStyle = '#f6f2ea';
-  ctx.font = '600 22px "Inter", sans-serif';
+  ctx.font = '600 24px "Inter", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText((props.duration || '04:00') + ' (TRACK)', bx + badgeW / 2, by + badgeH / 2 + 1);

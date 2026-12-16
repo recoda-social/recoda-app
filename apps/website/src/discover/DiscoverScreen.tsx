@@ -127,7 +127,7 @@ function computeInitialFlipTransform(
   if (!originRect || typeof window === "undefined") {
     return null;
   }
-  const targetSize = Math.min(window.innerWidth * 0.92, 410);
+  const targetSize = Math.min(window.innerWidth * 0.98, 460);
   const targetCx = window.innerWidth / 2;
   const targetCy = window.innerHeight / 2 + 12;
   const originCx = originRect.left + originRect.width / 2;
@@ -573,7 +573,7 @@ const styles = create({
     WebkitTapHighlightColor: "transparent",
     display: "grid",
     placeItems: "center",
-    width: "min(100%, 440px)",
+    width: "min(100%, 480px)",
     height: "100%",
     padding: 0,
     touchAction: "pan-y",
@@ -583,8 +583,8 @@ const styles = create({
     borderStyle: "none",
   },
   feedCardImg: {
-    width: "min(92vw, 410px)",
-    height: "min(92vw, 410px)",
+    width: "min(98vw, 460px)",
+    height: "min(98vw, 460px)",
     pointerEvents: "none",
     userSelect: "none",
     objectFit: "contain",
@@ -640,8 +640,8 @@ const styles = create({
   focusGhost: {
     position: "relative",
     zIndex: 2,
-    width: "min(92vw, 410px)",
-    height: "min(92vw, 410px)",
+    width: "min(98vw, 460px)",
+    height: "min(98vw, 460px)",
     pointerEvents: "none",
     userSelect: "none",
     objectFit: "contain",

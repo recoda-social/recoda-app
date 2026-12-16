@@ -56,15 +56,15 @@ type SceneHandle = {
 
 function computeCameraPlacement(width: number, height: number, mode: StageMode, unsealed: boolean) {
   const aspect = Math.max(0.35, width / Math.max(1, height));
-  // focused かつ開封後は CD カバー（上）と封筒の感想全体（下）の合計高さ ~7.2 が収まる距離にする
+  // focused かつ開封後は CD カバー（上）と封筒の感想全体（下）が一回り大きく収まる距離にする
   const expanded = mode === "focused" && unsealed;
-  const requiredHeight = expanded ? 7.2 : 4.3;
-  const requiredWidth = expanded ? 4.05 : 4.15;
+  const requiredHeight = expanded ? 6.55 : 3.72;
+  const requiredWidth = expanded ? 3.72 : 3.68;
   const zForHeight = requiredHeight / (2 * TAN_HALF_FOV);
   const zForWidth = requiredWidth / (2 * TAN_HALF_FOV * aspect);
   return {
-    y: expanded ? -0.18 : 0.08,
-    z: Math.min(16, Math.max(zForHeight, zForWidth)),
+    y: expanded ? -0.14 : 0.06,
+    z: Math.min(15, Math.max(zForHeight, zForWidth)),
   };
 }
 

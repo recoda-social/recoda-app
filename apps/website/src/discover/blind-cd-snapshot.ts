@@ -66,7 +66,7 @@ async function createSharedRig(): Promise<SharedRendererRig | null> {
 
   const scene = new Scene();
   const camera = new PerspectiveCamera(36, 1, 0.5, 60);
-  camera.position.set(0, 0.08, 6.7);
+  camera.position.set(0, 0.06, 5.8);
 
   // BlindCdStage と同じ柔らかなギャラリー調スタジオ照明
   scene.add(new HemisphereLight(0xff_fa_f2, 0x5c_4a_46, 1.55));

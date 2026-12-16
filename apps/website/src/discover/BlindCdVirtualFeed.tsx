@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import type { ReactNode, RefObject } from "react";
 import type { PostView } from "#/lib/posts";
 
-const ESTIMATED_CARD_HEIGHT = 432;
+const ESTIMATED_CARD_HEIGHT = 468;
 const FEED_PAD_TOP = 72;
 const FEED_PAD_BOTTOM = 120;
 
