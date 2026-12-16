@@ -71,13 +71,14 @@ function computeCameraPlacement(width: number, height: number, unsealed: boolean
 }
 
 /**
- * 3D レイキャストで触れている面と素材（封筒のクラフト紙 / 感想シートの上質紙 / プラスチックケース）を判別する。
+ * 3D レイキャストで可視メッシュ（非表示の再生機などを除外）から触れている面と素材を判別する。
  */
 function hitTestCdSurface(
   clientX: number,
   clientY: number,
   rect: DOMRect,
   handle: SceneHandle | null,
+  unsealed: boolean,
 ): BlindCdSurface | null {
   if (!handle) {
     return null;
@@ -86,7 +87,23 @@ function hitTestCdSurface(
   const ndcY = -((clientY - rect.top) / rect.height) * 2 + 1;
   const raycaster = new Raycaster();
   raycaster.setFromCamera(new Vector2(ndcX, ndcY), handle.camera);
-  const hits = raycaster.intersectObjects(handle.asset.root.children, true);
+  // Three.js の Raycaster は visible=false のオブジェクトにも当たるため、可視の封筒・ケースのみ対象にする
+  const targets = unsealed
+    ? [handle.asset.envelopeGroup, handle.asset.jewelCaseGroup]
+    : [handle.asset.envelopeGroup];
+  const hits = raycaster.intersectObjects(targets, true).filter((hit) => {
+    let cur = hit.object;
+    while (cur) {
+      if (!cur.visible) {
+        return false;
+      }
+      if (!cur.parent) {
+        break;
+      }
+      cur = cur.parent;
+    }
+    return true;
+  });
   const first = hits[0];
   if (!first) {
     return null;
@@ -422,7 +439,7 @@ export function BlindCdStage({ post, onReady, onPeelingChange }: BlindCdStagePro
     suppressClickRef.current = false;
     const rect = e.currentTarget.getBoundingClientRect();
     // 3D CD 本体を触っている間はチルト／シール剥がし操作とみなし、親のスワイプ戻しを抑止する
-    const surface = hitTestCdSurface(e.clientX, e.clientY, rect, handleRef.current);
+    const surface = hitTestCdSurface(e.clientX, e.clientY, rect, handleRef.current, unsealed);
     hitSurfaceRef.current = surface;
     if (surface) {
       onPeelingChange?.(true);
@@ -503,7 +520,13 @@ export function BlindCdStage({ post, onReady, onPeelingChange }: BlindCdStagePro
       (e.pointerType !== "mouse" || (e.buttons & 1) !== 0);
     if (isActivelyDragging && lastRubPointRef.current) {
       const rect = e.currentTarget.getBoundingClientRect();
-      const currentSurface = hitTestCdSurface(e.clientX, e.clientY, rect, handleRef.current);
+      const currentSurface = hitTestCdSurface(
+        e.clientX,
+        e.clientY,
+        rect,
+        handleRef.current,
+        unsealed,
+      );
       hitSurfaceRef.current = currentSurface;
       if (!currentSurface) {
         blindCdSfx.stopCoverRub();
