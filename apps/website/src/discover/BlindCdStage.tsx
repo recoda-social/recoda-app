@@ -485,11 +485,19 @@ export function BlindCdStage({ post, onReady, onPeelingChange }: BlindCdStagePro
       return;
     }
 
-    // 実際に押下ドラッグしている間だけ、3D 表面の素材と指速度に 1:1 連動して物理摩擦音を鳴らす
+    // 実際に押下ドラッグしている間、指が 3D カバー上にある時だけ素材と速度に連動して物理摩擦音を鳴らす
     const isActivelyDragging =
       activePointerIdRef.current === e.pointerId &&
       (e.pointerType !== "mouse" || (e.buttons & 1) !== 0);
-    if (isActivelyDragging && lastRubPointRef.current && hitSurfaceRef.current) {
+    if (isActivelyDragging && lastRubPointRef.current) {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const currentSurface = hitTestCdSurface(e.clientX, e.clientY, rect, handleRef.current);
+      hitSurfaceRef.current = currentSurface;
+      if (!currentSurface) {
+        blindCdSfx.stopCoverRub();
+        lastRubPointRef.current = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+        return;
+      }
       const stepDist = Math.hypot(
         e.clientX - lastRubPointRef.current.x,
         e.clientY - lastRubPointRef.current.y,
@@ -497,10 +505,6 @@ export function BlindCdStage({ post, onReady, onPeelingChange }: BlindCdStagePro
       if (stepDist >= 1.5) {
         const dt = Math.max(8, e.timeStamp - lastRubPointRef.current.t);
         const speed = Math.min(1, stepDist / dt / 1.4);
-        const rect = e.currentTarget.getBoundingClientRect();
-        const currentSurface =
-          hitTestCdSurface(e.clientX, e.clientY, rect, handleRef.current) ?? hitSurfaceRef.current;
-        hitSurfaceRef.current = currentSurface;
         blindCdSfx.updateCoverRub(speed, currentSurface);
         lastRubPointRef.current = { x: e.clientX, y: e.clientY, t: e.timeStamp };
       }
