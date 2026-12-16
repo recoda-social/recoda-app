@@ -329,14 +329,24 @@ export function BlindCdStage({ post, onReady, onPeelingChange }: BlindCdStagePro
   const peelDragRef = useRef<{
     pointerId: number;
     startY: number;
+    lastY: number;
+    lastT: number;
     active: boolean;
     progress: number;
     hapticFired: boolean;
   } | null>(null);
+  const activePointerIdRef = useRef<number | null>(null);
   const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
   const lastRubPointRef = useRef<{ x: number; y: number; t: number } | null>(null);
   const hitCdRef = useRef(false);
   const suppressClickRef = useRef(false);
+
+  useEffect(() => {
+    return () => {
+      blindCdSfx.stopCoverRub();
+      blindCdSfx.stopSealPeel();
+    };
+  }, []);
 
   useEffect(() => {
     stateRef.current.unsealed = unsealed;
@@ -384,6 +394,7 @@ export function BlindCdStage({ post, onReady, onPeelingChange }: BlindCdStagePro
   const handlePointerDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
     blindCdSfx.unlock();
     updateTiltFromPointer(e);
+    activePointerIdRef.current = e.pointerId;
     pointerStartRef.current = { x: e.clientX, y: e.clientY };
     lastRubPointRef.current = { x: e.clientX, y: e.clientY, t: e.timeStamp };
     suppressClickRef.current = false;
@@ -403,6 +414,8 @@ export function BlindCdStage({ post, onReady, onPeelingChange }: BlindCdStagePro
     peelDragRef.current = {
       pointerId: e.pointerId,
       startY: e.clientY,
+      lastY: e.clientY,
+      lastT: e.timeStamp,
       active: false,
       progress: 0,
       hapticFired: false,
@@ -425,15 +438,21 @@ export function BlindCdStage({ post, onReady, onPeelingChange }: BlindCdStagePro
     const drag = peelDragRef.current;
     if (drag && drag.pointerId === e.pointerId) {
       const dy = drag.startY - e.clientY; // 上方向へドラッグで正
+      const stepDy = drag.lastY - e.clientY;
+      const dt = Math.max(8, e.timeStamp - drag.lastT);
+      drag.lastY = e.clientY;
+      drag.lastT = e.timeStamp;
       if (!drag.active && dy > 6) {
         drag.active = true;
         suppressClickRef.current = true;
-        blindCdSfx.playSealPeel();
       }
       if (drag.active) {
         const nextProgress = Math.max(0, Math.min(1, dy / PEEL_DRAG_DISTANCE_PX));
         drag.progress = nextProgress;
         handleRef.current?.asset.setManualSealPeel(nextProgress);
+        if (stepDy > 0.6 && nextProgress < 1) {
+          blindCdSfx.updateSealPeel(Math.min(1, stepDy / dt / 1.1));
+        }
         if (!drag.hapticFired && nextProgress >= PEEL_COMMIT_THRESHOLD) {
           drag.hapticFired = true;
           if ("vibrate" in navigator) {
@@ -444,31 +463,37 @@ export function BlindCdStage({ post, onReady, onPeelingChange }: BlindCdStagePro
       return;
     }
 
-    // カバー表面をドラッグした時の紙こすれ音（フォーカス中は 3D レイキャスト境界にかかわらずカバー操作に追従）
-    if (pointerStartRef.current && lastRubPointRef.current && (hitCdRef.current || !unsealed)) {
+    // 実際に押下ドラッグしている間だけ、指の移動速度に 1:1 連動して紙を軽く撫でる音を鳴らす
+    const isActivelyDragging =
+      activePointerIdRef.current === e.pointerId &&
+      (e.pointerType !== "mouse" || (e.buttons & 1) !== 0);
+    if (isActivelyDragging && lastRubPointRef.current && (hitCdRef.current || !unsealed)) {
       const stepDist = Math.hypot(
         e.clientX - lastRubPointRef.current.x,
         e.clientY - lastRubPointRef.current.y,
       );
-      if (stepDist >= 14) {
-        const dt = Math.max(16, e.timeStamp - lastRubPointRef.current.t);
-        const speed = Math.min(1, stepDist / dt / 1.1);
-        blindCdSfx.playCoverTouch(speed);
+      if (stepDist >= 1.5) {
+        const dt = Math.max(8, e.timeStamp - lastRubPointRef.current.t);
+        const speed = Math.min(1, stepDist / dt / 1.4);
+        blindCdSfx.updateCoverRub(speed);
         lastRubPointRef.current = { x: e.clientX, y: e.clientY, t: e.timeStamp };
       }
     }
   };
 
   const finishPeelDrag = (e: ReactPointerEvent<HTMLButtonElement>, cancelled: boolean) => {
+    activePointerIdRef.current = null;
     pointerStartRef.current = null;
     lastRubPointRef.current = null;
     hitCdRef.current = false;
+    blindCdSfx.stopCoverRub();
     stateRef.current.touching = false;
     stateRef.current.targetPointerX = 0;
     stateRef.current.targetPointerY = 0;
     onPeelingChange?.(false);
     const drag = peelDragRef.current;
     if (!drag || drag.pointerId !== e.pointerId) {
+      blindCdSfx.stopSealPeel();
       return;
     }
     peelDragRef.current = null;
@@ -478,11 +503,17 @@ export function BlindCdStage({ post, onReady, onPeelingChange }: BlindCdStagePro
     asset?.setManualSealPeel(null);
 
     if (!cancelled && drag.active && drag.progress >= PEEL_COMMIT_THRESHOLD) {
+      blindCdSfx.playSealPeelDetach();
       unsealFocused("peel");
+    } else {
+      blindCdSfx.stopSealPeel();
     }
   };
 
   const handlePointerLeave = () => {
+    activePointerIdRef.current = null;
+    lastRubPointRef.current = null;
+    blindCdSfx.stopCoverRub();
     stateRef.current.touching = false;
     stateRef.current.targetPointerX = 0;
     stateRef.current.targetPointerY = 0;

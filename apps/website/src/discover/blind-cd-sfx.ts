@@ -11,6 +11,9 @@ const SFX_URLS: Record<SfxKey, string> = {
   sealPeel: SEAL_PEEL_URL,
 };
 
+/** 動きが止まったら即座に音を落とすためのウォッチドッグ猶予（ms）。 */
+const MOTION_IDLE_TIMEOUT_MS = 55;
+
 /**
  * iOS Safari 17+ の audioSession を "playback" に設定する。
  * これにより、iPhone の消音スイッチがオンでも音楽や触覚 SFX が鳴るようになる。
@@ -28,11 +31,19 @@ function configureIosAudioSession(): void {
   }
 }
 
+type ActiveLoop = {
+  source: AudioBufferSourceNode;
+  gain: GainNode;
+  idleTimer: number;
+  stopTimer: number;
+};
+
 /**
- * ブラインド CD の触覚効果音（カバー表面の紙こすれ音・シール剥がし音）を Web Audio API で低遅延再生する。
- * - マウント時に MP3 バイト列だけ先に fetch しておき、最初のユーザー操作で即座にデコード＆アンロックする
- * - iOS Safari の消音モード・サスペンド対策として audioSession="playback" と無音バッファ再生を行う
- * - ミュート状態はスワイプリールと同じ localStorage キー（recoda:reel-muted）を共有する
+ * ブラインド CD の触覚効果音（カバー表面の紙を撫でる音・シール剥がし音）を
+ * Web Audio API で指の速度・剥離進捗に 1:1 連動させて鳴らすエンジン。
+ * - カバー表面: 指が動いている間だけ速度に応じた音量・ピッチで鳴り、止まると 55ms 以内に無音へ収束
+ * - シール剥がし: 上方向へ剥がしている間だけ粘着の剥離音が鳴り、途中で止めると止まり、再開するとまた鳴る
+ * - ミュート状態はスワイプリールと同じ localStorage キー（recoda:reel-muted）を共有
  */
 class BlindCdSfx {
   private ctx: AudioContext | null = null;
@@ -41,9 +52,9 @@ class BlindCdSfx {
   private fetchingRaw = new Map<SfxKey, Promise<ArrayBuffer | null>>();
   private buffers = new Map<SfxKey, AudioBuffer>();
   private decoding = new Map<SfxKey, Promise<AudioBuffer | null>>();
+  private loops = new Map<SfxKey, ActiveLoop>();
   private muted = readInitialMuted();
   private listeners = new Set<() => void>();
-  private lastTouchAt = 0;
 
   private get supported() {
     return typeof window !== "undefined" && typeof window.AudioContext === "function";
@@ -156,6 +167,10 @@ class BlindCdSfx {
   setMuted(muted: boolean): void {
     this.muted = muted;
     tryFn(() => window.localStorage.setItem(MUTED_KEY, muted ? "1" : "0"));
+    if (muted) {
+      this.stopLoop("coverTouch");
+      this.stopLoop("sealPeel");
+    }
     if (this.masterGain && this.ctx) {
       this.masterGain.gain.setTargetAtTime(muted ? 0 : 1, this.ctx.currentTime, 0.015);
     }
@@ -171,9 +186,140 @@ class BlindCdSfx {
     };
   }
 
-  private playBuffer(
+  private stopLoop(key: SfxKey): void {
+    const active = this.loops.get(key);
+    if (!active) {
+      return;
+    }
+    window.clearTimeout(active.idleTimer);
+    window.clearTimeout(active.stopTimer);
+    const ctx = this.ctx;
+    if (ctx) {
+      active.gain.gain.cancelScheduledValues(ctx.currentTime);
+      active.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.018);
+    }
+    this.loops.delete(key);
+    window.setTimeout(() => {
+      tryFn(() => active.source.stop());
+      tryFn(() => active.source.disconnect());
+      tryFn(() => active.gain.disconnect());
+    }, 90);
+  }
+
+  private driveLoop(
     key: SfxKey,
-    options: { gain: number; rateMin: number; rateMax: number; offsetMax?: number },
+    options: { gain: number; rate: number; loopStart: number; loopEnd: number },
+  ): void {
+    if (this.muted) {
+      this.stopLoop(key);
+      return;
+    }
+    const ctx = this.ensureContext();
+    const master = this.masterGain;
+    const buffer = this.buffers.get(key);
+    if (!ctx || !master) {
+      return;
+    }
+    if (!buffer) {
+      void this.loadBuffer(key);
+      return;
+    }
+
+    let active = this.loops.get(key);
+    if (!active) {
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+      source.loopStart = Math.min(options.loopStart, Math.max(0, buffer.duration - 0.1));
+      source.loopEnd = Math.min(options.loopEnd, buffer.duration);
+      source.playbackRate.value = options.rate;
+
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+      source.connect(gain);
+      gain.connect(master);
+
+      const startAt =
+        source.loopStart +
+        Math.random() * Math.max(0.01, (source.loopEnd - source.loopStart) * 0.5);
+      tryFn(() => source.start(0, startAt));
+
+      active = { source, gain, idleTimer: 0, stopTimer: 0 };
+      this.loops.set(key, active);
+    }
+
+    const now = ctx.currentTime;
+    active.gain.gain.cancelScheduledValues(now);
+    active.gain.gain.setTargetAtTime(options.gain, now, 0.02);
+    active.source.playbackRate.setTargetAtTime(options.rate, now, 0.03);
+
+    window.clearTimeout(active.idleTimer);
+    window.clearTimeout(active.stopTimer);
+    const loopRef = active;
+    loopRef.idleTimer = window.setTimeout(() => {
+      if (this.loops.get(key) !== loopRef) {
+        return;
+      }
+      const c = this.ctx;
+      if (c) {
+        loopRef.gain.gain.cancelScheduledValues(c.currentTime);
+        loopRef.gain.gain.setTargetAtTime(0, c.currentTime, 0.02);
+      }
+      loopRef.stopTimer = window.setTimeout(() => {
+        if (this.loops.get(key) === loopRef) {
+          this.stopLoop(key);
+        }
+      }, 110);
+    }, MOTION_IDLE_TIMEOUT_MS);
+  }
+
+  /**
+   * カバー表面を指で軽く撫でている間の速度連動音。
+   * 指が動いている間だけ柔らかく鳴り、止まると即座に消える。
+   */
+  updateCoverRub(speedNormalized: number): void {
+    const clamped = Math.max(0, Math.min(1, speedNormalized));
+    if (clamped <= 0.02) {
+      return;
+    }
+    this.driveLoop("coverTouch", {
+      gain: 0.1 + clamped * 0.28,
+      rate: 0.9 + clamped * 0.26,
+      loopStart: 0.08,
+      loopEnd: 1.08,
+    });
+  }
+
+  /** カバー表面のドラッグ終了時に即座に音を止める。 */
+  stopCoverRub(): void {
+    this.stopLoop("coverTouch");
+  }
+
+  /**
+   * SEALED シールを手動で上へ剥がしている間の進捗・速度連動音。
+   * 途中で手を止めると音も止まり、再び動かすと続きが鳴る。
+   */
+  updateSealPeel(speedNormalized: number): void {
+    const clamped = Math.max(0, Math.min(1, speedNormalized));
+    if (clamped <= 0.02) {
+      return;
+    }
+    this.driveLoop("sealPeel", {
+      gain: 0.26 + clamped * 0.54,
+      rate: 0.86 + clamped * 0.34,
+      loopStart: 0.06,
+      loopEnd: 0.62,
+    });
+  }
+
+  /** シール剥がしドラッグの中断・終了時にループ音を止める。 */
+  stopSealPeel(): void {
+    this.stopLoop("sealPeel");
+  }
+
+  private playOneShot(
+    key: SfxKey,
+    options: { gain: number; offset: number; duration?: number },
   ): void {
     if (this.muted) {
       return;
@@ -183,7 +329,6 @@ class BlindCdSfx {
     if (!ctx || !master) {
       return;
     }
-
     const trigger = (buffer: AudioBuffer | null) => {
       if (!buffer || this.muted) {
         return;
@@ -194,21 +339,20 @@ class BlindCdSfx {
         }
         const source = ctx.createBufferSource();
         source.buffer = buffer;
-        const rateSpan = options.rateMax - options.rateMin;
-        source.playbackRate.value = options.rateMin + Math.random() * rateSpan;
-
+        source.playbackRate.value = 0.97 + Math.random() * 0.06;
         const env = ctx.createGain();
         env.gain.value = options.gain;
         source.connect(env);
         env.connect(master);
-
-        const offset =
-          options.offsetMax && buffer.duration > options.offsetMax
-            ? Math.random() * options.offsetMax
-            : 0;
-        tryFn(() => source.start(0, offset));
+        const offset = Math.min(options.offset, Math.max(0, buffer.duration - 0.05));
+        tryFn(() => {
+          if (options.duration !== undefined) {
+            source.start(0, offset, options.duration);
+          } else {
+            source.start(0, offset);
+          }
+        });
       };
-
       if (ctx.state === "suspended") {
         void ctx
           .resume()
@@ -218,7 +362,6 @@ class BlindCdSfx {
         startNow();
       }
     };
-
     const cached = this.buffers.get(key);
     if (cached) {
       trigger(cached);
@@ -227,32 +370,16 @@ class BlindCdSfx {
     void this.loadBuffer(key).then(trigger);
   }
 
-  /**
-   * カバー表面をドラッグ・こすった時の紙／厚紙の触覚音を鳴らす。
-   * 連続イベントでも不自然に重ならないよう 140ms のクールダウンを入れ、速度に応じて音量を少し変える。
-   */
-  playCoverTouch(speedNormalized = 0.5): void {
-    const now = performance.now();
-    if (now - this.lastTouchAt < 140) {
-      return;
-    }
-    this.lastTouchAt = now;
-    const clamped = Math.max(0.25, Math.min(1, speedNormalized));
-    this.playBuffer("coverTouch", {
-      gain: 0.55 + clamped * 0.45,
-      rateMin: 0.92,
-      rateMax: 1.08,
-      offsetMax: 0.06,
-    });
+  /** タップ開封時にシールが一気に剥がれる音を鳴らす。 */
+  playSealPeel(): void {
+    this.stopLoop("sealPeel");
+    this.playOneShot("sealPeel", { gain: 0.82, offset: 0 });
   }
 
-  /** SEALED シールを剥がす時の音を鳴らす。 */
-  playSealPeel(): void {
-    this.playBuffer("sealPeel", {
-      gain: 0.95,
-      rateMin: 0.96,
-      rateMax: 1.04,
-    });
+  /** ドラッグで閾値を超えて剥がし切った瞬間の切り離し音を鳴らす。 */
+  playSealPeelDetach(): void {
+    this.stopLoop("sealPeel");
+    this.playOneShot("sealPeel", { gain: 0.82, offset: 0.44 });
   }
 }
 
