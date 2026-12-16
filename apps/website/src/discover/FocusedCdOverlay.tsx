@@ -1,6 +1,6 @@
 import { create, props as stylexProps } from "@stylexjs/stylex";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 import { motion } from "#/motion.stylex";
 import { BlindCdStage } from "./BlindCdStage";
 import { useDiscover } from "./DiscoverContext";
@@ -10,6 +10,7 @@ const SWIPE_CLOSE_PX = 52;
 const SWIPE_FLICK_MIN_PX = 24;
 const SWIPE_FLICK_SPEED = 0.45;
 const WHEEL_CLOSE_PX = 44;
+const FLIP_DURATION_MS = 280;
 
 function computeInitialFlipTransform(
   originRect: FocusTarget["originRect"],
@@ -29,8 +30,14 @@ function computeInitialFlipTransform(
   };
 }
 
-function useSwipeToDismiss(peelingRef: React.RefObject<boolean>, onClose: () => void) {
-  const [dragY, setDragY] = useState(0);
+/**
+ * スワイプ戻しを React state ではなく DOM style へ直接書き込み、ドラッグ中の再レンダーを 0 にする。
+ */
+function useSwipeToDismiss(
+  overlayRef: RefObject<HTMLDivElement | null>,
+  peelingRef: RefObject<boolean>,
+  onClose: () => void,
+) {
   const touchRef = useRef<{
     startX: number;
     startY: number;
@@ -40,6 +47,27 @@ function useSwipeToDismiss(peelingRef: React.RefObject<boolean>, onClose: () => 
     vertical: boolean;
   } | null>(null);
   const wheelTotalRef = useRef(0);
+
+  const resetOverlayStyle = () => {
+    const el = overlayRef.current;
+    if (!el) {
+      return;
+    }
+    el.style.transition = "";
+    el.style.transform = "";
+    el.style.opacity = "";
+  };
+
+  const applyDragStyle = (dragY: number) => {
+    const el = overlayRef.current;
+    if (!el) {
+      return;
+    }
+    const opacity = Math.max(0.45, 1 - Math.abs(dragY) / 260);
+    el.style.transition = "none";
+    el.style.transform = `translate3d(0, ${dragY.toFixed(1)}px, 0)`;
+    el.style.opacity = opacity.toFixed(3);
+  };
 
   const onTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
     if (peelingRef.current) {
@@ -62,7 +90,7 @@ function useSwipeToDismiss(peelingRef: React.RefObject<boolean>, onClose: () => 
   const onTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
     if (peelingRef.current) {
       touchRef.current = null;
-      setDragY(0);
+      resetOverlayStyle();
       return;
     }
     const t = e.touches[0];
@@ -82,7 +110,7 @@ function useSwipeToDismiss(peelingRef: React.RefObject<boolean>, onClose: () => 
     state.lastY = t.clientY;
     state.lastT = e.timeStamp;
     if (state.vertical) {
-      setDragY(dy * 0.42);
+      applyDragStyle(dy * 0.42);
     }
   };
 
@@ -90,7 +118,7 @@ function useSwipeToDismiss(peelingRef: React.RefObject<boolean>, onClose: () => 
     const state = touchRef.current;
     touchRef.current = null;
     if (peelingRef.current || !state || !state.vertical) {
-      setDragY(0);
+      resetOverlayStyle();
       return;
     }
     const totalDy = Math.abs(state.lastY - state.startY);
@@ -102,12 +130,12 @@ function useSwipeToDismiss(peelingRef: React.RefObject<boolean>, onClose: () => 
       onClose();
       return;
     }
-    setDragY(0);
+    resetOverlayStyle();
   };
 
   const onTouchCancel = () => {
     touchRef.current = null;
-    setDragY(0);
+    resetOverlayStyle();
   };
 
   const onWheel = (e: React.WheelEvent<HTMLDivElement>) => {
@@ -121,25 +149,46 @@ function useSwipeToDismiss(peelingRef: React.RefObject<boolean>, onClose: () => 
     }
   };
 
-  return { dragY, onTouchStart, onTouchMove, onTouchEnd, onTouchCancel, onWheel };
+  return { onTouchStart, onTouchMove, onTouchEnd, onTouchCancel, onWheel };
 }
 
 function FocusedCdOverlayContent({ target, chrome }: { target: FocusTarget; chrome: ReactNode }) {
   const { focusedUnsealed: unsealed, focusedGate } = useDiscover().state;
   const { closeFocus } = useDiscover().actions;
   const { post, originRect, snapshotUrl } = target;
-  const [entered, setEntered] = useState(false);
-  const [stageReady, setStageReady] = useState(false);
   const [initialFlip] = useState(() => computeInitialFlipTransform(originRect));
+  const hasFlip = Boolean(snapshotUrl && initialFlip);
+  const [entered, setEntered] = useState(false);
+  const [flipDone, setFlipDone] = useState(!hasFlip);
+  const [stageReady, setStageReady] = useState(false);
+  const overlayRef = useRef<HTMLDivElement | null>(null);
   const peelingRef = useRef(false);
-  const swipe = useSwipeToDismiss(peelingRef, closeFocus);
+  const swipe = useSwipeToDismiss(overlayRef, peelingRef, closeFocus);
 
+  // 2 段 rAF で初回ペイント（開始位置）を確実にコミットしてから CSS トランジションを開始する
   useEffect(() => {
-    const id = window.requestAnimationFrame(() => {
-      setEntered(true);
+    let innerId = 0;
+    const outerId = window.requestAnimationFrame(() => {
+      innerId = window.requestAnimationFrame(() => {
+        setEntered(true);
+      });
     });
-    return () => window.cancelAnimationFrame(id);
+    return () => {
+      window.cancelAnimationFrame(outerId);
+      window.cancelAnimationFrame(innerId);
+    };
   }, []);
+
+  // FLIP 完了後に WebGL を起動する（onTransitionEnd が発火しない環境向けのフォールバック付き）
+  useEffect(() => {
+    if (!entered || flipDone) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setFlipDone(true);
+    }, FLIP_DURATION_MS + 40);
+    return () => window.clearTimeout(timer);
+  }, [entered, flipDone]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -155,8 +204,13 @@ function FocusedCdOverlayContent({ target, chrome }: { target: FocusTarget; chro
     setStageReady(true);
   }, []);
 
-  const dragOpacity = Math.max(0.45, 1 - Math.abs(swipe.dragY) / 260);
-  const showGhost = Boolean(snapshotUrl) && !unsealed && (!stageReady || !entered);
+  const handleGhostTransitionEnd = (e: React.TransitionEvent<HTMLImageElement>) => {
+    if (e.propertyName === "transform" && entered) {
+      setFlipDone(true);
+    }
+  };
+
+  const showGhost = Boolean(snapshotUrl) && !unsealed && (!flipDone || !stageReady);
   const peelHint =
     focusedGate === "signup"
       ? "アカウント登録で 2 枚目を開封できます"
@@ -166,6 +220,7 @@ function FocusedCdOverlayContent({ target, chrome }: { target: FocusTarget; chro
 
   return (
     <div
+      ref={overlayRef}
       role="dialog"
       aria-modal="true"
       aria-label={unsealed ? "ブラインド CD を開封" : "ブラインド CD をフォーカス中"}
@@ -177,9 +232,6 @@ function FocusedCdOverlayContent({ target, chrome }: { target: FocusTarget; chro
       {...stylexProps(
         styles.focusOverlay,
         entered ? styles.focusOverlayVisible : styles.focusOverlayEntering,
-        swipe.dragY === 0
-          ? styles.focusOverlaySettled
-          : styles.focusOverlayDrag(swipe.dragY, dragOpacity),
       )}
     >
       {chrome}
@@ -190,6 +242,7 @@ function FocusedCdOverlayContent({ target, chrome }: { target: FocusTarget; chro
             src={snapshotUrl}
             alt=""
             aria-hidden="true"
+            onTransitionEnd={handleGhostTransitionEnd}
             {...stylexProps(
               styles.focusGhost,
               !entered && initialFlip
@@ -200,15 +253,19 @@ function FocusedCdOverlayContent({ target, chrome }: { target: FocusTarget; chro
           />
         ) : null}
 
-        <div {...stylexProps(styles.focusStageInner, entered && styles.focusStageInnerVisible)}>
-          <BlindCdStage
-            post={post}
-            onReady={handleStageReady}
-            onPeelingChange={(peeling) => {
-              peelingRef.current = peeling;
-            }}
-          />
-        </div>
+        {flipDone ? (
+          <div
+            {...stylexProps(styles.focusStageInner, stageReady && styles.focusStageInnerVisible)}
+          >
+            <BlindCdStage
+              post={post}
+              onReady={handleStageReady}
+              onPeelingChange={(peeling) => {
+                peelingRef.current = peeling;
+              }}
+            />
+          </div>
+        ) : null}
       </div>
 
       {!unsealed ? (
@@ -245,21 +302,14 @@ const styles = create({
     backgroundColor: "#241d1e",
     backgroundImage:
       "radial-gradient(circle at 50% 40%, rgba(204, 160, 140, 0.4) 0%, rgba(44, 34, 35, 0.95) 66%, rgba(28, 22, 23, 1) 100%)",
+    transition: `transform 200ms ${motion.easeOut}, opacity 220ms ${motion.easeOut}`,
   },
   focusOverlayEntering: {
     opacity: 0,
   },
   focusOverlayVisible: {
     opacity: 1,
-    transition: `opacity 240ms ${motion.easeOut}`,
   },
-  focusOverlaySettled: {
-    transition: `transform 200ms ${motion.easeOut}, opacity 220ms ${motion.easeOut}`,
-  },
-  focusOverlayDrag: (y: number, opacity: number) => ({
-    opacity,
-    transform: `translateY(${y}px)`,
-  }),
   focusStage: {
     position: "relative",
     display: "grid",
@@ -276,7 +326,7 @@ const styles = create({
     position: "absolute",
     inset: 0,
     opacity: 0,
-    transition: `opacity 200ms ${motion.easeOut} 140ms`,
+    transition: `opacity 140ms ${motion.easeOut}`,
   },
   focusStageInnerVisible: {
     opacity: 1,
@@ -289,7 +339,8 @@ const styles = create({
     pointerEvents: "none",
     userSelect: "none",
     objectFit: "contain",
-    transition: `transform 320ms ${motion.easeOut}, opacity 180ms ease`,
+    transition: `transform ${FLIP_DURATION_MS}ms ${motion.easeOut}, opacity 140ms ease`,
+    willChange: "transform, opacity",
   },
   focusGhostFrom: (dx: number, dy: number, scale: number) => ({
     transform: `translate3d(${dx}px, ${dy}px, 0) scale(${scale})`,
