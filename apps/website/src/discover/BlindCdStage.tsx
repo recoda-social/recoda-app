@@ -58,26 +58,33 @@ type SceneHandle = {
 };
 
 const SNAPSHOT_CAMERA_Z = 5.8;
-const ENVELOPE_FRONT_Z = 0.258;
 
+/**
+ * フォーカス時の縦長キャンバスでも、未開封時はリストのスナップショット（正方形・FOV 36°・z=5.8）と
+ * 遠近感・端の膨らみまで 100% 同一の投影になるよう FOV とカメラ位置を計算する。
+ */
 function computeCameraPlacement(width: number, height: number, unsealed: boolean) {
-  const aspect = Math.max(0.35, width / Math.max(1, height));
+  const safeW = Math.max(1, width);
+  const safeH = Math.max(1, height);
+  const aspect = Math.max(0.35, safeW / safeH);
+  const listSize = Math.max(1, Math.min(safeW * 0.98, 460));
+  const tanHalfFov = TAN_HALF_FOV * (safeH / listSize);
+  const fov = (2 * Math.atan(tanHalfFov) * 180) / Math.PI;
+
   if (!unsealed) {
-    // リスト表示（min(98vw, 460px) 正方形・camera.z = 5.8）と 1px のズレもなく同じ見かけサイズに揃える
-    const listSize = Math.min(width * 0.98, 460);
-    const zMatched =
-      ENVELOPE_FRONT_Z + (SNAPSHOT_CAMERA_Z - ENVELOPE_FRONT_Z) * (height / Math.max(1, listSize));
     return {
+      fov,
       y: 0.06,
-      z: Math.min(20, zMatched),
+      z: SNAPSHOT_CAMERA_Z,
     };
   }
   // 開封後は CD カバー（上）と封筒の感想全体（下）が一回り大きく収まる距離にする
   const requiredHeight = 6.55;
   const requiredWidth = 3.72;
-  const zForHeight = requiredHeight / (2 * TAN_HALF_FOV);
-  const zForWidth = requiredWidth / (2 * TAN_HALF_FOV * aspect);
+  const zForHeight = requiredHeight / (2 * tanHalfFov);
+  const zForWidth = requiredWidth / (2 * tanHalfFov * aspect);
   return {
+    fov,
     y: -0.14,
     z: Math.min(18, Math.max(zForHeight, zForWidth)),
   };
@@ -265,6 +272,7 @@ function mountBlindCdScene({
       const h = Math.max(1, container.clientHeight);
       camera.aspect = w / h;
       const placement = computeCameraPlacement(w, h, stateRef.current.unsealed);
+      camera.fov = placement.fov;
       camTargetY = placement.y;
       camTargetZ = placement.z;
       camera.position.set(0, camTargetY, camTargetZ);
