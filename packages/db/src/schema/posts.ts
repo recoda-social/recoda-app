@@ -216,3 +216,25 @@ export const postSimilarCacheItems = snakeCase.table(
     check("post_similar_cache_items_rank", sql`${t.rank} >= 0`),
   ],
 );
+
+/**
+ * ブラインド CD の開封履歴（ログインユーザーの 1 日 1 回＋感想投稿ごとに +3 回の残数管理に使う）。
+ * openedOn は JST の YYYY-MM-DD。同じ投稿を再度開く場合は重複カウントしない。
+ */
+export const blindOpens = snakeCase.table(
+  "blind_opens",
+  {
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    postId: text()
+      .notNull()
+      .references(() => posts.id, { onDelete: "cascade" }),
+    openedOn: text().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.postId] }),
+    index("blind_opens_user_day_idx").on(t.userId, t.openedOn),
+  ],
+);

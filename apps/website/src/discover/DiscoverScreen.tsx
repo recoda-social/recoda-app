@@ -2,6 +2,7 @@ import { create, props as stylexProps } from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "#/auth/AuthContext";
+import { authClient } from "#/lib/auth-client";
 import type { PostView } from "#/lib/posts";
 import { motion } from "#/motion.stylex";
 import { usePreviewPlayer } from "#/songs/preview-player";
@@ -13,13 +14,27 @@ import {
 import { BlindCdStage } from "./BlindCdStage";
 import { BlindCdVirtualFeed } from "./BlindCdVirtualFeed";
 import { useBlindFeed } from "./use-blind-feed";
+import { useBlindQuota } from "./use-blind-quota";
+import type { BlindGateKind } from "./use-blind-quota";
 
 const SWIPE_CLOSE_PX = 52;
 const SWIPE_FLICK_MIN_PX = 24;
 const SWIPE_FLICK_SPEED = 0.45;
 const WHEEL_CLOSE_PX = 44;
 
-function DiscoverChrome({ backLabel, onShuffle }: { backLabel: string; onShuffle: () => void }) {
+function DiscoverChrome({
+  backLabel,
+  quotaLabel,
+  quotaDepleted,
+  onOpenQuotaGate,
+  onShuffle,
+}: {
+  backLabel: string;
+  quotaLabel: string | null;
+  quotaDepleted: boolean;
+  onOpenQuotaGate: () => void;
+  onShuffle: () => void;
+}) {
   return (
     <header {...stylexProps(styles.chrome)}>
       <Link to="/" aria-label={backLabel} {...stylexProps(styles.roundButton)}>
@@ -37,6 +52,19 @@ function DiscoverChrome({ backLabel, onShuffle }: { backLabel: string; onShuffle
 
       <div {...stylexProps(styles.chromeCenter)}>
         <span {...stylexProps(styles.brandPill)}>BLIND CD</span>
+        {quotaLabel ? (
+          quotaDepleted ? (
+            <button
+              type="button"
+              onClick={onOpenQuotaGate}
+              {...stylexProps(styles.quotaPillButton)}
+            >
+              {quotaLabel}
+            </button>
+          ) : (
+            <span {...stylexProps(styles.quotaPill)}>{quotaLabel}</span>
+          )
+        ) : null}
       </div>
 
       <button
@@ -57,6 +85,67 @@ function DiscoverChrome({ backLabel, onShuffle }: { backLabel: string; onShuffle
         </svg>
       </button>
     </header>
+  );
+}
+
+function SignupGateModal({ onSignIn, onClose }: { onSignIn: () => void; onClose: () => void }) {
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="blind-signup-gate-title"
+      onClick={onClose}
+      {...stylexProps(styles.gateBackdrop)}
+    >
+      <div onClick={(e) => e.stopPropagation()} {...stylexProps(styles.gateCard)}>
+        <p {...stylexProps(styles.gateEyebrow)}>FREE ACCOUNT</p>
+        <h2 id="blind-signup-gate-title" {...stylexProps(styles.gateTitle)}>
+          続きを聴くにはアカウント登録
+        </h2>
+        <p {...stylexProps(styles.gateBody)}>
+          未登録で開封できるブラインド CD は 1 枚までです。無料登録すると毎日 1
+          枚開封でき、感想を投稿するたびに 3 回追加されます。
+        </p>
+        <div {...stylexProps(styles.gateActions)}>
+          <button type="button" onClick={onSignIn} {...stylexProps(styles.gatePrimaryButton)}>
+            Google で無料登録 / ログイン
+          </button>
+          <button type="button" onClick={onClose} {...stylexProps(styles.gateSecondaryButton)}>
+            閉じる
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ReviewGateModal({ onClose }: { onClose: () => void }) {
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="blind-review-gate-title"
+      onClick={onClose}
+      {...stylexProps(styles.gateBackdrop)}
+    >
+      <div onClick={(e) => e.stopPropagation()} {...stylexProps(styles.gateCard)}>
+        <p {...stylexProps(styles.gateEyebrow)}>DAILY LIMIT</p>
+        <h2 id="blind-review-gate-title" {...stylexProps(styles.gateTitle)}>
+          今日の開封回数を使い切りました
+        </h2>
+        <p {...stylexProps(styles.gateBody)}>
+          毎日 1 回開封できるほか、曲の感想を 1 件投稿するごとに開封回数が 3 回追加されます。
+        </p>
+        <div {...stylexProps(styles.gateActions)}>
+          <Link to="/" {...stylexProps(styles.gatePrimaryButton)}>
+            感想を書いて +3 回もらう
+          </Link>
+          <button type="button" onClick={onClose} {...stylexProps(styles.gateSecondaryButton)}>
+            閉じる
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -179,6 +268,7 @@ function FocusedCdOverlay({
   target,
   unsealed,
   playing,
+  peelHint,
   onUnseal,
   onTogglePlay,
   onClose,
@@ -186,6 +276,7 @@ function FocusedCdOverlay({
   target: FocusTarget;
   unsealed: boolean;
   playing: boolean;
+  peelHint: string;
   onUnseal: () => void;
   onTogglePlay: () => void;
   onClose: () => void;
@@ -384,7 +475,7 @@ function FocusedCdOverlay({
 
       {!unsealed ? (
         <p aria-hidden="true" {...stylexProps(styles.peelHint)}>
-          シールを上にドラッグ、またはタップで開封
+          {peelHint}
         </p>
       ) : null}
     </div>
@@ -398,6 +489,11 @@ function FocusedCdOverlay({
  */
 export function DiscoverScreen() {
   const { state: authState } = useAuth();
+  const authenticated = Boolean(authState.user);
+  const { remaining, checkGate, recordOpen } = useBlindQuota({
+    authenticated,
+    authPending: authState.isPending,
+  });
   const { posts, songsById, isLoading, isFetchingMore, hasMore, errorMessage, loadMore, reload } =
     useBlindFeed();
 
@@ -409,6 +505,7 @@ export function DiscoverScreen() {
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const [focusedTarget, setFocusedTarget] = useState<FocusTarget | null>(null);
   const [focusedUnsealed, setFocusedUnsealed] = useState(false);
+  const [activeGate, setActiveGate] = useState<BlindGateKind | null>(null);
   const [pendingPlaySongId, setPendingPlaySongId] = useState<string | null>(null);
   const playedPendingRef = useRef<string | null>(null);
 
@@ -460,12 +557,25 @@ export function DiscoverScreen() {
     if (!focusedTarget) {
       return;
     }
+    const post = focusedTarget.post;
+    const gate = checkGate(post.id);
+    if (gate) {
+      setActiveGate(gate);
+      return;
+    }
     setFocusedUnsealed(true);
     if ("vibrate" in navigator) {
       navigator.vibrate(12);
     }
-    startPlayback(focusedTarget.post);
-  }, [focusedTarget, startPlayback]);
+    startPlayback(post);
+    void recordOpen(post.id).then((result) => {
+      if (!result.allowed) {
+        closePlayer();
+        setFocusedUnsealed(false);
+        setActiveGate(result.gate);
+      }
+    });
+  }, [checkGate, closePlayer, focusedTarget, recordOpen, startPlayback]);
 
   const handleCloseFocus = useCallback(() => {
     closePlayer();
@@ -488,11 +598,41 @@ export function DiscoverScreen() {
   const focusedSongId = focusedTarget?.post.song?.appleSongId;
   const focusedPlaying =
     Boolean(focusedSongId) && activePlayingId === focusedSongId && playerStatus === "playing";
+  const focusedGate = focusedTarget ? checkGate(focusedTarget.post.id) : null;
+  const peelHint =
+    focusedGate === "signup"
+      ? "アカウント登録で 2 枚目を開封できます"
+      : focusedGate === "review"
+        ? "感想を投稿すると +3 回開封できます"
+        : "シールを上にドラッグ、またはタップで開封";
+
+  const quotaDepleted = remaining === 0;
+  const quotaLabel =
+    remaining === null
+      ? null
+      : authenticated
+        ? remaining > 0
+          ? `今日 残り ${remaining} 回`
+          : "残り 0 回 · 感想で +3 回"
+        : remaining > 0
+          ? "お試し 残り 1 回"
+          : "お試し終了 · 登録で続ける";
+
+  const handleOpenQuotaGate = useCallback(() => {
+    setActiveGate(authenticated ? "review" : "signup");
+  }, [authenticated]);
+
+  const handleSignInFromGate = useCallback(() => {
+    void authClient.signIn.social({ provider: "google", callbackURL: "/discover" });
+  }, []);
 
   return (
     <div {...stylexProps(styles.root)}>
       <DiscoverChrome
         backLabel={authState.user ? "チャットに戻る" : "トップに戻る"}
+        quotaLabel={quotaLabel}
+        quotaDepleted={quotaDepleted}
+        onOpenQuotaGate={handleOpenQuotaGate}
         onShuffle={handleShuffle}
       />
 
@@ -543,11 +683,18 @@ export function DiscoverScreen() {
           target={focusedTarget}
           unsealed={focusedUnsealed}
           playing={focusedPlaying}
+          peelHint={peelHint}
           onUnseal={handleUnsealFocused}
           onTogglePlay={() => startPlayback(focusedTarget.post)}
           onClose={handleCloseFocus}
         />
       ) : null}
+
+      {activeGate === "signup" ? (
+        <SignupGateModal onSignIn={handleSignInFromGate} onClose={() => setActiveGate(null)} />
+      ) : null}
+
+      {activeGate === "review" ? <ReviewGateModal onClose={() => setActiveGate(null)} /> : null}
     </div>
   );
 }
@@ -578,6 +725,7 @@ const styles = create({
   chromeCenter: {
     display: "flex",
     flexDirection: "column",
+    gap: 4,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -586,6 +734,27 @@ const styles = create({
     fontWeight: 700,
     color: "rgba(245, 241, 234, 0.88)",
     letterSpacing: "0.18em",
+  },
+  quotaPill: {
+    paddingBlock: 2,
+    paddingInline: 9,
+    fontSize: 11,
+    fontWeight: 600,
+    color: "rgba(245, 241, 234, 0.78)",
+    backgroundColor: "rgba(245, 241, 234, 0.1)",
+    borderRadius: 9999,
+  },
+  quotaPillButton: {
+    paddingBlock: 3,
+    paddingInline: 10,
+    fontSize: 11,
+    fontWeight: 700,
+    color: "#1b1416",
+    pointerEvents: "auto",
+    cursor: "pointer",
+    backgroundColor: "#f5d7b8",
+    borderStyle: "none",
+    borderRadius: 9999,
   },
   roundButton: {
     display: "grid",
@@ -758,5 +927,87 @@ const styles = create({
     fontSize: 12,
     color: "rgba(245, 241, 234, 0.56)",
     textAlign: "center",
+  },
+  gateBackdrop: {
+    position: "fixed",
+    inset: 0,
+    zIndex: 50,
+    display: "grid",
+    placeItems: "center",
+    padding: 20,
+    backgroundColor: "rgba(18, 13, 14, 0.72)",
+    backdropFilter: "blur(10px)",
+  },
+  gateCard: {
+    display: "flex",
+    flexDirection: "column",
+    gap: 12,
+    width: "min(100%, 360px)",
+    paddingBlock: 26,
+    paddingInline: 24,
+    textAlign: "center",
+    backgroundColor: "#2b2123",
+    borderColor: "rgba(245, 241, 234, 0.14)",
+    borderStyle: "solid",
+    borderWidth: 1,
+    borderRadius: 20,
+    boxShadow: "0 20px 60px rgba(0, 0, 0, 0.45)",
+  },
+  gateEyebrow: {
+    margin: 0,
+    fontSize: 11,
+    fontWeight: 700,
+    color: "#f5d7b8",
+    letterSpacing: "0.16em",
+  },
+  gateTitle: {
+    margin: 0,
+    fontSize: 19,
+    fontWeight: 700,
+    lineHeight: 1.4,
+    color: "#f8f4ee",
+  },
+  gateBody: {
+    margin: 0,
+    fontSize: 14,
+    lineHeight: 1.7,
+    color: "rgba(245, 241, 234, 0.78)",
+  },
+  gateActions: {
+    display: "flex",
+    flexDirection: "column",
+    gap: 10,
+    marginTop: 8,
+  },
+  gatePrimaryButton: {
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    width: "100%",
+    paddingBlock: 13,
+    paddingInline: 18,
+    fontSize: 14,
+    fontWeight: 700,
+    color: "#1b1416",
+    textDecoration: "none",
+    cursor: "pointer",
+    backgroundColor: "#f5f1ea",
+    borderStyle: "none",
+    borderRadius: 9999,
+  },
+  gateSecondaryButton: {
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    width: "100%",
+    paddingBlock: 11,
+    paddingInline: 18,
+    fontSize: 13,
+    fontWeight: 600,
+    color: "rgba(245, 241, 234, 0.72)",
+    cursor: "pointer",
+    backgroundColor: "transparent",
+    borderStyle: "none",
+    borderRadius: 9999,
   },
 });
