@@ -3,8 +3,8 @@ import { and, count, eq, gte, isNull, lt } from "drizzle-orm";
 import type { Database } from "../../lib/db.ts";
 import { PostInsertError, PostQueryError } from "../errors.ts";
 
-export const DAILY_BASE_OPENS = 1;
-export const BONUS_OPENS_PER_POST = 3;
+const DAILY_BASE_OPENS = 1;
+const BONUS_OPENS_PER_POST = 3;
 
 const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;

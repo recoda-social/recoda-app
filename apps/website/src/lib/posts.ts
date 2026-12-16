@@ -51,7 +51,7 @@ export function fetchBlindPosts(input: { limit?: number; exclude?: ReadonlyArray
 export type BlindQuotaView = InferResponseType<typeof client.api.posts.blind.quota.$get, 200>;
 
 /** ブラインドCDの当日開封残数を取得する（未ログインでも可）。 */
-export function fetchBlindQuota() {
+function fetchBlindQuota() {
   return readApi(client.api.posts.blind.quota.$get());
 }
 
