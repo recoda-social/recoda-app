@@ -5,7 +5,11 @@ import { useAuth } from "#/auth/AuthContext";
 import type { PostView } from "#/lib/posts";
 import { motion } from "#/motion.stylex";
 import { usePreviewPlayer } from "#/songs/preview-player";
-import { getCachedBlindCdSnapshot, renderBlindCdSnapshot } from "./blind-cd-snapshot";
+import {
+  getCachedBlindCdSnapshot,
+  prewarmBlindCdSnapshots,
+  renderBlindCdSnapshot,
+} from "./blind-cd-snapshot";
 import { BlindCdStage } from "./BlindCdStage";
 import { BlindCdVirtualFeed } from "./BlindCdVirtualFeed";
 import { useBlindFeed } from "./use-blind-feed";
@@ -384,6 +388,13 @@ export function DiscoverScreen() {
   const playedPendingRef = useRef<string | null>(null);
 
   useEffect(() => () => closePlayer(), [closePlayer]);
+
+  // 取得済みのブラインド CD はスクロール到達前にバックグラウンドで先読みレンダリングしておく
+  useEffect(() => {
+    if (posts.length > 0) {
+      prewarmBlindCdSnapshots(posts);
+    }
+  }, [posts]);
 
   useEffect(() => {
     if (!pendingPlaySongId || playedPendingRef.current === pendingPlaySongId) {

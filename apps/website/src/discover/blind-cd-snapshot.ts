@@ -26,7 +26,7 @@ import {
 } from "./blindCd/createBlindCDAsset";
 
 const ENVELOPE_BASE_URL = "/assets/envelope_blank_sticker.jpg";
-const SNAPSHOT_SIZE = 720;
+const SNAPSHOT_SIZE = 560;
 
 type SharedRendererRig = {
   renderer: WebGLRenderer;
@@ -40,7 +40,15 @@ type SharedRendererRig = {
 let rigPromise: Promise<SharedRendererRig | null> | null = null;
 const snapshotCache = new Map<string, string>();
 const inFlightCache = new Map<string, Promise<string | null>>();
-let renderQueue: Promise<unknown> = Promise.resolve();
+
+type QueueItem = {
+  post: PostView;
+  priority: "high" | "low";
+  resolve: (url: string | null) => void;
+};
+
+const pendingQueue: Array<QueueItem> = [];
+let draining = false;
 
 async function createSharedRig(): Promise<SharedRendererRig | null> {
   const renderer = tryFn(
@@ -139,20 +147,86 @@ function getSharedRig(): Promise<SharedRendererRig | null> {
 
 function canvasToObjectUrl(canvas: HTMLCanvasElement): Promise<string | null> {
   return new Promise((resolve) => {
-    canvas.toBlob((blob) => {
-      if (!blob) {
-        resolve(null);
-        return;
-      }
-      resolve(URL.createObjectURL(blob));
-    }, "image/png");
+    canvas.toBlob(
+      (blob) => {
+        if (blob) {
+          resolve(URL.createObjectURL(blob));
+          return;
+        }
+        canvas.toBlob((fallback) => {
+          resolve(fallback ? URL.createObjectURL(fallback) : null);
+        }, "image/png");
+      },
+      "image/webp",
+      0.9,
+    );
   });
 }
 
-function nextFrame(): Promise<void> {
+function yieldTick(lowPriority: boolean): Promise<void> {
   return new Promise((resolve) => {
-    window.requestAnimationFrame(() => resolve());
+    if (lowPriority) {
+      window.setTimeout(resolve, 16);
+    } else {
+      window.setTimeout(resolve, 0);
+    }
   });
+}
+
+async function renderOne(rig: SharedRendererRig, post: PostView): Promise<string | null> {
+  const cdProps = postToBlindCDProps(post, null);
+  const nextEnvTex = makeEnvelopeFrontTexture(rig.envBaseImg, cdProps);
+  const nextSealTex = makeSealStickerTexture(cdProps);
+
+  if (rig.envFrontMat.map) {
+    rig.envFrontMat.map.dispose();
+  }
+  rig.envFrontMat.map = nextEnvTex;
+  rig.envFrontMat.needsUpdate = true;
+
+  if (rig.sealFrontMat.map) {
+    rig.sealFrontMat.map.dispose();
+  }
+  rig.sealFrontMat.map = nextSealTex;
+  rig.sealFrontMat.needsUpdate = true;
+
+  rig.renderer.render(rig.scene, rig.camera);
+  return canvasToObjectUrl(rig.renderer.domElement);
+}
+
+async function drainQueue() {
+  if (draining) {
+    return;
+  }
+  draining = true;
+  const rig = await getSharedRig();
+
+  while (pendingQueue.length > 0) {
+    const item = pendingQueue.shift();
+    if (!item) {
+      break;
+    }
+    const cached = snapshotCache.get(item.post.id);
+    if (cached) {
+      inFlightCache.delete(item.post.id);
+      item.resolve(cached);
+      continue;
+    }
+    if (!rig) {
+      inFlightCache.delete(item.post.id);
+      item.resolve(null);
+      continue;
+    }
+    await yieldTick(item.priority === "low");
+    const url = await renderOne(rig, item.post);
+    if (url) {
+      snapshotCache.set(item.post.id, url);
+    }
+    inFlightCache.delete(item.post.id);
+    item.resolve(url);
+  }
+
+  draining = false;
 }
 
 /** すでに描画済みのスナップショット URL を同期的に返す。 */
@@ -161,57 +235,52 @@ export function getCachedBlindCdSnapshot(postId: string): string | null {
 }
 
 /**
- * 単一の共有 WebGL コンテキストで封印状態の 3D ブラインド CD を 1 枚だけ描画し、
- * Blob URL としてキャッシュする。スクロール中の WebGL コンテキスト生成・破棄をゼロにする。
+ * 単一の共有 WebGL コンテキストで封印状態の 3D ブラインド CD を描画しキャッシュする。
+ * priority="high"（表示中のカード）はバックグラウンド先読みより先に処理される。
  */
-export function renderBlindCdSnapshot(post: PostView): Promise<string | null> {
+export function renderBlindCdSnapshot(
+  post: PostView,
+  priority: "high" | "low" = "high",
+): Promise<string | null> {
   const cached = snapshotCache.get(post.id);
   if (cached) {
     return Promise.resolve(cached);
   }
   const existing = inFlightCache.get(post.id);
   if (existing) {
+    // すでに low でキューに入っていたら high へ昇格させる
+    if (priority === "high") {
+      const idx = pendingQueue.findIndex((q) => q.post.id === post.id);
+      if (idx > 0) {
+        const [found] = pendingQueue.splice(idx, 1);
+        if (found) {
+          found.priority = "high";
+          pendingQueue.unshift(found);
+        }
+      }
+    }
     return existing;
   }
 
-  const job = renderQueue.then(async () => {
-    const again = snapshotCache.get(post.id);
-    if (again) {
-      return again;
+  const job = new Promise<string | null>((resolve) => {
+    const entry: QueueItem = { post, priority, resolve };
+    if (priority === "high") {
+      pendingQueue.unshift(entry);
+    } else {
+      pendingQueue.push(entry);
     }
-    const rig = await getSharedRig();
-    if (!rig) {
-      return null;
-    }
-    // 1 フレーム譲ってから描画し、タッチスクロールをブロックしないようにする
-    await nextFrame();
-
-    const cdProps = postToBlindCDProps(post, null);
-    const nextEnvTex = makeEnvelopeFrontTexture(rig.envBaseImg, cdProps);
-    const nextSealTex = makeSealStickerTexture(cdProps);
-
-    if (rig.envFrontMat.map) {
-      rig.envFrontMat.map.dispose();
-    }
-    rig.envFrontMat.map = nextEnvTex;
-    rig.envFrontMat.needsUpdate = true;
-
-    if (rig.sealFrontMat.map) {
-      rig.sealFrontMat.map.dispose();
-    }
-    rig.sealFrontMat.map = nextSealTex;
-    rig.sealFrontMat.needsUpdate = true;
-
-    rig.renderer.render(rig.scene, rig.camera);
-    const url = await canvasToObjectUrl(rig.renderer.domElement);
-    if (url) {
-      snapshotCache.set(post.id, url);
-    }
-    inFlightCache.delete(post.id);
-    return url;
+    void drainQueue();
   });
 
-  renderQueue = job.catch(() => null);
   inFlightCache.set(post.id, job);
   return job;
+}
+
+/** 取得済みの投稿一覧をスクロール前にバックグラウンドで先読みレンダリングしておく。 */
+export function prewarmBlindCdSnapshots(posts: ReadonlyArray<PostView>) {
+  for (const post of posts) {
+    if (!snapshotCache.has(post.id) && !inFlightCache.has(post.id)) {
+      void renderBlindCdSnapshot(post, "low");
+    }
+  }
 }

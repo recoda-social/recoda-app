@@ -35,7 +35,7 @@ export function BlindCdVirtualFeed({
     count: posts.length,
     getScrollElement: () => scrollerRef.current,
     estimateSize: () => ESTIMATED_CARD_HEIGHT,
-    overscan: 3,
+    overscan: 5,
     paddingStart: FEED_PAD_TOP,
     paddingEnd: FEED_PAD_BOTTOM,
   });
@@ -44,7 +44,7 @@ export function BlindCdVirtualFeed({
   const lastVisibleIndex = virtualItems.at(-1)?.index ?? 0;
 
   useEffect(() => {
-    if (posts.length > 0 && lastVisibleIndex >= posts.length - 3 && hasMore) {
+    if (posts.length > 0 && lastVisibleIndex >= posts.length - 6 && hasMore) {
       onNeedMore();
     }
   }, [lastVisibleIndex, posts.length, hasMore, onNeedMore]);
