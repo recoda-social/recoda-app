@@ -20,7 +20,7 @@ function computeInitialFlipTransform(
   }
   const targetSize = Math.min(window.innerWidth * 0.98, 460);
   const targetCx = window.innerWidth / 2;
-  const targetCy = window.innerHeight / 2 + 12;
+  const targetCy = window.innerHeight / 2;
   const originCx = originRect.left + originRect.width / 2;
   const originCy = originRect.top + originRect.height / 2;
   return {
@@ -319,8 +319,6 @@ const styles = create({
     placeItems: "center",
     width: "100%",
     minHeight: 0,
-    paddingTop: "calc(env(safe-area-inset-top, 0px) + 48px)",
-    paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)",
   },
   focusStageInner: {
     position: "absolute",

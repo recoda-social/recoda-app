@@ -57,16 +57,29 @@ type SceneHandle = {
   camera: PerspectiveCamera;
 };
 
+const SNAPSHOT_CAMERA_Z = 5.8;
+const ENVELOPE_FRONT_Z = 0.258;
+
 function computeCameraPlacement(width: number, height: number, unsealed: boolean) {
   const aspect = Math.max(0.35, width / Math.max(1, height));
+  if (!unsealed) {
+    // リスト表示（min(98vw, 460px) 正方形・camera.z = 5.8）と 1px のズレもなく同じ見かけサイズに揃える
+    const listSize = Math.min(width * 0.98, 460);
+    const zMatched =
+      ENVELOPE_FRONT_Z + (SNAPSHOT_CAMERA_Z - ENVELOPE_FRONT_Z) * (height / Math.max(1, listSize));
+    return {
+      y: 0.06,
+      z: Math.min(20, zMatched),
+    };
+  }
   // 開封後は CD カバー（上）と封筒の感想全体（下）が一回り大きく収まる距離にする
-  const requiredHeight = unsealed ? 6.55 : 3.72;
-  const requiredWidth = unsealed ? 3.72 : 3.68;
+  const requiredHeight = 6.55;
+  const requiredWidth = 3.72;
   const zForHeight = requiredHeight / (2 * TAN_HALF_FOV);
   const zForWidth = requiredWidth / (2 * TAN_HALF_FOV * aspect);
   return {
-    y: unsealed ? -0.14 : 0.06,
-    z: Math.min(15, Math.max(zForHeight, zForWidth)),
+    y: -0.14,
+    z: Math.min(18, Math.max(zForHeight, zForWidth)),
   };
 }
 
