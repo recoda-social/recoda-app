@@ -1,5 +1,4 @@
 import { Hono } from "hono";
-import { requireAuth } from "../auth/session.ts";
 import type { SessionEnv } from "../auth/session.ts";
 import type { GetDeveloperToken } from "../lib/apple-music/client.ts";
 import { logError } from "../lib/log.ts";
@@ -9,7 +8,8 @@ export function createMusicRoutes({ getDeveloperToken }: { getDeveloperToken: Ge
   return (
     new Hono<SessionEnv>()
       // MusicKit JS（ブラウザでの曲の検索と試聴）に渡す開発者トークン。リクエストのオリジンでだけ使える。
-      .get("/token", requireAuth, async (c) => {
+      // 未ログインのブラインドCD試聴でも使うため公開エンドポイントにする。
+      .get("/token", async (c) => {
         const token = await issueMusicKitToken({
           origin: new URL(c.req.url).origin,
           getDeveloperToken,

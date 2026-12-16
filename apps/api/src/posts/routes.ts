@@ -12,6 +12,7 @@ import type { RateLimitFactory } from "../lib/rate-limit/middleware.ts";
 import { PostNotFoundError } from "./errors.ts";
 import type { PostView } from "./local-similar.ts";
 import {
+  blindPostsQuery,
   createPostInput,
   searchPostsQuery,
   similarPostsQuery,
@@ -21,6 +22,7 @@ import { createPost } from "./usecases/create-post.ts";
 import { deletePost } from "./usecases/delete-post.ts";
 import { getPost } from "./usecases/get-post.ts";
 import { setLike } from "./usecases/like-post.ts";
+import { listBlindPosts } from "./usecases/list-blind-posts.ts";
 import {
   getLocalSimulatedSimilarPosts,
   getSimilarPosts,
@@ -101,6 +103,28 @@ export function createPostsRoutes({
             }
           }
           return c.json(post, 201);
+        },
+      )
+      // ブラインドCDフィード用に、公開されている感想をランダムに返す。未ログインでも使える。
+      // /:id より前に置く（blind を投稿の ID として扱わないため）。
+      .get(
+        "/blind",
+        rateLimit("READ_RATE_LIMIT"),
+        validateInput("query", blindPostsQuery, "クエリが正しくありません"),
+        async (c) => {
+          const { limit, exclude } = c.req.valid("query");
+          const viewerId = c.get("user")?.id ?? null;
+          const posts = await listBlindPosts({ db, viewerId, limit, excludeIds: exclude });
+          if (posts instanceof Error) {
+            logError(posts);
+            return c.json({ error: INTERNAL_ERROR }, 500);
+          }
+          if (posts.length === 0 && localSimilar.enabled()) {
+            const excluded = new Set(exclude);
+            const fallback = (await localSimilar.simulate()).filter((p) => !excluded.has(p.id));
+            return c.json({ posts: fallback.slice(0, limit) });
+          }
+          return c.json({ posts });
         },
       )
       // 短い言葉に近い感想を探す。/:id より前に置く（search を投稿の ID として扱わないため）。
