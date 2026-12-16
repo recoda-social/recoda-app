@@ -248,10 +248,11 @@ function mountBlindCdScene({
       st.pointerY += (st.targetPointerY - st.pointerY) * lerp;
 
       const tSec = now / 1000;
-      const idleY = st.reducedMotion ? 0 : Math.sin(tSec * 0.9) * 0.025;
-      const idleX = st.reducedMotion ? 0 : Math.cos(tSec * 0.7) * 0.012;
-      asset.root.rotation.y = idleY + st.pointerX * 0.22;
-      asset.root.rotation.x = idleX + st.pointerY * 0.12;
+      // 立体感が伝わる穏やかな揺れ＋指／ポインター位置に合わせた追従チルト
+      const idleY = st.reducedMotion ? 0 : Math.sin(tSec * 1.1) * 0.045;
+      const idleX = st.reducedMotion ? 0 : Math.cos(tSec * 0.85) * 0.022;
+      asset.root.rotation.y = idleY + st.pointerX * 0.34;
+      asset.root.rotation.x = idleX + st.pointerY * 0.24;
 
       asset.update(dt);
       renderer.render(scene, camera);
@@ -368,7 +369,16 @@ export function BlindCdStage({
     });
   }, [mounted, post, onReady]);
 
+  const updateTiltFromPointer = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+    stateRef.current.targetPointerX = Math.max(-1, Math.min(1, nx));
+    stateRef.current.targetPointerY = Math.max(-1, Math.min(1, ny));
+  };
+
   const handlePointerDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    updateTiltFromPointer(e);
     if (mode !== "focused" || unsealed) {
       return;
     }
@@ -388,6 +398,7 @@ export function BlindCdStage({
   };
 
   const handlePointerMove = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    updateTiltFromPointer(e);
     const drag = peelDragRef.current;
     if (drag && drag.pointerId === e.pointerId) {
       const dy = drag.startY - e.clientY; // 上方向へドラッグで正
@@ -406,20 +417,12 @@ export function BlindCdStage({
           }
         }
       }
-      return;
     }
-
-    if (e.pointerType !== "mouse") {
-      return;
-    }
-    const rect = e.currentTarget.getBoundingClientRect();
-    const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-    const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
-    stateRef.current.targetPointerX = Math.max(-1, Math.min(1, nx));
-    stateRef.current.targetPointerY = Math.max(-1, Math.min(1, ny));
   };
 
   const finishPeelDrag = (e: ReactPointerEvent<HTMLButtonElement>, cancelled: boolean) => {
+    stateRef.current.targetPointerX = 0;
+    stateRef.current.targetPointerY = 0;
     const drag = peelDragRef.current;
     if (!drag || drag.pointerId !== e.pointerId) {
       return;

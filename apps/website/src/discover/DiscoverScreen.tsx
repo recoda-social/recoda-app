@@ -79,6 +79,7 @@ function BlindCdFeedCard({
   onSelect: (target: FocusTarget) => void;
 }) {
   const [src, setSrc] = useState<string | null>(() => getCachedBlindCdSnapshot(post.id));
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
   const imgRef = useRef<HTMLImageElement | null>(null);
 
   useEffect(() => {
@@ -93,7 +94,22 @@ function BlindCdFeedCard({
     };
   }, [post]);
 
+  const applyTilt = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+    setTilt({
+      rx: Math.max(-1, Math.min(1, -ny)) * 8,
+      ry: Math.max(-1, Math.min(1, nx)) * 10,
+    });
+  };
+
+  const resetTilt = () => {
+    setTilt({ rx: 0, ry: 0 });
+  };
+
   const handleClick = () => {
+    resetTilt();
     const rect = imgRef.current?.getBoundingClientRect() ?? null;
     onSelect({
       post,
@@ -108,6 +124,11 @@ function BlindCdFeedCard({
     <button
       type="button"
       onClick={handleClick}
+      onPointerDown={applyTilt}
+      onPointerMove={applyTilt}
+      onPointerUp={resetTilt}
+      onPointerCancel={resetTilt}
+      onPointerLeave={resetTilt}
       aria-label="タップしてこのブラインド CD を中央に表示"
       {...stylexProps(styles.feedCardButton)}
     >
@@ -118,7 +139,10 @@ function BlindCdFeedCard({
           alt=""
           decoding="async"
           draggable={false}
-          {...stylexProps(styles.feedCardImg)}
+          {...stylexProps(
+            styles.feedCardImg,
+            tilt.rx !== 0 || tilt.ry !== 0 ? styles.feedCardImgTilted(tilt.rx, tilt.ry) : null,
+          )}
         />
       ) : null}
     </button>
@@ -599,7 +623,12 @@ const styles = create({
     pointerEvents: "none",
     userSelect: "none",
     objectFit: "contain",
+    transition: `transform 260ms ${motion.easeOut}`,
   },
+  feedCardImgTilted: (rx: number, ry: number) => ({
+    transform: `perspective(900px) rotateX(${rx}deg) rotateY(${ry}deg) scale(1.015)`,
+    transition: "transform 80ms ease-out",
+  }),
   focusOverlay: {
     position: "fixed",
     inset: 0,

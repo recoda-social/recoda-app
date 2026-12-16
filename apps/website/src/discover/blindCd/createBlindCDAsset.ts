@@ -122,8 +122,8 @@ export function makeEnvelopeFrontTexture(
     ctx.fillRect(216, 208, 622, 686);
   }
 
-  // 一回り大きい白地シールをクラフト紙の上に重ねて、感想の文字を大きく読みやすくする
-  const sx = 132, sy = 158, sw = 760, sh = 764;
+  // 一回り大きい白地シールをクラフト紙の上に重ね、上下余白を詰めて文字を統一サイズで大きく見せる
+  const sx = 128, sy = 148, sw = 768, sh = 784;
   ctx.save();
   ctx.shadowColor = 'rgba(20, 8, 8, 0.32)';
   ctx.shadowBlur = 18;
@@ -134,54 +134,37 @@ export function makeEnvelopeFrontTexture(
   ctx.restore();
 
   ctx.fillStyle = '#090707';
-  ctx.font = '700 48px Georgia, "Times New Roman", serif';
+  ctx.font = '700 44px Georgia, "Times New Roman", serif';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  ctx.fillText(props.catalogNo || 'No. 0001', sx + 38, sy + 34);
+  ctx.fillText(props.catalogNo || 'No. 0001', sx + 34, sy + 24);
 
-  // 最大 140 文字でもはみ出さずに最も大きく読めるフォントサイズを自動選択する
-  const maxTextW = sw - 76;
-  const bodyTop = sy + 108;
-  const bodyAreaH = sh - 216; // 548px
-  const candidates = [52, 46, 42, 38, 35, 32];
-  let chosenSize = 32;
-  let chosenLineH = 46;
-  let chosenLines: string[] = [];
+  // 全カード共通の統一フォントサイズ（40px / 行送り 56px）：最大 140 文字が 9〜10 行で綺麗に収まる
+  const maxTextW = sw - 68;
+  const bodyTop = sy + 86;
+  const bodyAreaH = sh - 172;
+  const fontSize = 40;
+  const lineH = 56;
 
   ctx.fillStyle = '#070505';
-  for (const size of candidates) {
-    ctx.font = `600 ${size}px "Hiragino Mincho ProN", "Yu Mincho", serif`;
-    const wrapped = wrapJapaneseText(ctx, props.review, maxTextW);
-    const lh = Math.round(size * 1.44);
-    if (wrapped.length * lh <= bodyAreaH) {
-      chosenSize = size;
-      chosenLineH = lh;
-      chosenLines = wrapped;
-      break;
-    }
-    chosenSize = size;
-    chosenLineH = lh;
-    chosenLines = wrapped;
-  }
-
-  ctx.font = `600 ${chosenSize}px "Hiragino Mincho ProN", "Yu Mincho", serif`;
-  const maxVisibleLines = Math.max(1, Math.floor(bodyAreaH / chosenLineH));
-  const reviewLines = chosenLines.slice(0, maxVisibleLines);
-  const blockH = reviewLines.length * chosenLineH;
-  const startY = bodyTop + Math.max(0, (bodyAreaH - blockH) * 0.42);
+  ctx.font = `600 ${fontSize}px "Hiragino Mincho ProN", "Yu Mincho", serif`;
+  const maxVisibleLines = Math.max(1, Math.floor(bodyAreaH / lineH));
+  const reviewLines = wrapJapaneseText(ctx, props.review, maxTextW).slice(0, maxVisibleLines);
+  const blockH = reviewLines.length * lineH;
+  const startY = bodyTop + Math.max(0, (bodyAreaH - blockH) * 0.35);
   reviewLines.forEach((line, idx) => {
-    ctx.fillText(line, sx + 38, startY + idx * chosenLineH);
+    ctx.fillText(line, sx + 34, startY + idx * lineH);
   });
 
-  drawBarcode(ctx, sx + 38, sy + sh - 92, 220, 44, props.barcodeDigits || '4988001024809', '#090707');
+  drawBarcode(ctx, sx + 34, sy + sh - 76, 212, 38, props.barcodeDigits || '4988001024809', '#090707');
 
-  const badgeW = 246, badgeH = 50;
-  const bx = sx + sw - badgeW - 38;
-  const by = sy + sh - 90;
+  const badgeW = 240, badgeH = 46;
+  const bx = sx + sw - badgeW - 34;
+  const by = sy + sh - 74;
   ctx.fillStyle = '#110e0e';
   ctx.fillRect(bx, by, badgeW, badgeH);
   ctx.fillStyle = '#f6f2ea';
-  ctx.font = '600 24px "Inter", sans-serif';
+  ctx.font = '600 23px "Inter", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText((props.duration || '04:00') + ' (TRACK)', bx + badgeW / 2, by + badgeH / 2 + 1);
