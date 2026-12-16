@@ -68,6 +68,22 @@ function computeCameraPlacement(width: number, height: number, mode: StageMode, 
   };
 }
 
+function hitTestCdObject(
+  clientX: number,
+  clientY: number,
+  rect: DOMRect,
+  handle: SceneHandle | null,
+): boolean {
+  if (!handle) {
+    return false;
+  }
+  const ndcX = ((clientX - rect.left) / rect.width) * 2 - 1;
+  const ndcY = -((clientY - rect.top) / rect.height) * 2 + 1;
+  const raycaster = new Raycaster();
+  raycaster.setFromCamera(new Vector2(ndcX, ndcY), handle.camera);
+  return raycaster.intersectObjects(handle.asset.root.children, true).length > 0;
+}
+
 function hitTestSealArea(
   clientX: number,
   clientY: number,
@@ -329,6 +345,7 @@ export function BlindCdStage({
     progress: number;
     hapticFired: boolean;
   } | null>(null);
+  const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
   const suppressClickRef = useRef(false);
 
   useEffect(() => {
@@ -379,10 +396,20 @@ export function BlindCdStage({
 
   const handlePointerDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
     updateTiltFromPointer(e);
-    if (mode !== "focused" || unsealed) {
+    pointerStartRef.current = { x: e.clientX, y: e.clientY };
+    suppressClickRef.current = false;
+    if (mode !== "focused") {
       return;
     }
     const rect = e.currentTarget.getBoundingClientRect();
+    // 3D CD 本体を触っている間はチルト／シール剥がし操作とみなし、親のスワイプ戻しを抑止する
+    const hitCd = hitTestCdObject(e.clientX, e.clientY, rect, handleRef.current);
+    if (hitCd) {
+      onPeelingChange?.(true);
+    }
+    if (unsealed) {
+      return;
+    }
     if (!hitTestSealArea(e.clientX, e.clientY, rect, handleRef.current)) {
       return;
     }
@@ -399,6 +426,15 @@ export function BlindCdStage({
 
   const handlePointerMove = (e: ReactPointerEvent<HTMLButtonElement>) => {
     updateTiltFromPointer(e);
+    if (pointerStartRef.current) {
+      const dist = Math.hypot(
+        e.clientX - pointerStartRef.current.x,
+        e.clientY - pointerStartRef.current.y,
+      );
+      if (dist > 12) {
+        suppressClickRef.current = true;
+      }
+    }
     const drag = peelDragRef.current;
     if (drag && drag.pointerId === e.pointerId) {
       const dy = drag.startY - e.clientY; // 上方向へドラッグで正
@@ -421,14 +457,15 @@ export function BlindCdStage({
   };
 
   const finishPeelDrag = (e: ReactPointerEvent<HTMLButtonElement>, cancelled: boolean) => {
+    pointerStartRef.current = null;
     stateRef.current.targetPointerX = 0;
     stateRef.current.targetPointerY = 0;
+    onPeelingChange?.(false);
     const drag = peelDragRef.current;
     if (!drag || drag.pointerId !== e.pointerId) {
       return;
     }
     peelDragRef.current = null;
-    onPeelingChange?.(false);
     tryFn(() => e.currentTarget.releasePointerCapture(e.pointerId));
 
     const asset = handleRef.current?.asset;
