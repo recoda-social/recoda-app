@@ -548,7 +548,12 @@ export function DiscoverScreen() {
     useBlindFeed();
 
   const player = usePreviewPlayer();
-  const { toggle, close: closePlayer, setMuted: setPlayerMuted } = player.actions;
+  const {
+    toggle,
+    close: closePlayer,
+    setMuted: setPlayerMuted,
+    unlock: unlockPlayer,
+  } = player.actions;
   const activePlayingId = player.state.playingId;
   const playerStatus = player.state.status;
   const muted = useSyncExternalStore(
@@ -562,6 +567,7 @@ export function DiscoverScreen() {
   }, [muted, setPlayerMuted]);
 
   useEffect(() => {
+    blindCdSfx.preload();
     return () => {
       closePlayer();
       setPlayerMuted(false);
@@ -570,8 +576,9 @@ export function DiscoverScreen() {
 
   const handleToggleMute = useCallback(() => {
     blindCdSfx.unlock();
+    unlockPlayer();
     blindCdSfx.setMuted(!blindCdSfx.isMuted());
-  }, []);
+  }, [unlockPlayer]);
 
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const [focusedTarget, setFocusedTarget] = useState<FocusTarget | null>(null);
@@ -617,11 +624,15 @@ export function DiscoverScreen() {
     [songsById, toggle],
   );
 
-  const handleSelectPost = useCallback((target: FocusTarget) => {
-    blindCdSfx.unlock();
-    setFocusedTarget(target);
-    setFocusedUnsealed(false);
-  }, []);
+  const handleSelectPost = useCallback(
+    (target: FocusTarget) => {
+      blindCdSfx.unlock();
+      unlockPlayer();
+      setFocusedTarget(target);
+      setFocusedUnsealed(false);
+    },
+    [unlockPlayer],
+  );
 
   const handleUnsealFocused = useCallback(
     (source: "tap" | "peel") => {

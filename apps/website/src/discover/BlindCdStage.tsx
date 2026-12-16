@@ -477,15 +477,20 @@ export function BlindCdStage({
       return;
     }
 
-    // カバー表面をドラッグした時の紙こすれ音
-    if (pointerStartRef.current && hitCdRef.current && lastRubPointRef.current) {
+    // カバー表面をドラッグした時の紙こすれ音（フォーカス中は 3D レイキャスト境界にかかわらずカバー操作に追従）
+    if (
+      mode === "focused" &&
+      pointerStartRef.current &&
+      lastRubPointRef.current &&
+      (hitCdRef.current || !unsealed)
+    ) {
       const stepDist = Math.hypot(
         e.clientX - lastRubPointRef.current.x,
         e.clientY - lastRubPointRef.current.y,
       );
-      if (stepDist >= 16) {
+      if (stepDist >= 14) {
         const dt = Math.max(16, e.timeStamp - lastRubPointRef.current.t);
-        const speed = Math.min(1, stepDist / dt / 1.2);
+        const speed = Math.min(1, stepDist / dt / 1.1);
         blindCdSfx.playCoverTouch(speed);
         lastRubPointRef.current = { x: e.clientX, y: e.clientY, t: e.timeStamp };
       }
@@ -541,6 +546,8 @@ export function BlindCdStage({
     <button
       type="button"
       onClick={handleClick}
+      onTouchStart={() => blindCdSfx.unlock()}
+      onTouchEnd={() => blindCdSfx.unlock()}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={(e) => finishPeelDrag(e, false)}
