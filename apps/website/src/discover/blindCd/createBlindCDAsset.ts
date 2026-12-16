@@ -733,7 +733,8 @@ export function createPillowyEnvelopeGeometry(
 export function updateSealGeometry(
   geom: THREE.PlaneGeometry,
   peelProgress: number,
-  envH: number
+  envH: number,
+  peelBias = 0
 ): void {
   const pos = geom.attributes.position;
   const uv = geom.attributes.uv;
@@ -742,57 +743,75 @@ export function updateSealGeometry(
   const backZ = -0.258;
   const frontLen = 0.52;
   const backLen = 0.48;
+  const halfW = 0.24;
   const p = Math.max(0, Math.min(1, peelProgress));
+  const bias = Math.max(-1, Math.min(1, peelBias));
 
-  // 伸縮しない紙シールとして、下端 (s = 0) から上端 (s = frontLen) へ向かって
-  // 一定の曲率半径 curlR で折り返しながらめくれる運動学（弧長保存）
+  // 斜め引っ張り角度（最大 ±32°）。等長変換（弧長保存）のまま斜めの折り目でめくる
+  const alpha = bias * 0.56;
+  const sinA = Math.sin(alpha);
+  const cosA = Math.cos(alpha);
+  const minProj = -halfW * Math.abs(sinA);
+  const maxProj = frontLen * cosA + halfW * Math.abs(sinA);
+
   const curlR = 0.068;
-  const peelFront = p * (frontLen + 0.36);
-  const creaseS = Math.min(frontLen, peelFront);
-  const detachLift = Math.max(0, peelFront - frontLen);
+  const peelSpan = maxProj - minProj;
+  const peelFront = minProj + p * (peelSpan + 0.36);
+  const creaseProj = Math.min(maxProj, peelFront);
+  const detachLift = Math.max(0, peelFront - maxProj);
+  const detachShiftX = detachLift * sinA * 0.85;
+  const detachShiftY = detachLift * cosA;
 
   for (let i = 0; i < pos.count; i++) {
     const u = uv.getX(i);
     const v = uv.getY(i);
-    const x = (u - 0.5) * 0.48;
+    const x0 = (u - 0.5) * (halfW * 2);
 
+    let x = x0;
     let y: number;
     let z: number;
 
     if (v <= 0.5) {
       // 前面シール: s = 0 が下端 (▲ PEEL TO OPEN)、s = frontLen が上端の折り目
       const s = (v / 0.5) * frontLen;
-      if (s >= creaseS) {
+      const proj = s * cosA + x0 * sinA;
+      if (proj >= creaseProj) {
         // まだ貼られている部分：封筒前面にぴったり留まる（伸びない）
-        y = topEdgeY - frontLen + s + detachLift;
+        x = x0 + detachShiftX;
+        y = topEdgeY - frontLen + s + detachShiftY;
         z = frontZ + detachLift * 0.16;
       } else {
-        // 下端からめくれた部分：折り返し点 (yCrease) から半径 curlR の円弧で 180° 反転し、残りは上へ伸びる
-        const yCrease = topEdgeY - frontLen + creaseS + detachLift;
-        const d = creaseS - s;
+        // 斜めの折り目 (proj = creaseProj) を軸に半径 curlR の円弧で 180° 折り返して斜め方向へめくれる
+        const d = creaseProj - proj;
+        const xCrease = x0 + d * sinA;
+        const sCrease = s + d * cosA;
         const arcLen = Math.PI * curlR;
         if (d <= arcLen) {
           const theta = d / curlR;
-          y = yCrease - curlR * Math.sin(theta);
+          const backStep = curlR * Math.sin(theta);
+          x = xCrease - backStep * sinA + detachShiftX;
+          y = topEdgeY - frontLen + (sCrease - backStep * cosA) + detachShiftY;
           z = frontZ + curlR * (1 - Math.cos(theta)) + detachLift * 0.16;
         } else {
           const tail = d - arcLen;
-          y = yCrease + tail;
+          x = xCrease + tail * sinA + detachShiftX;
+          y = topEdgeY - frontLen + (sCrease + tail * cosA) + detachShiftY;
           z = frontZ + 2 * curlR + tail * 0.16 + detachLift * 0.16;
         }
       }
     } else {
-      // 上端アーチ〜背面フラップ：前面が剥がれ切った後（detachLift > 0）にそのまま上へ抜ける
+      // 上端アーチ〜背面フラップ：前面が剥がれ切った後（detachLift > 0）に引っ張り方向へ抜ける
       const t = (v - 0.5) / 0.5;
       const wrapT = Math.min(1, t / 0.22);
       const angle = wrapT * Math.PI;
       const archR = (frontZ - backZ) * 0.5;
+      x = x0 + detachShiftX;
       if (t <= 0.22) {
-        y = topEdgeY + Math.sin(angle) * 0.055 + detachLift;
+        y = topEdgeY + Math.sin(angle) * 0.055 + detachShiftY;
         z = Math.cos(angle) * archR + detachLift * 0.12;
       } else {
         const backT = (t - 0.22) / 0.78;
-        y = topEdgeY - backLen * backT + detachLift;
+        y = topEdgeY - backLen * backT + detachShiftY;
         z = backZ - detachLift * 0.08;
       }
     }
@@ -814,7 +833,7 @@ export interface BlindCDAssetInstance {
   setStage: (stage: BlindCDStage) => void;
   setPart: (part: BlindCDPartMode) => void;
   setPlaying: (playing: boolean) => void;
-  setManualSealPeel: (progress: number | null) => void;
+  setManualSealPeel: (progress: number | null, bias?: number) => void;
   updateProps: (nextProps: Partial<BlindCDProps>) => void;
   update: (deltaSeconds: number) => void;
   getStage: () => BlindCDStage;
@@ -1001,8 +1020,8 @@ export function createBlindCDAsset(
   envBackMesh.name = 'EnvelopeBack';
   envelopeGroup.add(envBackMesh, new THREE.Mesh(backSheetGeom, envInnerMat));
 
-  // Top Peelable Sealing Tape
-  const sealGeom = new THREE.PlaneGeometry(0.48, 1.0, 4, 36);
+  // Top Peelable Sealing Tape（斜めめくりが滑らかになるよう横方向の分割数を増やす）
+  const sealGeom = new THREE.PlaneGeometry(0.48, 1.0, 12, 36);
   updateSealGeometry(sealGeom, 0, envH);
   const sealFrontMat = new THREE.MeshStandardMaterial({
     map: makeSealStickerTexture(props),
@@ -1580,11 +1599,16 @@ export function createBlindCDAsset(
     playerOled.draw(playing, playbackSec, props);
   }
 
-  function setManualSealPeel(progress: number | null) {
+  let manualSealBias = 0;
+  let sealBiasCurrent = 0;
+
+  function setManualSealPeel(progress: number | null, bias = 0) {
     manualSealPeel = progress === null ? null : Math.max(0, Math.min(1, progress));
     if (manualSealPeel !== null) {
+      manualSealBias = Math.max(-1, Math.min(1, bias));
       anim.sealPeelCurrent = manualSealPeel;
-      updateSealGeometry(sealGeom, anim.sealPeelCurrent, envH);
+      sealBiasCurrent = manualSealBias;
+      updateSealGeometry(sealGeom, anim.sealPeelCurrent, envH, sealBiasCurrent);
     }
   }
 
@@ -1595,9 +1619,13 @@ export function createBlindCDAsset(
 
     // 1. 封緘シールを先に剥がし終える（ドラッグ中は指に 1:1 で追従し、自動剥がし終盤でフェードアウト）
     if (manualSealPeel !== null) {
-      if (Math.abs(anim.sealPeelCurrent - manualSealPeel) > 0.0005) {
+      if (
+        Math.abs(anim.sealPeelCurrent - manualSealPeel) > 0.0005 ||
+        Math.abs(sealBiasCurrent - manualSealBias) > 0.0005
+      ) {
         anim.sealPeelCurrent = manualSealPeel;
-        updateSealGeometry(sealGeom, anim.sealPeelCurrent, envH);
+        sealBiasCurrent = manualSealBias;
+        updateSealGeometry(sealGeom, anim.sealPeelCurrent, envH, sealBiasCurrent);
       }
       const dragFade =
         manualSealPeel <= 0.78 ? 1 : Math.max(0.2, 1 - (manualSealPeel - 0.78) / 0.25);
@@ -1605,9 +1633,14 @@ export function createBlindCDAsset(
       sealGlueMat.opacity = dragFade;
       sealGroup.visible = true;
     } else {
-      if (Math.abs(anim.sealPeelCurrent - anim.sealPeel) > 0.0005) {
+      const targetBias = anim.sealPeel === 0 ? 0 : manualSealBias;
+      if (
+        Math.abs(anim.sealPeelCurrent - anim.sealPeel) > 0.0005 ||
+        Math.abs(sealBiasCurrent - targetBias) > 0.0005
+      ) {
         anim.sealPeelCurrent = lerp(anim.sealPeelCurrent, anim.sealPeel, Math.min(1, dt * 7.2));
-        updateSealGeometry(sealGeom, anim.sealPeelCurrent, envH);
+        sealBiasCurrent = lerp(sealBiasCurrent, targetBias, Math.min(1, dt * 7.2));
+        updateSealGeometry(sealGeom, anim.sealPeelCurrent, envH, sealBiasCurrent);
       }
       const sealFade =
         anim.sealPeelCurrent <= 0.65

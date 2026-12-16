@@ -348,7 +348,9 @@ export function BlindCdStage({ post, onReady, onPeelingChange }: BlindCdStagePro
 
   const peelDragRef = useRef<{
     pointerId: number;
+    startX: number;
     startY: number;
+    lastX: number;
     lastY: number;
     lastT: number;
     active: boolean;
@@ -433,7 +435,9 @@ export function BlindCdStage({ post, onReady, onPeelingChange }: BlindCdStagePro
     }
     peelDragRef.current = {
       pointerId: e.pointerId,
+      startX: e.clientX,
       startY: e.clientY,
+      lastX: e.clientX,
       lastY: e.clientY,
       lastT: e.timeStamp,
       active: false,
@@ -457,23 +461,31 @@ export function BlindCdStage({ post, onReady, onPeelingChange }: BlindCdStagePro
     }
     const drag = peelDragRef.current;
     if (drag && drag.pointerId === e.pointerId) {
+      const dx = e.clientX - drag.startX;
       const dy = drag.startY - e.clientY; // 上方向へドラッグで正
+      const stepDx = e.clientX - drag.lastX;
       const stepDy = drag.lastY - e.clientY;
       const dt = Math.max(8, e.timeStamp - drag.lastT);
+      drag.lastX = e.clientX;
       drag.lastY = e.clientY;
       drag.lastT = e.timeStamp;
-      if (!drag.active && dy > 6) {
+
+      // 斜め方向への引っ張りも含めて剥がし距離と角度バイアスを算出
+      const pullDist = dy > 0 ? Math.hypot(dx * 0.72, dy) : 0;
+      if (!drag.active && pullDist > 6) {
         drag.active = true;
         suppressClickRef.current = true;
       }
       if (drag.active) {
         const prevProgress = drag.progress;
-        const nextProgress = Math.max(0, Math.min(1, dy / PEEL_DRAG_DISTANCE_PX));
+        const nextProgress = Math.max(0, Math.min(1, pullDist / PEEL_DRAG_DISTANCE_PX));
         const deltaProgress = nextProgress - prevProgress;
+        const bias = Math.max(-1, Math.min(1, dx / Math.max(52, Math.abs(dy) + 32)));
         drag.progress = nextProgress;
-        handleRef.current?.asset.setManualSealPeel(nextProgress);
-        if (deltaProgress > 0 && stepDy > 0.4) {
-          blindCdSfx.updateSealPeel(deltaProgress, Math.min(1, stepDy / dt / 1.1));
+        handleRef.current?.asset.setManualSealPeel(nextProgress, bias);
+        if (deltaProgress > 0) {
+          const stepSpeed = Math.hypot(stepDx, stepDy) / dt;
+          blindCdSfx.updateSealPeel(deltaProgress, Math.min(1, stepSpeed / 1.1));
         }
         if (!drag.hapticFired && nextProgress >= PEEL_COMMIT_THRESHOLD) {
           drag.hapticFired = true;
