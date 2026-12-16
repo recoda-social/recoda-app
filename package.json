@@ -20,7 +20,8 @@
     "@tanstack/oracles": "catalog:",
     "knip": "catalog:",
     "lint-config": "workspace:*",
-    "vite-plus": "catalog:"
+    "vite-plus": "catalog:",
+    "vitest": "catalog:"
   },
   "devEngines": {
     "packageManager": {
