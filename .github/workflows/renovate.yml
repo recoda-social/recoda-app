@@ -1,0 +1,32 @@
+# Renovate で依存関係の更新 PR を作る（設定は renovate.json）。
+# GITHUB_TOKEN で作った PR は CI を起動しないため、Renovate 用の GitHub App のトークンを使う。
+# 事前に、リポジトリの variable RENOVATE_APP_ID と secret RENOVATE_APP_PRIVATE_KEY を登録する。
+name: Renovate
+
+on:
+  schedule:
+    - cron: "0 22 * * *" # 毎日 07:00 JST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: renovate
+  cancel-in-progress: false
+
+jobs:
+  renovate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - id: app-token
+        uses: actions/create-github-app-token@v3.4.0
+        with:
+          app-id: ${{ vars.RENOVATE_APP_ID }}
+          private-key: ${{ secrets.RENOVATE_APP_PRIVATE_KEY }}
+      - uses: renovatebot/github-action@v48.0.3
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+        env:
+          RENOVATE_REPOSITORIES: ${{ github.repository }}
