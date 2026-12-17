@@ -10,7 +10,8 @@ type AuthState = {
 };
 
 type AuthActions = {
-  signInWithGoogle: () => void;
+  /** Google でログインする。returnTo（同じサイトのパス）を渡すと、ログインの後にそのページへ戻る。省くとホームに戻る。 */
+  signInWithGoogle: (returnTo?: string) => void;
   signOut: () => Promise<SignOutError | undefined>;
 };
 

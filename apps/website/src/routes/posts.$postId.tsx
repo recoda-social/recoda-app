@@ -1,7 +1,8 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useAuth } from "#/auth/AuthContext";
 import { prefetchPost } from "#/lib/route-prefetch";
 import { PostDetailScreen } from "#/posts/PostDetailScreen";
+import { SharedPostScreen } from "#/posts/SharedPostScreen";
 
 export const Route = createFileRoute("/posts/$postId")({
   loader: ({ context, params }) => {
@@ -30,25 +31,9 @@ function PostDetailRoute() {
     );
   }
 
+  // ログインしていない人には、共有済みの投稿だけを見せる（docs/adr/0028-share-gate-with-shared-at.md）。
   if (!state.user) {
-    return (
-      <main
-        style={{
-          minHeight: "100dvh",
-          display: "grid",
-          placeItems: "center",
-          padding: 24,
-          textAlign: "center",
-        }}
-      >
-        <div style={{ display: "flex", flexDirection: "column", gap: 12, alignItems: "center" }}>
-          <p style={{ margin: 0, fontSize: 15 }}>投稿を表示するにはログインが必要です。</p>
-          <Link to="/" style={{ fontSize: 14 }}>
-            トップページへ戻る
-          </Link>
-        </div>
-      </main>
-    );
+    return <SharedPostScreen postId={postId} />;
   }
 
   return <PostDetailScreen postId={postId} />;
