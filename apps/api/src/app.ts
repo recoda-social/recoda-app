@@ -14,6 +14,7 @@ import { createRateLimit } from "./lib/rate-limit/middleware.ts";
 import type { RateLimits } from "./lib/rate-limit/middleware.ts";
 import { createListeningLogsRoutes } from "./listening-logs/routes.ts";
 import { purgeExpired } from "./maintenance/usecases/purge-expired.ts";
+import { DEFAULT_LINK_PREVIEW, getLinkPreview, injectLinkPreview } from "./posts/link-preview.ts";
 import { createPostsRoutes } from "./posts/routes.ts";
 import type { LocalSimilarPort } from "./posts/routes.ts";
 import { createReportsRoutes } from "./reports/routes.ts";
@@ -31,6 +32,8 @@ export type ApiDeps = {
   embeddings: Pick<EmbeddingRuntime, "loadEmbedding" | "embedNewPost">;
   draftAssist: DraftAssistRuntime;
   localSimilar: LocalSimilarPort;
+  /** 静的アセット（SPA の index.html）を読む。投稿のページにリンクプレビューを入れるのに使う。 */
+  assets: { fetch: (request: Request) => Promise<Response> };
 };
 
 /**
@@ -89,6 +92,28 @@ export function createApp(deps: ApiDeps) {
       )
       .route("/api/reports", createReportsRoutes({ db: deps.db, rateLimit }))
       .route("/api/admin", createAdminRoutes({ db: deps.db }))
+      // 投稿のページ。SPA の index.html に、リンクプレビューのメタタグと noindex を入れて返す（ADR 0028）。
+      // プレビューを作れないときも、画面は表示できるように、共通のカードのまま index.html を返す。
+      .get("/posts/:id", async (c) => {
+        const page = await deps.assets.fetch(c.req.raw);
+        if (!page.ok || !page.headers.get("content-type")?.includes("text/html")) {
+          return page;
+        }
+        const preview = await getLinkPreview({ db: deps.db, postId: c.req.param("id") });
+        if (preview instanceof Error) {
+          logError(preview);
+        }
+        const html = injectLinkPreview({
+          html: await page.text(),
+          preview: preview instanceof Error ? DEFAULT_LINK_PREVIEW : preview,
+          url: c.req.url,
+        });
+        const headers = new Headers(page.headers);
+        headers.delete("content-length");
+        headers.delete("etag");
+        headers.set("x-robots-tag", "noindex");
+        return new Response(html, { status: page.status, headers });
+      })
       .route(
         "/api/draft-assist",
         createDraftAssistRoutes({

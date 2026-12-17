@@ -23,10 +23,11 @@ export default defineConfig(({ isPreview, mode }) => {
       name: WORKER_NAME,
       compatibilityDate: "2026-11-13",
       entrypoint,
-      // 画面の URL（/、/search など）は SPA の index.html を返し、/api/* だけを Worker で処理する。
+      // 画面の URL（/、/search など）は SPA の index.html を返し、/api/* と /posts/* だけを Worker で処理する。
+      // /posts/* は、index.html にリンクプレビューのメタタグを入れて返す（docs/adr/0028-share-gate-with-shared-at.md）。
       assets: {
         notFoundHandling: "single-page-application",
-        runWorkerFirst: ["/api/*"],
+        runWorkerFirst: ["/api/*", "/posts/*"],
       },
       // Workers Logs に呼び出しごとの記録（CPU 時間を含む）を残す。
       // OAuth のコールバックの URL には認可コードが入るので、クエリ文字列は記録しない。
@@ -60,6 +61,8 @@ export default defineConfig(({ isPreview, mode }) => {
         }),
         // 投稿の埋め込み（Workers AI の PLaMo-Embedding-1B）を作る。
         AI: bindings.ai(),
+        // 静的アセット。投稿のページで index.html を読み、リンクプレビューを入れるのに使う。
+        ASSETS: bindings.assets(),
         // 元のベクトル x（2048 次元）を入れる D1。cf d1 create で作り、ID で指定する。
         // 名前だけで指定すると、デプロイのたびに cf がデータベースを探して作ろうとし、CI のトークンでは 401 になったため。
         // 1 つで約 12 万投稿分。埋まりそうになったら 02 以降を足す（設計ドキュメント）。

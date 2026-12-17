@@ -46,6 +46,7 @@ const app = createApp({
     enabled: isLocalSimilarSimulationEnabled,
     simulate: simulateLocalSimilarPosts,
   },
+  assets: env.ASSETS,
 });
 
 const runScheduled = createScheduledHandler({ db });
