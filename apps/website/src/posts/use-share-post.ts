@@ -1,6 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type { InfiniteData } from "@tanstack/react-query";
 import { createTaggedError } from "errore";
 import { postQuery, sharePostMutation } from "#/lib/posts";
+import type { AuthorPostsPage } from "#/lib/profile";
 import type { PostView } from "#/lib/posts";
 import { errorOf } from "#/lib/query";
 import { useAppToast } from "#/shell/AppToasts";
@@ -52,6 +54,20 @@ export function useSharePost() {
     onSuccess: (shared, postId) => {
       queryClient.setQueryData(postQuery(postId).queryKey, (old) =>
         old ? { ...old, visibility: shared.visibility } : old,
+      );
+      // プロフィールの投稿一覧でも、非公開の印を外す。
+      queryClient.setQueriesData<InfiniteData<AuthorPostsPage, string | null>>(
+        { queryKey: ["users", "posts"] },
+        (old) =>
+          old && {
+            ...old,
+            pages: old.pages.map((page) => ({
+              ...page,
+              posts: page.posts.map((post) =>
+                post.id === postId ? { ...post, visibility: shared.visibility } : post,
+              ),
+            })),
+          },
       );
     },
   });
