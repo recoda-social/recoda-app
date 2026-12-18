@@ -11,6 +11,7 @@ import { motion } from "#/motion.stylex";
 import { useReel } from "#/reel/ReelContext";
 import { ResultDeck } from "#/reel/ResultDeck";
 import { toReelPosts } from "#/reel/reel-posts";
+import { AppleMusicLockupLink } from "#/songs/AppleMusicLink";
 import { PreviewToggle } from "#/songs/PreviewToggle";
 import { useChat } from "./ChatContext";
 import { LockIcon, MusicNoteIcon } from "./icons";
@@ -173,21 +174,11 @@ function SimilarPostCard({
             </div>
           )}
           <div {...props(styles.similarSongMeta)}>
-            {post.song.url ? (
-              <a
-                href={post.song.url}
-                target="_blank"
-                rel="noreferrer"
-                {...props(styles.similarTitle, styles.similarTitleLink)}
-              >
-                {post.song.title ?? "（曲名なし）"}
-              </a>
-            ) : (
-              <span {...props(styles.similarTitle)}>{post.song.title ?? "（曲名なし）"}</span>
-            )}
+            <span {...props(styles.similarTitle)}>{post.song.title ?? "（曲名なし）"}</span>
             {post.song.artistName ? (
               <span {...props(styles.similarArtist)}>{post.song.artistName}</span>
             ) : null}
+            <AppleMusicLockupLink href={post.song.url} />
           </div>
           {catalogSong ? (
             <PreviewToggle
@@ -889,20 +880,6 @@ const styles = create({
     fontWeight: 600,
     color: t.text,
     whiteSpace: "nowrap",
-  },
-  similarTitleLink: {
-    textDecoration: {
-      default: "none",
-      ":hover": {
-        default: "none",
-        [chatMedia.hover]: "underline",
-      },
-    },
-    opacity: {
-      default: 1,
-      ":active": 0.65,
-    },
-    transition: `opacity 120ms ${motion.easeOut}`,
   },
   similarArtist: {
     overflow: "hidden",

@@ -6,6 +6,7 @@ import { useChat } from "../ChatContext";
 import { ListeningLogContext } from "./ListeningLogContext";
 import type { ComposerMode } from "./ListeningLogContext";
 import { useListeningCalendar } from "./use-listening-calendar";
+import { useCatalogSongsForLogs } from "./use-catalog-songs-for-logs";
 import { useListeningLogs } from "./use-listening-logs";
 import { useSongSearch } from "./use-song-search";
 
@@ -19,6 +20,7 @@ export function ListeningLogProvider({ children }: { children: ReactNode }) {
     selectedDate: calendar.selectedDate,
   });
   const search = useSongSearch(composerMode === "log");
+  const catalogSongs = useCatalogSongsForLogs(logs.selectedEntries);
 
   const inputRef = useRef<HTMLInputElement | null>(null);
   const registerInput = useCallback((el: HTMLInputElement | null) => {
@@ -73,6 +75,7 @@ export function ListeningLogProvider({ children }: { children: ReactNode }) {
           shelfExpanded: calendar.shelfExpanded,
           logsByDate: logs.logsByDate,
           selectedEntries: logs.selectedEntries,
+          catalogSongs,
           isLoading: logs.isLoading,
           error: logs.error,
           searchQuery: search.searchQuery,

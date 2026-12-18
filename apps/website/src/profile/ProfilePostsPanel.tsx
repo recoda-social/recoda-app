@@ -18,6 +18,7 @@ import type { AppleSong } from "#/lib/musickit";
 import type { PostView } from "#/lib/posts";
 import { motion } from "#/motion.stylex";
 import { ShareButton } from "#/posts/ShareButton";
+import { AppleMusicLockupLink } from "#/songs/AppleMusicLink";
 import { PreviewToggle } from "#/songs/PreviewToggle";
 import { HeartFilledIcon, HeartIcon, TrashIcon } from "./icons";
 import { useProfile } from "./ProfileContext";
@@ -63,21 +64,11 @@ function PostCard({ post, catalogSong }: { post: PostView; catalogSong?: AppleSo
             )}
           </div>
           <div {...props(styles.songMeta)}>
-            {post.song.url ? (
-              <a
-                href={post.song.url}
-                target="_blank"
-                rel="noreferrer"
-                {...props(styles.songTitle, styles.songTitleLink)}
-              >
-                {songTitle}
-              </a>
-            ) : (
-              <span {...props(styles.songTitle)}>{songTitle}</span>
-            )}
+            <span {...props(styles.songTitle)}>{songTitle}</span>
             {post.song.artistName ? (
               <span {...props(styles.songArtist)}>{post.song.artistName}</span>
             ) : null}
+            <AppleMusicLockupLink href={post.song.url} />
           </div>
           {catalogSong ? (
             <PreviewToggle song={catalogSong} title={songTitle} style={styles.iconBtn} />
@@ -276,15 +267,6 @@ const styles = create({
     fontWeight: 600,
     color: t.text,
     whiteSpace: "nowrap",
-  },
-  songTitleLink: {
-    textDecoration: {
-      default: "none",
-      ":hover": {
-        default: "none",
-        [chatMedia.hover]: "underline",
-      },
-    },
   },
   songArtist: {
     overflow: "hidden",

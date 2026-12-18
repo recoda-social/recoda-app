@@ -315,6 +315,36 @@ export const catalogSongsQuery = (ids: Array<string>) => {
   });
 };
 
+/** アーティストの代表曲を 1 曲取得する。代表曲がなければ null。 */
+async function fetchArtistTopSong(
+  artistId: string,
+): Promise<MusicKitSetupError | MusicKitRequestError | AppleSong | null> {
+  const music = await getMusicKit();
+  if (music instanceof Error) {
+    return music;
+  }
+  const response = await callMusicApi(() =>
+    music.api.music<{ data?: Array<AppleSong> }>(
+      `/v1/catalog/jp/artists/${encodeURIComponent(artistId)}/view/top-songs`,
+      { limit: 1, l: "ja" },
+    ),
+  );
+  if (response instanceof Error) {
+    return response;
+  }
+  return response.data?.data?.[0] ?? null;
+}
+
+/** アーティストの代表曲（試聴 URL を含む）を取得するクエリ。 */
+export const artistTopSongQuery = (artistId: string) =>
+  queryOptions({
+    queryKey: ["musickit", "artist-top-song", artistId],
+    queryFn: toQueryFn(() => fetchArtistTopSong(artistId)),
+    enabled: artistId.trim().length > 0,
+    staleTime: 10 * 60 * 1000,
+    retry: false,
+  });
+
 /** ジャケット画像の URL のテンプレート（{w}x{h}）に大きさを入れる。 */
 export const artworkUrl = (template: string, size: number) =>
   template.replaceAll("{w}", String(size)).replaceAll("{h}", String(size));

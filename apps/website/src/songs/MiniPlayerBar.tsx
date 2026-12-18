@@ -12,6 +12,7 @@ import { CloseIcon, MusicNoteIcon, PauseIcon, PlayIcon } from "#/chat/icons";
 import { chatMedia, chatTokens as t } from "#/chat/tokens.stylex";
 import { artworkUrl } from "#/lib/musickit";
 import { motion } from "#/motion.stylex";
+import { AppleMusicBadgeLink } from "./AppleMusicLink";
 import { usePreviewPlayer } from "./preview-player";
 import { describePlaybackError } from "./playback-errors";
 
@@ -122,6 +123,7 @@ export function MiniPlayerBar({ style }: { style?: StyleXStyles }) {
         </div>
 
         <div {...props(styles.actions)}>
+          <AppleMusicBadgeLink href={activeSong.attributes.url} />
           {mode === "preview" ? (
             <Button
               type="button"

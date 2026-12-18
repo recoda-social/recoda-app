@@ -12,6 +12,7 @@ import { useReel } from "./ReelContext";
 import { ReelViewContext, useReelView } from "./ReelViewContext";
 import { useReelLike } from "./use-reel-like";
 import { useActiveSlide, usePagedScroll } from "./use-reel-scroll";
+import { AppleMusicBadgeLink } from "#/songs/AppleMusicLink";
 import { useReducedMotion } from "./use-reduced-motion";
 
 const REDUCED = "@media (prefers-reduced-motion: reduce)";
@@ -217,30 +218,13 @@ function Slide({ post, index }: { post: ReelPost; index: number }) {
           </div>
           <span {...props(styles.author)}>{post.authorName}</span>
         </div>
+        <AppleMusicBadgeLink
+          href={post.song.url}
+          style={[seen ? styles.textIn : styles.hidden, styles.delay140]}
+        />
       </div>
       <div {...props(styles.actions)}>
         <LikeButton post={post} />
-        {post.song.url ? (
-          <a
-            {...props(styles.action)}
-            href={post.song.url}
-            target="_blank"
-            rel="noreferrer"
-            aria-label="Apple Music で開く"
-          >
-            <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d="M9 18V6l11-2v12"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinejoin="round"
-              />
-              <circle cx="6.5" cy="18" r="2.5" fill="currentColor" />
-              <circle cx="17.5" cy="16" r="2.5" fill="currentColor" />
-            </svg>
-          </a>
-        ) : null}
       </div>
     </section>
   );

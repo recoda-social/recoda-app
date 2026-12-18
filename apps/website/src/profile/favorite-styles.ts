@@ -168,15 +168,6 @@ export const favoriteStyles = create({
     color: t.text,
     whiteSpace: "nowrap",
   },
-  titleLink: {
-    textDecoration: {
-      default: "none",
-      ":hover": {
-        default: "none",
-        [chatMedia.hover]: "underline",
-      },
-    },
-  },
   sub: {
     overflow: "hidden",
     textOverflow: "ellipsis",

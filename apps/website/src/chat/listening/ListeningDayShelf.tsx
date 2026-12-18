@@ -12,6 +12,7 @@ import type { ListeningLogView } from "#/lib/listening-logs";
 import { artworkUrl } from "#/lib/musickit";
 import { useMediaQuery } from "#/lib/use-media-query";
 import { motion } from "#/motion.stylex";
+import { PreviewToggle } from "#/songs/PreviewToggle";
 import { MusicNoteIcon } from "../icons";
 import { chatMedia, chatTokens as t } from "../tokens.stylex";
 import { BottomSheetDrawer } from "./BottomSheetDrawer";
@@ -55,6 +56,15 @@ type LoggedSongPillProps = {
   log: ListeningLogView;
 };
 
+/** 記録した曲の試聴ボタン。カタログの曲を読み込めていなければ何も出さない。 */
+function LogPreviewToggle({ log, title }: { log: ListeningLogView; title: string }) {
+  const { state } = useListeningLog();
+  const catalogSong = state.catalogSongs.get(log.song.appleSongId);
+  return catalogSong ? (
+    <PreviewToggle song={catalogSong} title={title} style={styles.previewBtn} />
+  ) : null;
+}
+
 function PillContent({ song }: { song: ListeningLogView["song"] }) {
   const title = song.title ?? "（曲名なし）";
   const artist = song.artistName ?? "";
@@ -88,6 +98,7 @@ function MobileLoggedSongPill({ log }: LoggedSongPillProps) {
             <BottomSheetDrawer.Title {...props(styles.metaTitle)}>{title}</BottomSheetDrawer.Title>
             {artist ? <span {...props(styles.metaArtist)}>{artist}</span> : null}
           </div>
+          <LogPreviewToggle log={log} title={title} />
         </div>
         <div {...props(styles.actionButtons)}>
           <BottomSheetDrawer.Close
@@ -128,6 +139,7 @@ function DesktopLoggedSongPill({ log }: LoggedSongPillProps) {
             <PopoverTitle {...props(styles.metaTitle)}>{title}</PopoverTitle>
             {artist ? <span {...props(styles.metaArtist)}>{artist}</span> : null}
           </div>
+          <LogPreviewToggle log={log} title={title} />
         </div>
         <div {...props(styles.actionButtons)}>
           <PopoverClose onClick={() => actions.writeReviewForLog(log)} {...props(styles.actionBtn)}>
@@ -451,6 +463,24 @@ const styles = create({
     display: "flex",
     gap: 9,
     alignItems: "center",
+  },
+  previewBtn: {
+    display: "grid",
+    flexShrink: 0,
+    placeItems: "center",
+    width: 32,
+    height: 32,
+    padding: 0,
+    color: {
+      default: t.muted,
+      ":hover": {
+        default: t.muted,
+        [chatMedia.hover]: t.text,
+      },
+    },
+    backgroundColor: "transparent",
+    borderWidth: 0,
+    borderRadius: 999,
   },
   actionButtons: {
     display: "flex",

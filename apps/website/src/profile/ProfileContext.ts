@@ -26,6 +26,8 @@ type ProfileState = {
     byId: Map<string, AppleSong>;
     byIsrc: Map<string, AppleSong>;
   };
+  /** 好きなアーティストの代表曲。アーティストの ID で引く */
+  artistTopSongs: Map<string, AppleSong>;
   isUpdatingProfile: boolean;
   isSavingSongs: boolean;
   isSavingArtists: boolean;
