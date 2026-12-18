@@ -17,7 +17,7 @@ import { MiniPlayerBar } from "#/songs/MiniPlayerBar";
 import { PreviewToggle } from "#/songs/PreviewToggle";
 import { usePostDetail } from "./PostDetailContext";
 import { PostDetailProvider } from "./PostDetailProvider";
-import { ShareControl } from "./ShareControl";
+import { ShareButton } from "./ShareButton";
 
 const dateTimeFormatter = new Intl.DateTimeFormat("ja-JP", {
   year: "numeric",
@@ -184,7 +184,7 @@ function PostArticleCard() {
       <SongRow post={state.post} catalogSong={actions.lookupCatalogSong(state.post)} />
       <p {...props(styles.postContent)}>{state.post.content}</p>
       <footer {...props(styles.postFooter, isOwner && styles.postFooterWithShare)}>
-        {isOwner ? <ShareControl post={state.post} /> : null}
+        {isOwner ? <ShareButton.Labeled post={state.post} /> : null}
         <time dateTime={state.post.createdAt} {...props(styles.timestamp)}>
           {formatDateTime(state.post.createdAt)}
         </time>

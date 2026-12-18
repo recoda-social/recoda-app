@@ -2,24 +2,19 @@ import { create, props } from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
 import { Avatar, AvatarFallback, AvatarImage } from "@ui-sdk/react/avatar";
 import { Button } from "@ui-sdk/react/button";
-import { useAuth } from "#/auth/AuthContext";
+import { defineCompound } from "compound";
 import { chatMedia, chatTokens as t } from "#/chat/tokens.stylex";
-import { ApiNetworkError } from "#/lib/api";
-import type { SharedPostView } from "#/lib/posts";
 import { motion } from "#/motion.stylex";
 import { AppShell } from "#/shell/AppShell";
 import { formatDateTime, initials, SongRow } from "./PostDetailScreen";
-import { useSharedPost } from "./use-shared-post";
+import { useSharedPostScreen } from "./SharedPostContext";
+import { SharedPostProvider } from "./SharedPostProvider";
 
-/** ログインしていない人に見せる、ログインを促すボタン。ログインの後は、いま開いている投稿のページに戻る。 */
+/** ログインを促すボタン。ログインの後は、いま開いている投稿のページに戻る。 */
 function SignInButton({ children }: { children: string }) {
-  const { actions } = useAuth();
+  const { actions } = useSharedPostScreen();
   return (
-    <Button
-      type="button"
-      onClick={() => actions.signInWithGoogle(window.location.pathname)}
-      {...props(styles.primaryBtn)}
-    >
+    <Button type="button" onClick={actions.signIn} {...props(styles.primaryBtn)}>
       {children}
     </Button>
   );
@@ -38,7 +33,27 @@ function SignInRequired() {
   );
 }
 
-function SharedPostCard({ post }: { post: SharedPostView["post"] }) {
+function Loading() {
+  return (
+    <div {...props(styles.centerBox)} aria-busy="true">
+      投稿を読み込んでいます…
+    </div>
+  );
+}
+
+function NetworkError({ message }: { message: string }) {
+  return (
+    <p role="alert" {...props(styles.centerBox, styles.errorText)}>
+      {message}
+    </p>
+  );
+}
+
+function Card() {
+  const { post } = useSharedPostScreen().state;
+  if (!post) {
+    return null;
+  }
   return (
     <section aria-label={`${post.author.name}さんの感想`} {...props(styles.postCard)}>
       <SongRow post={post} />
@@ -69,63 +84,85 @@ function SharedPostCard({ post }: { post: SharedPostView["post"] }) {
   );
 }
 
-/**
- * 似た感想の案内。本文は見せず、件数だけを出してログインを促す。
- * 件数が null（閲覧期限を過ぎた、またはまだ探していない）のときは、件数を出さずに案内だけを出す。
- */
-function SimilarTeaser({ count }: { count: number | null }) {
+/** 似た感想が見つかっているとき。本文は見せず、件数だけを出してログインを促す。 */
+function SimilarCountTeaser({ count }: { count: number }) {
   return (
     <section aria-labelledby="shared-similar-heading" {...props(styles.teaser)}>
       <h2 id="shared-similar-heading" {...props(styles.teaserTitle)}>
-        {count !== null && count > 0
-          ? `この感想に近い感想が ${count} 件見つかっています`
-          : "recoda では、自分の感想に近い感想と出会えます"}
+        この感想に近い感想が {count} 件見つかっています
       </h2>
       <p {...props(styles.teaserDesc)}>
-        {count !== null && count > 0
-          ? "ログインすると読めます。あなたも曲の感想を書いてみませんか。"
-          : "曲を聴いて感じたことを書くと、近い感覚の人の感想が届きます。"}
+        ログインすると読めます。あなたも曲の感想を書いてみませんか。
       </p>
       <SignInButton>recoda で感想を書く</SignInButton>
     </section>
   );
 }
 
+/** 件数を出せないとき（閲覧期限を過ぎた、またはまだ探していない、または 0 件）。案内だけを出す。 */
+function SimilarInvitation() {
+  return (
+    <section aria-labelledby="shared-similar-heading" {...props(styles.teaser)}>
+      <h2 id="shared-similar-heading" {...props(styles.teaserTitle)}>
+        recoda では、自分の感想に近い感想と出会えます
+      </h2>
+      <p {...props(styles.teaserDesc)}>
+        曲を聴いて感じたことを書くと、近い感覚の人の感想が届きます。
+      </p>
+      <SignInButton>recoda で感想を書く</SignInButton>
+    </section>
+  );
+}
+
+function SimilarTeaser() {
+  const { similarCount } = useSharedPostScreen().state;
+  return similarCount !== null && similarCount > 0 ? (
+    <SimilarCountTeaser count={similarCount} />
+  ) : (
+    <SimilarInvitation />
+  );
+}
+
+/** 読み込みの状態に合わせて、本文を切り替える。 */
+function Body() {
+  const { state } = useSharedPostScreen();
+  if (state.isPending) {
+    return <Loading />;
+  }
+  if (state.networkError !== null) {
+    return <NetworkError message={state.networkError} />;
+  }
+  if (state.isUnavailable) {
+    return <SignInRequired />;
+  }
+  return (
+    <>
+      <Card />
+      <SimilarTeaser />
+    </>
+  );
+}
+
+const SharedPost = defineCompound({ Provider: SharedPostProvider, Body, Card, SimilarTeaser });
+
 /** ログインしていない人が、共有された投稿のリンクを開いたときの画面。 */
 export function SharedPostScreen({ postId }: { postId: string }) {
-  const shared = useSharedPost(postId);
-
   return (
-    <div {...props(styles.shell)}>
-      <AppShell.Topbar>
-        <Link to="/" {...props(styles.brand)}>
-          <AppShell.BrandIcon />
-          <AppShell.BrandName />
-        </Link>
-      </AppShell.Topbar>
-      <main {...props(styles.main)}>
-        <div {...props(styles.inner)}>
-          {shared.isPending ? (
-            <div {...props(styles.centerBox)} aria-busy="true">
-              投稿を読み込んでいます…
-            </div>
-          ) : shared.isError ? (
-            shared.error instanceof ApiNetworkError ? (
-              <p role="alert" {...props(styles.centerBox, styles.errorText)}>
-                {shared.error.message}
-              </p>
-            ) : (
-              <SignInRequired />
-            )
-          ) : (
-            <>
-              <SharedPostCard post={shared.data.post} />
-              <SimilarTeaser count={shared.data.similarCount} />
-            </>
-          )}
-        </div>
-      </main>
-    </div>
+    <SharedPost.Provider postId={postId}>
+      <div {...props(styles.shell)}>
+        <AppShell.Topbar>
+          <Link to="/" {...props(styles.brand)}>
+            <AppShell.BrandIcon />
+            <AppShell.BrandName />
+          </Link>
+        </AppShell.Topbar>
+        <main {...props(styles.main)}>
+          <div {...props(styles.inner)}>
+            <SharedPost.Body />
+          </div>
+        </main>
+      </div>
+    </SharedPost.Provider>
   );
 }
 

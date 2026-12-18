@@ -17,7 +17,7 @@ import { artworkUrl } from "#/lib/musickit";
 import type { AppleSong } from "#/lib/musickit";
 import type { PostView } from "#/lib/posts";
 import { motion } from "#/motion.stylex";
-import { ShareControl } from "#/posts/ShareControl";
+import { ShareButton } from "#/posts/ShareButton";
 import { PreviewToggle } from "#/songs/PreviewToggle";
 import { HeartFilledIcon, HeartIcon, TrashIcon } from "./icons";
 import { useProfile } from "./ProfileContext";
@@ -115,7 +115,7 @@ function PostCard({ post, catalogSong }: { post: PostView; catalogSong?: AppleSo
             <span {...props(styles.likeCount)}>{post.likeCount}</span>
           </Toggle>
 
-          <ShareControl post={post} iconOnly />
+          <ShareButton.Icon post={post} />
 
           <AlertDialog pendingAnnouncement="投稿を削除しています">
             <AlertDialogTrigger

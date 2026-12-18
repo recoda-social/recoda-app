@@ -1,4 +1,5 @@
 import { create, props } from "@stylexjs/stylex";
+import type { StyleXStyles } from "@stylexjs/stylex";
 import {
   AlertDialog,
   AlertDialogBackdrop,
@@ -9,55 +10,50 @@ import {
   AlertDialogTrigger,
 } from "@ui-sdk/react/alert-dialog";
 import { Button } from "@ui-sdk/react/button";
+import { createCompoundContext, defineCompound, defineVariants } from "compound";
+import type { CompoundContextValue } from "compound";
+import type { ReactNode } from "react";
 import { chatMedia, chatTokens as t } from "#/chat/tokens.stylex";
 import type { PostView } from "#/lib/posts";
 import { motion } from "#/motion.stylex";
 import { ShareIcon } from "#/profile/icons";
 import { useSharePost } from "./use-share-post";
 
-/**
- * 自分の投稿の共有ボタン。非公開の投稿は、公開にしてよいかを確かめてから共有する。
- * iconOnly のときは、投稿一覧のカードに合わせてアイコンだけを表示する。
- */
-export function ShareControl({ post, iconOnly = false }: { post: PostView; iconOnly?: boolean }) {
+type ShareContextValue = CompoundContextValue<
+  { post: PostView; isSharing: boolean },
+  { share: () => void },
+  { postId: string }
+>;
+
+const [ShareContext, useShare] = createCompoundContext<ShareContextValue>(
+  "useShare は Share.Provider の中で使う",
+);
+
+/** 共有する投稿と、共有の操作を配る。共有の仕組みを知っているのは、この Provider だけである。 */
+function Provider({ post, children }: { post: PostView; children: ReactNode }) {
   const { share, isSharing } = useSharePost();
-  const songTitle = post.song?.title;
-  const ariaLabel = iconOnly
-    ? songTitle
-      ? `「${songTitle}」の投稿を共有`
-      : "投稿を共有"
-    : undefined;
-  const buttonStyle = iconOnly ? styles.shareIconBtn : styles.shareBtn;
-  const label = iconOnly ? (
-    <ShareIcon />
-  ) : (
-    <>
-      <ShareIcon />
-      <span>共有</span>
-    </>
-  );
-
-  if (post.visibility === "public") {
-    return (
-      <Button
-        type="button"
-        disabled={isSharing}
-        aria-label={ariaLabel}
-        onClick={() => {
-          void share(post);
-        }}
-        {...props(buttonStyle)}
-      >
-        {label}
-      </Button>
-    );
-  }
-
   return (
-    <AlertDialog>
-      <AlertDialogTrigger disabled={isSharing} aria-label={ariaLabel} {...props(buttonStyle)}>
-        {label}
-      </AlertDialogTrigger>
+    <ShareContext
+      value={{
+        state: { post, isSharing },
+        actions: {
+          share: () => {
+            void share(post);
+          },
+        },
+        meta: { postId: post.id },
+      }}
+    >
+      {children}
+    </ShareContext>
+  );
+}
+
+/** 非公開の投稿を共有する前に、公開にしてよいかを確かめるダイアログ。 */
+function ConfirmPublish() {
+  const { actions } = useShare();
+  return (
+    <>
       <AlertDialogBackdrop {...props(styles.backdrop)} />
       <AlertDialogContent {...props(styles.dialog)}>
         <AlertDialogTitle {...props(styles.dialogTitle)}>公開にして共有しますか？</AlertDialogTitle>
@@ -67,20 +63,79 @@ export function ShareControl({ post, iconOnly = false }: { post: PostView; iconO
         <div {...props(styles.dialogFooter)}>
           <AlertDialogClose {...props(styles.secondaryBtn)}>キャンセル</AlertDialogClose>
           {/* 共有シートはクリックの直後にしか開けないので、action の中で待たずに始める。 */}
-          <AlertDialogClose
-            value="confirm"
-            action={() => {
-              void share(post);
-            }}
-            {...props(styles.primaryBtn)}
-          >
+          <AlertDialogClose value="confirm" action={actions.share} {...props(styles.primaryBtn)}>
             公開にして共有
           </AlertDialogClose>
         </div>
       </AlertDialogContent>
+    </>
+  );
+}
+
+/** 共有のボタン。公開の投稿はすぐに共有し、非公開の投稿は ConfirmPublish で確かめてから共有する。 */
+function Trigger({
+  style,
+  children,
+  "aria-label": ariaLabel,
+}: {
+  style: StyleXStyles;
+  children: ReactNode;
+  "aria-label"?: string;
+}) {
+  const { state, actions } = useShare();
+
+  if (state.post.visibility === "public") {
+    return (
+      <Button
+        type="button"
+        disabled={state.isSharing}
+        aria-label={ariaLabel}
+        onClick={actions.share}
+        {...props(style)}
+      >
+        {children}
+      </Button>
+    );
+  }
+
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger disabled={state.isSharing} aria-label={ariaLabel} {...props(style)}>
+        {children}
+      </AlertDialogTrigger>
+      <ConfirmPublish />
     </AlertDialog>
   );
 }
+
+const Share = defineCompound({ Provider, Trigger, ConfirmPublish });
+
+/** 「共有」の文字が付いたボタン。投稿の詳細画面で使う。 */
+function Labeled({ post }: { post: PostView }) {
+  return (
+    <Share.Provider post={post}>
+      <Share.Trigger style={styles.shareBtn}>
+        <ShareIcon />
+        <span>共有</span>
+      </Share.Trigger>
+    </Share.Provider>
+  );
+}
+
+/** アイコンだけのボタン。投稿一覧のカードで使う。 */
+function Icon({ post }: { post: PostView }) {
+  const label = post.song?.title ? `「${post.song.title}」の投稿を共有` : "投稿を共有";
+  return (
+    <Share.Provider post={post}>
+      <Share.Trigger style={styles.shareIconBtn} aria-label={label}>
+        <ShareIcon />
+      </Share.Trigger>
+    </Share.Provider>
+  );
+}
+
+/** 自分の投稿の共有ボタン。置き場所に合わせて、変種を選ぶ。 */
+export const ShareButton = defineVariants({ Labeled, Icon });
 
 const styles = create({
   shareBtn: {
