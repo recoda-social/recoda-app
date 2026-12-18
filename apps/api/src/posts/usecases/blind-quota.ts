@@ -1,6 +1,9 @@
 import { blindOpens, posts } from "db";
 import { and, count, eq, gte, isNull, lt } from "drizzle-orm";
+import { PREMIUM_BONUS_OPENS } from "../../billing/plans.ts";
+import { hasActivePremium } from "../../billing/repository.ts";
 import type { Database } from "../../lib/db.ts";
+import type { SubscriptionQueryError } from "../../billing/errors.ts";
 import { PostInsertError, PostQueryError } from "../errors.ts";
 
 const DAILY_BASE_OPENS = 1;
@@ -30,6 +33,10 @@ export type BlindQuota = {
   dailyBase: number;
   bonusPerPost: number;
   postsToday: number;
+  /** 月額プランを契約中か（ADR 0030）。 */
+  premium: boolean;
+  /** 月額プランで加わる回数。契約していなければ 0。 */
+  premiumBonus: number;
   totalLimit: number;
   usedToday: number;
   remaining: number;
@@ -42,6 +49,8 @@ export function getGuestBlindQuota(): BlindQuota {
     dailyBase: DAILY_BASE_OPENS,
     bonusPerPost: BONUS_OPENS_PER_POST,
     postsToday: 0,
+    premium: false,
+    premiumBonus: 0,
     totalLimit: DAILY_BASE_OPENS,
     usedToday: 0,
     remaining: DAILY_BASE_OPENS,
@@ -57,10 +66,10 @@ export async function getBlindQuota({
   db: Database;
   userId: string;
   now?: Date;
-}): Promise<PostQueryError | BlindQuota> {
+}): Promise<PostQueryError | SubscriptionQueryError | BlindQuota> {
   const { dayKey, dayStart, dayEnd } = getJstDayWindow(now);
 
-  const [openedRows, postRows] = await Promise.all([
+  const [openedRows, postRows, premium] = await Promise.all([
     db
       .select({ value: count() })
       .from(blindOpens)
@@ -78,6 +87,7 @@ export async function getBlindQuota({
         ),
       )
       .catch((error: unknown) => new PostQueryError({ cause: error })),
+    hasActivePremium({ db, userId }),
   ]);
 
   if (openedRows instanceof Error) {
@@ -86,10 +96,14 @@ export async function getBlindQuota({
   if (postRows instanceof Error) {
     return postRows;
   }
+  if (premium instanceof Error) {
+    return premium;
+  }
 
   const usedToday = openedRows[0]?.value ?? 0;
   const postsToday = postRows[0]?.value ?? 0;
-  const totalLimit = DAILY_BASE_OPENS + postsToday * BONUS_OPENS_PER_POST;
+  const premiumBonus = premium ? PREMIUM_BONUS_OPENS : 0;
+  const totalLimit = DAILY_BASE_OPENS + premiumBonus + postsToday * BONUS_OPENS_PER_POST;
   const remaining = Math.max(0, totalLimit - usedToday);
 
   return {
@@ -97,6 +111,8 @@ export async function getBlindQuota({
     dailyBase: DAILY_BASE_OPENS,
     bonusPerPost: BONUS_OPENS_PER_POST,
     postsToday,
+    premium,
+    premiumBonus,
     totalLimit,
     usedToday,
     remaining,
@@ -118,7 +134,10 @@ export async function consumeBlindOpen({
   postId: string;
   now?: Date;
 }): Promise<
-  PostQueryError | PostInsertError | { allowed: boolean; alreadyOpened: boolean; quota: BlindQuota }
+  | PostQueryError
+  | PostInsertError
+  | SubscriptionQueryError
+  | { allowed: boolean; alreadyOpened: boolean; quota: BlindQuota }
 > {
   const existing = await db
     .select({ postId: blindOpens.postId })

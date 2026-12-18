@@ -3,6 +3,7 @@ import { HTTPException } from "hono/http-exception";
 import { createActingProfileMiddleware } from "./admin/acting-profile.ts";
 import { createAdminRoutes } from "./admin/routes.ts";
 import { createSessionMiddleware } from "./auth/session.ts";
+import type { CancelStripeSubscription } from "./billing/usecases/cancel-subscriptions.ts";
 import type { SessionEnv, SessionLookup } from "./auth/session.ts";
 import type { DraftAssistRuntime } from "./draft-assist/runtime.ts";
 import { createDraftAssistRoutes } from "./draft-assist/routes.ts";
@@ -35,6 +36,8 @@ export type ApiDeps = {
   localSimilar: LocalSimilarPort;
   /** 静的アセット（SPA の index.html）を読む。投稿のページにリンクプレビューを入れるのに使う。 */
   assets: { fetch: (request: Request) => Promise<Response> };
+  /** Stripe のサブスクリプションを解約する（ADR 0030）。Stripe の鍵の無い環境では渡さない。 */
+  cancelStripeSubscription?: CancelStripeSubscription | null;
 };
 
 /**
@@ -68,6 +71,7 @@ export function createApp(deps: ApiDeps) {
           fetchSong: deps.appleMusic.fetchSong,
           fetchArtist: deps.appleMusic.fetchArtist,
           rateLimit,
+          cancelStripeSubscription: deps.cancelStripeSubscription ?? null,
         }),
       )
       .route(

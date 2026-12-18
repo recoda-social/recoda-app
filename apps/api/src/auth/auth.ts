@@ -1,7 +1,10 @@
 import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2";
 import { betterAuth } from "better-auth/minimal";
+import { stripe } from "@better-auth/stripe";
 import { oAuthProxy } from "better-auth/plugins";
-import { accounts, sessions, users, verifications } from "db";
+import { accounts, sessions, subscriptions, users, verifications } from "db";
+import { PREMIUM_PLAN } from "../billing/plans.ts";
+import { stripeClient } from "../billing/stripe.ts";
 import { db } from "../lib/db.ts";
 import { createPublicId } from "../lib/id.ts";
 import { PENDING_DISPLAY_NAME } from "../users/display-name.ts";
@@ -27,6 +30,22 @@ const withoutOAuthTokens = <T extends object>(account: T) => ({
 
 // 初期化の CPU 時間をリクエストごとに使わないよう、モジュールの最上位で 1 回だけ作る。
 // BETTER_AUTH_SECRET は、Better Auth が process.env から読む。
+// 月額プラン（ADR 0030）。Stripe の鍵を設定した環境（本番と Preview）だけで有効にする。
+// Stripe の顧客は、登録時ではなく、初めて契約するときにプラグインが作る（createCustomerOnSignUp: false）。
+// Webhook は /api/auth/stripe/webhook で受け、subscriptions の行を同期する。
+const stripePlugin = stripeClient
+  ? stripe({
+      stripeClient,
+      stripeWebhookSecret: requireEnv("STRIPE_WEBHOOK_SECRET"),
+      createCustomerOnSignUp: false,
+      subscription: {
+        enabled: true,
+        plans: [{ name: PREMIUM_PLAN, priceId: requireEnv("STRIPE_PREMIUM_PRICE_ID") }],
+        getCheckoutSessionParams: async () => ({ params: { locale: "ja" } }),
+      },
+    })
+  : null;
+
 export const auth = betterAuth({
   // アプリの URL は、リクエストのホスト名から決める。ホスト名が allowedHosts に無ければ fallback を使う。
   // 本番（app）、Preview（<Preview 名>-app）、ローカル（Vite の開発サーバー）の URL がそれぞれ違うため。
@@ -42,13 +61,16 @@ export const auth = betterAuth({
   // Preview の URL は Preview ごとに変わるが、Google にはリダイレクト URI を完全一致で登録する必要がある。
   // そこで Preview のログインは本番を経由させ、Google には本番の URI だけを登録する（ADR 0008）。
   // OAUTH_PROXY_SECRET を設定した環境（本番と Preview）だけで有効にする。ローカルは自分の URI で直接ログインする。
-  plugins: process.env.OAUTH_PROXY_SECRET
-    ? [oAuthProxy({ productionURL: PRODUCTION_URL, secret: process.env.OAUTH_PROXY_SECRET })]
-    : [],
+  plugins: [
+    ...(process.env.OAUTH_PROXY_SECRET
+      ? [oAuthProxy({ productionURL: PRODUCTION_URL, secret: process.env.OAUTH_PROXY_SECRET })]
+      : []),
+    ...(stripePlugin ? [stripePlugin] : []),
+  ],
   database: drizzleAdapter(db, {
     provider: "sqlite",
     usePlural: true,
-    schema: { users, sessions, accounts, verifications },
+    schema: { users, sessions, accounts, verifications, subscriptions },
   }),
   // パスワードのハッシュ計算は Workers の CPU 制限（10ms）を超えるおそれがあるので、Google だけにする。
   socialProviders: {

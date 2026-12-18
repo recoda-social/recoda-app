@@ -1,4 +1,4 @@
-import { posts, songs, users } from "db";
+import { posts, songs, subscriptions, users } from "db";
 import { beforeEach, describe, expect, test } from "vite-plus/test";
 import type { Database } from "../../../src/lib/db.ts";
 import {
@@ -69,6 +69,8 @@ describe("getGuestBlindQuota", () => {
       dailyBase: 1,
       bonusPerPost: 3,
       postsToday: 0,
+      premium: false,
+      premiumBonus: 0,
       totalLimit: 1,
       usedToday: 0,
       remaining: 1,
@@ -84,6 +86,8 @@ describe("getBlindQuota / consumeBlindOpen", () => {
       dailyBase: 1,
       bonusPerPost: 3,
       postsToday: 0,
+      premium: false,
+      premiumBonus: 0,
       totalLimit: 1,
       usedToday: 0,
       remaining: 1,
@@ -158,6 +162,8 @@ describe("getBlindQuota / consumeBlindOpen", () => {
     const nextDay = await getBlindQuota({ db, userId: "viewer", now: day2Now });
     expect(nextDay).toMatchObject({
       postsToday: 0,
+      premium: false,
+      premiumBonus: 0,
       totalLimit: 1,
       usedToday: 0,
       remaining: 1,
@@ -174,5 +180,44 @@ describe("getBlindQuota / consumeBlindOpen", () => {
       alreadyOpened: false,
       quota: { usedToday: 1, remaining: 0 },
     });
+  });
+
+  test("月額プランを契約中なら当日の開封回数が 5 回追加され、支払いが失敗した契約や解約後は加算しない", async () => {
+    await db.insert(subscriptions).values({
+      id: "sub1",
+      plan: "premium",
+      referenceId: "viewer",
+      stripeSubscriptionId: "sub_test_1",
+      status: "active",
+    });
+    const active = await getBlindQuota({ db, userId: "viewer", now: day1Now });
+    expect(active).toMatchObject({ premium: true, premiumBonus: 5, totalLimit: 6, remaining: 6 });
+
+    await db.update(subscriptions).set({ status: "past_due" });
+    const pastDue = await getBlindQuota({ db, userId: "viewer", now: day1Now });
+    expect(pastDue).toMatchObject({ premium: false, premiumBonus: 0, totalLimit: 1 });
+
+    await db.update(subscriptions).set({ status: "canceled" });
+    const canceled = await getBlindQuota({ db, userId: "viewer", now: day1Now });
+    expect(canceled).toMatchObject({ premium: false, totalLimit: 1 });
+  });
+
+  test("月額プランと感想のボーナスは足し合わせる", async () => {
+    await db.insert(subscriptions).values({
+      id: "sub1",
+      plan: "premium",
+      referenceId: "viewer",
+      status: "trialing",
+    });
+    await db.insert(posts).values({
+      id: "viewer-post-1",
+      userId: "viewer",
+      songIsrc: "JPAA00000001",
+      content: "自分の感想",
+      createdAt: day1Now,
+      updatedAt: day1Now,
+    });
+    const quota = await getBlindQuota({ db, userId: "viewer", now: day1Now });
+    expect(quota).toMatchObject({ postsToday: 1, premiumBonus: 5, totalLimit: 9 });
   });
 });

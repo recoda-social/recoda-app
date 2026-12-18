@@ -974,6 +974,7 @@ oracleProperty({
             return sampleArtist;
           },
           rateLimit: createRateLimit(makeRateLimits()),
+          cancelStripeSubscription: null,
         });
 
       const app = mountWithUser(makeUser({ id: "u1" }), "/api", mkRoutes(db));

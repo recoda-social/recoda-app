@@ -24,6 +24,7 @@
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "catalog:",
+    "@better-auth/stripe": "catalog:",
     "@hono/zod-validator": "catalog:",
     "@libsql/client": "catalog:",
     "better-auth": "catalog:",
@@ -32,6 +33,7 @@
     "errore": "catalog:",
     "hono": "catalog:",
     "jose": "catalog:",
+    "stripe": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

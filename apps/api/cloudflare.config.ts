@@ -49,6 +49,11 @@ export default defineConfig(({ isPreview, mode }) => {
         APPLE_TEAM_ID: bindings.secret(),
         APPLE_KEY_ID: bindings.secret(),
         APPLE_MUSIC_PRIVATE_KEY: bindings.secret(),
+        // 月額プラン（docs/adr/0030-premium-plan-with-better-auth-stripe.md）。本番は Stripe の本番の鍵、
+        // Preview はテストモードの鍵を登録する。ローカルで設定しなければ、月額プランは無効になる。
+        STRIPE_SECRET_KEY: bindings.secret(),
+        STRIPE_WEBHOOK_SECRET: bindings.secret(),
+        STRIPE_PREMIUM_PRICE_ID: bindings.secret(),
         // ユーザーごとの回数制限（docs/adr/0017-rate-limit-per-user.md）。namespace はアカウント内で一意の番号。
         // 回数は Cloudflare の拠点ごとに数えるので、上限は目安である。
         WRITE_RATE_LIMIT: bindings.rateLimit({

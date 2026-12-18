@@ -499,12 +499,12 @@ oracleProperty({
           },
         ]);
 
-        const res1 = await deleteAccount({ db, userId: "leaver" });
+        const res1 = await deleteAccount({ db, cancelStripeSubscription: null, userId: "leaver" });
         const [firstRow] = await db.select().from(users).where(eq(users.id, "leaver"));
         await new Promise<void>((r) => {
           setTimeout(r, 15);
         });
-        const res2 = await deleteAccount({ db, userId: "leaver" });
+        const res2 = await deleteAccount({ db, cancelStripeSubscription: null, userId: "leaver" });
         const [secondRow] = await db.select().from(users).where(eq(users.id, "leaver"));
         const [postU] = await db.select().from(posts).where(eq(posts.id, "pU"));
         const [postU2] = await db.select().from(posts).where(eq(posts.id, "pU2"));
@@ -588,7 +588,7 @@ oracleProperty({
         const uu = await updateUser({ db, userId: "u1", values: { name: "X" } });
         const upErr = await updateProfile({ db, userId: "u1", input: { name: "X" } });
         const gpoErr = await getProfileOfUser({ db, userId: "u1" });
-        const sd = await deleteAccount({ db, userId: "u1" });
+        const sd = await deleteAccount({ db, cancelStripeSubscription: null, userId: "u1" });
         failQuery = false;
 
         await origExecute("PRAGMA ignore_check_constraints = ON");
