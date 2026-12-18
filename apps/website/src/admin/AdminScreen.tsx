@@ -293,31 +293,33 @@ export function AdminScreen() {
   useRootBackground();
 
   return (
-    <AdminProvider>
-      <Page>
-        <Topbar />
-        <Main>
-          <Intro />
-          <ManagedProfiles.List>
-            <ManagedProfiles.Heading>切り替えられるプロフィール</ManagedProfiles.Heading>
-            <ManagedProfiles.ListStatus />
-            <ManagedProfiles.Rows>
-              <ManagedProfiles.OperatorRow />
-              <ManagedProfiles.ManagedRows />
-            </ManagedProfiles.Rows>
-          </ManagedProfiles.List>
-          <ManagedProfiles.CreateForm>
-            <ManagedProfiles.Heading>プロフィールを作る</ManagedProfiles.Heading>
-            <ManagedProfiles.NameField />
-            <ManagedProfiles.BioField />
-            <ManagedProfiles.CreateActions>
-              <ManagedProfiles.CreateSubmit />
-            </ManagedProfiles.CreateActions>
-          </ManagedProfiles.CreateForm>
-        </Main>
-        <AppToasts.Viewport side="bottom" align="end" />
-      </Page>
-    </AdminProvider>
+    <AppToasts.Provider>
+      <AdminProvider>
+        <Page>
+          <Topbar />
+          <Main>
+            <Intro />
+            <ManagedProfiles.List>
+              <ManagedProfiles.Heading>切り替えられるプロフィール</ManagedProfiles.Heading>
+              <ManagedProfiles.ListStatus />
+              <ManagedProfiles.Rows>
+                <ManagedProfiles.OperatorRow />
+                <ManagedProfiles.ManagedRows />
+              </ManagedProfiles.Rows>
+            </ManagedProfiles.List>
+            <ManagedProfiles.CreateForm>
+              <ManagedProfiles.Heading>プロフィールを作る</ManagedProfiles.Heading>
+              <ManagedProfiles.NameField />
+              <ManagedProfiles.BioField />
+              <ManagedProfiles.CreateActions>
+                <ManagedProfiles.CreateSubmit />
+              </ManagedProfiles.CreateActions>
+            </ManagedProfiles.CreateForm>
+          </Main>
+          <AppToasts.Viewport side="bottom" align="end" />
+        </Page>
+      </AdminProvider>
+    </AppToasts.Provider>
   );
 }
 
