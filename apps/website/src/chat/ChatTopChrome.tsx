@@ -91,13 +91,6 @@ function Account() {
 
   return (
     <div {...props(styles.account)}>
-      <Link to="/discover" aria-label="ブラインドCDで曲を探す" {...props(styles.discoverLink)}>
-        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
-          <circle cx="12" cy="12" r="2.8" fill="none" stroke="currentColor" strokeWidth="1.8" />
-        </svg>
-        <span>Blind CD</span>
-      </Link>
       <Link to="/profile" aria-label="プロフィールを開く" {...props(styles.profileLink)}>
         <Avatar {...props(styles.avatarSm)}>
           {user.image ? (
@@ -180,29 +173,6 @@ const styles = create({
     display: "flex",
     gap: 10,
     alignItems: "center",
-  },
-  discoverLink: {
-    display: "inline-flex",
-    gap: 6,
-    alignItems: "center",
-    height: 28,
-    paddingInline: 10,
-    fontSize: 12,
-    fontWeight: 600,
-    color: t.text,
-    textDecoration: "none",
-    backgroundColor: {
-      default: t.surface,
-      ":hover": {
-        default: t.surface,
-        [chatMedia.hover]: t.hover,
-      },
-    },
-    borderColor: t.border,
-    borderStyle: "solid",
-    borderWidth: 1,
-    borderRadius: 9999,
-    transition: "background-color 150ms ease",
   },
   profileLink: {
     display: "inline-flex",

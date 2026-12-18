@@ -159,7 +159,10 @@ export function ListeningDayShelf() {
       <div {...props(styles.header)}>
         <h2 {...props(styles.title)}>{formatJapaneseDate(selectedDate)} に聴いた曲</h2>
         <div {...props(styles.headerRight)}>
-          <span {...props(styles.count)}>{selectedEntries.length} 曲</span>
+          {/* 読み込み中は曲数がまだ分からないので、「0 曲」と出さずに空けておく。 */}
+          {isLoading && selectedEntries.length === 0 ? null : (
+            <span {...props(styles.count)}>{selectedEntries.length} 曲</span>
+          )}
           {selectedEntries.length > 2 ? (
             <Button
               type="button"
@@ -179,9 +182,9 @@ export function ListeningDayShelf() {
         </p>
       ) : null}
 
-      {isLoading && selectedEntries.length === 0 ? (
-        <p {...props(styles.emptyText)}>読み込み中…</p>
-      ) : selectedEntries.length === 0 ? null : (
+      {/* 読み込み中は「読み込み中…」の行を出さず、曲がない日と同じ高さにする。
+          行を出すと、読み込みが終わって曲がなかったときに枠が縮み、下の中身が上へ跳ぶため。 */}
+      {selectedEntries.length === 0 ? null : (
         <div {...props(styles.stackWrap)}>
           {visible.map((log) =>
             compact ? (
@@ -280,11 +283,6 @@ const styles = create({
     margin: 0,
     fontSize: 12.5,
     color: t.danger,
-  },
-  emptyText: {
-    margin: 0,
-    fontSize: 12.5,
-    color: t.muted,
   },
   stackWrap: {
     display: "flex",

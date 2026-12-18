@@ -13,6 +13,7 @@ import { ResultDeck, useMusicalReveal } from "#/reel/ResultDeck";
 import { toReelPosts } from "#/reel/reel-posts";
 import { PreviewToggle } from "#/songs/PreviewToggle";
 import { useChat } from "./ChatContext";
+import { DiscoverPreview } from "./DiscoverPreview";
 import { LockIcon, MusicNoteIcon } from "./icons";
 import { SearchingNotes, useSearchingNotes } from "./SearchingNotes";
 import { useSimilarPosts } from "./SimilarPostsContext";
@@ -432,7 +433,30 @@ export function ChatThread({ user }: { user: Me }) {
     }
     const welcome = state.visibility === "private" ? <PrivateWelcome /> : <PublicWelcome />;
     // key を公開範囲にして、切り替えるたびに作り直し、入ってくる動きを毎回出す。
-    return hasSwapped ? <WelcomeSwap key={state.visibility}>{welcome}</WelcomeSwap> : welcome;
+    const shownWelcome = hasSwapped ? (
+      <WelcomeSwap key={state.visibility}>{welcome}</WelcomeSwap>
+    ) : (
+      welcome
+    );
+    // ほかの人の感想は「聴いた曲」の枠のすぐ下に置き、案内だけを残りの高さの中央に置く。
+    // 一覧に並ぶのはほかの人の公開された感想なので、公開範囲が「全員に公開」のときだけ出す。
+    if (state.visibility === "private") {
+      return shownWelcome;
+    }
+    return (
+      <>
+        <DiscoverPreview.Provider>
+          <DiscoverPreview.Root>
+            <DiscoverPreview.Header>
+              <DiscoverPreview.Title>ほかの人の感想</DiscoverPreview.Title>
+              <DiscoverPreview.More>一覧を見る</DiscoverPreview.More>
+            </DiscoverPreview.Header>
+            <DiscoverPreview.Covers />
+          </DiscoverPreview.Root>
+        </DiscoverPreview.Provider>
+        {shownWelcome}
+      </>
+    );
   }
 
   return (

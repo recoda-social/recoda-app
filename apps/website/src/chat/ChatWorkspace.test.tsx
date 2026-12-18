@@ -72,6 +72,10 @@ vi.mock("#/lib/posts", () => ({
       },
     })),
   },
+  blindPostsPreviewQuery: {
+    queryKey: ["posts", "blind", "preview"],
+    queryFn: async () => ({ posts: [] }),
+  },
   similarPostsKey: (postId: string) => ["posts", "similar", postId],
   similarPostsQuery: (postId: string, includeSameSong: boolean) => ({
     queryKey: ["posts", "similar", postId, includeSameSong],
