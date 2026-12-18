@@ -172,12 +172,11 @@ describe("リンクプレビュー", () => {
     expect(await getLinkPreview({ db, postId: "nothing" })).toEqual(DEFAULT_LINK_PREVIEW);
   });
 
-  test("共有済みの投稿には、投稿主、曲、本文、アートワークを出す", async () => {
+  test("共有済みの投稿には、投稿主、曲、本文を出す。アートワークは出さない", async () => {
     await sharePost({ db, postId: "post1", userId: "author" });
     expect(await getLinkPreview({ db, postId: "post1" })).toEqual({
       title: "投稿者さんの感想 — 曲 / 歌手",
       description: "好きな曲",
-      image: "https://example.com/600x600bb.jpg",
     });
   });
 
@@ -194,7 +193,7 @@ describe("リンクプレビュー", () => {
   test("index.html の title と description を置き換え、値をエスケープし、noindex を入れる", () => {
     const html = injectLinkPreview({
       html: '<html><head><meta name="description" content="old" />\n<title>Recoda</title>\n</head><body></body></html>',
-      preview: { title: 'A "<b>"', description: "x & y", image: null },
+      preview: { title: 'A "<b>"', description: "x & y" },
       url: "https://example.com/posts/post1",
     });
     expect(html).not.toContain("old");
@@ -203,6 +202,8 @@ describe("リンクプレビュー", () => {
     expect(html).toContain('content="x &amp; y"');
     expect(html).toContain('<meta name="robots" content="noindex" />');
     expect(html).toContain('<meta name="twitter:card" content="summary" />');
-    expect(html).not.toContain("og:image");
+    expect(html).toContain(
+      '<meta property="og:image" content="https://example.com/recoda-icon.png" />',
+    );
   });
 });
