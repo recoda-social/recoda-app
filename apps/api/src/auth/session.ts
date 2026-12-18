@@ -11,8 +11,14 @@ export type SessionLookup = (input: { headers: Headers }) => Promise<Session | n
 
 export type SessionEnv = {
   Variables: {
+    /** 操作するユーザー。管理者が代理のプロフィールに切り替えたときは、そのプロフィールになる。 */
     user: Session["user"] | null;
     session: Session["session"] | null;
+    /**
+     * 代理のプロフィールに切り替えた管理者（ログインしているユーザー）。切り替えていなければ null。
+     * admin/acting-profile.ts が入れる（docs/adr/0029-managed-profiles-for-admins.md）。
+     */
+    operator: Session["user"] | null;
   };
 };
 
@@ -29,6 +35,7 @@ export const createSessionMiddleware = ({ getSession }: { getSession: SessionLoo
     const active = result && !result.user.suspendedAt && !result.user.deletedAt;
     c.set("user", active ? result.user : null);
     c.set("session", active ? result.session : null);
+    c.set("operator", null);
     await next();
   });
 

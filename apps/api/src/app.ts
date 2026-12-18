@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
+import { createActingProfileMiddleware } from "./admin/acting-profile.ts";
 import { createAdminRoutes } from "./admin/routes.ts";
 import { createSessionMiddleware } from "./auth/session.ts";
 import type { SessionEnv, SessionLookup } from "./auth/session.ts";
@@ -58,6 +59,8 @@ export function createApp(deps: ApiDeps) {
       // 下の sessionMiddleware より前に置くので、/api/auth/* ではセッションを二重に読まない。
       .all("/api/auth/*", (c) => deps.auth.handler(c.req.raw))
       .use("/api/*", createSessionMiddleware({ getSession: deps.auth.getSession }))
+      // 管理者が代理のプロフィールに切り替えていれば、この後の c.var.user をそのプロフィールにする（ADR 0029）。
+      .use("/api/*", createActingProfileMiddleware({ db: deps.db }))
       .route(
         "/api",
         createUsersRoutes({

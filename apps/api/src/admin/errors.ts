@@ -20,6 +20,11 @@ export class SelfSuspendError extends createTaggedError({
   message: "自分自身は停止できません",
 }) {}
 
+export class ManagedProfilesOutputError extends createTaggedError({
+  name: "ManagedProfilesOutputError",
+  message: "代理のプロフィールを応答の形に変換できませんでした",
+}) {}
+
 export class ReportsOutputError extends createTaggedError({
   name: "ReportsOutputError",
   message: "通報の一覧を応答の形に変換できませんでした",

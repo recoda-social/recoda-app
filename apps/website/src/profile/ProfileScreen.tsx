@@ -7,6 +7,7 @@ import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react
 import { chatMedia, chatTokens as t } from "#/chat/tokens.stylex";
 import type { Me } from "#/lib/auth";
 import { motion } from "#/motion.stylex";
+import { TopbarProfileSwitch } from "#/profile-switch/ProfileSwitch";
 import { AppShell } from "#/shell/AppShell";
 import { MiniPlayerBar } from "#/songs/MiniPlayerBar";
 import { useRootBackground } from "#/lib/use-root-background";
@@ -56,7 +57,10 @@ function ProfileWorkspaceContent() {
             </Link>
           </div>
 
-          <AppShell.SignOutButton />
+          <div {...stylexProps(styles.rightNav)}>
+            <TopbarProfileSwitch />
+            <AppShell.SignOutButton />
+          </div>
         </AppShell.Topbar>
 
         <MiniPlayerBar />
@@ -131,6 +135,11 @@ const styles = create({
   leftNav: {
     display: "flex",
     gap: 12,
+    alignItems: "center",
+  },
+  rightNav: {
+    display: "flex",
+    gap: 8,
     alignItems: "center",
   },
   backBtn: {

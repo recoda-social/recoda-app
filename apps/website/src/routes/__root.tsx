@@ -5,6 +5,7 @@ import { TanStackDevtools } from "@tanstack/react-devtools";
 import { AuthProvider } from "#/auth/AuthProvider";
 import { prefetchMe } from "#/lib/route-prefetch";
 import { DisplayNameGate } from "#/onboarding/DisplayNameGate";
+import { ProfileSwitchProvider } from "#/profile-switch/ProfileSwitchProvider";
 import { PreviewPlayerProvider } from "#/songs/preview-player";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
@@ -18,9 +19,11 @@ function RootComponent() {
   return (
     <PreviewPlayerProvider>
       <AuthProvider>
-        <DisplayNameGate>
-          <Outlet />
-        </DisplayNameGate>
+        <ProfileSwitchProvider>
+          <DisplayNameGate>
+            <Outlet />
+          </DisplayNameGate>
+        </ProfileSwitchProvider>
         <TanStackDevtools
           config={{
             position: "bottom-right",

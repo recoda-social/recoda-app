@@ -28,7 +28,8 @@ export const meSchema = createSelectSchema(users).pick({
   nameSetAt: true,
 });
 
-const profileFields = createInsertSchema(users, {
+/** 表示名と自己紹介の入力。代理のプロフィールを作る入力（admin/schemas.ts）でも使う。 */
+export const profileFields = createInsertSchema(users, {
   name: () => z.string().trim().min(1).max(USER_NAME_MAX),
   bio: () =>
     z
