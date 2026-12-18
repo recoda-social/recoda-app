@@ -223,8 +223,8 @@ catalogs:
       specifier: 0.8.7
       version: 0.8.7
     '@tanstack/oracles':
-      specifier: ^0.0.5
-      version: 0.0.5
+      specifier: ^0.0.7
+      version: 0.0.7
     '@tanstack/react-devtools':
       specifier: 0.10.15
       version: 0.10.15
@@ -351,7 +351,7 @@ importers:
         version: 0.19.2
       '@tanstack/oracles':
         specifier: 'catalog:'
-        version: 0.0.5(fast-check@4.11.0)(vitest@5.1.2)
+        version: 0.0.7(fast-check@4.11.0)(vitest@5.1.2)
       knip:
         specifier: 'catalog:'
         version: 6.55.0
@@ -2537,8 +2537,8 @@ packages:
     resolution: {integrity: sha512-w1+YvwmTkwt5n8yUqEH3IWZ9DsmorCZW/EQ3KYHnqEgIkOZpH54NvW6/Epq3Dzb8H0ifIeYX8PExvrNLIH5FIA==}
     engines: {node: '>=20.19'}
 
-  '@tanstack/oracles@0.0.5':
-    resolution: {integrity: sha512-5UOCYHquHLh7RK50K/FDneo7SAMIzyExfbaUD+b+YhWiBvHmrkPoBTKfGpQy5iW788Dr20PcT+XHzY5v4dX6Fw==}
+  '@tanstack/oracles@0.0.7':
+    resolution: {integrity: sha512-50AswcGeqU695++Rse0XB++MUJAzAJ2yukWU0ZGwJ/8EM4IuwEjF8dNvra1fWfcYsilI8GUKMEX2Zj26fi29Tw==}
     engines: {node: '>=20'}
     hasBin: true
     peerDependencies:
@@ -6485,7 +6485,7 @@ snapshots:
 
   '@tanstack/history@1.162.5': {}
 
-  '@tanstack/oracles@0.0.5(fast-check@4.11.0)(vitest@5.1.2)':
+  '@tanstack/oracles@0.0.7(fast-check@4.11.0)(vitest@5.1.2)':
     dependencies:
       fast-check: 4.11.0
       vitest: 5.1.2(@types/node@26.6.11)(@vitest/browser-playwright@5.1.2)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.4000(@types/node@26.6.11)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.51.4)(typescript@7.0.2)(yaml@2.9.1))(jsdom@31.0.1(@noble/hashes@2.5.0))
