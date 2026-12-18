@@ -63,7 +63,11 @@ type StartButtonProps = {
 export function StartButton({ style }: StartButtonProps) {
   const { actions } = useAuth();
   return (
-    <Button type="button" onClick={actions.signInWithGoogle} {...props(styles.primaryLink, style)}>
+    <Button
+      type="button"
+      onClick={() => actions.signInWithGoogle()}
+      {...props(styles.primaryLink, style)}
+    >
       <span>無料ではじめる</span>
       <span aria-hidden="true">→</span>
     </Button>

@@ -65,6 +65,31 @@ export function consumeBlindOpen(postId: string) {
   return readApi(client.api.posts[":id"]["blind-open"].$post({ param: { id: postId } }));
 }
 
+export type SharedPostView = InferResponseType<
+  (typeof client.api.posts)[":id"]["shared"]["$get"],
+  200
+>;
+
+/** 共有済みの投稿と、似た感想の件数を取得する（未ログインでも可）。 */
+function fetchSharedPost(postId: string) {
+  return readApi(client.api.posts[":id"].shared.$get({ param: { id: postId } }));
+}
+
+export const sharedPostQuery = (postId: string) =>
+  queryOptions({
+    queryKey: ["posts", "shared", postId],
+    queryFn: toQueryFn(() => fetchSharedPost(postId)),
+    // 共有していない投稿は 404 になる。何度試しても変わらないので、再試行しない。
+    retry: false,
+  });
+
+/** 自分の投稿を共有済みにする。非公開の投稿は公開になる。 */
+function sharePost(postId: string) {
+  return readApi(client.api.posts[":id"].share.$post({ param: { id: postId } }));
+}
+
+export const sharePostMutation = mutationOptions({ mutationFn: toMutationFn(sharePost) });
+
 export const postQuery = (postId: string) =>
   queryOptions({
     queryKey: ["posts", "detail", postId],

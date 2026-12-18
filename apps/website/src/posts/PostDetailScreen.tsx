@@ -2,6 +2,7 @@ import { create, props } from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
 import { Avatar, AvatarFallback, AvatarImage } from "@ui-sdk/react/avatar";
 import { Button } from "@ui-sdk/react/button";
+import { useAuth } from "#/auth/AuthContext";
 import { MusicNoteIcon } from "#/chat/icons";
 import { chatMedia, chatTokens as t } from "#/chat/tokens.stylex";
 import { BudouxText } from "#/landing/BudouxText";
@@ -11,10 +12,12 @@ import type { PostView } from "#/lib/posts";
 import { motion } from "#/motion.stylex";
 import { ArrowLeftIcon } from "#/profile/icons";
 import { AppShell } from "#/shell/AppShell";
+import { AppToasts } from "#/shell/AppToasts";
 import { MiniPlayerBar } from "#/songs/MiniPlayerBar";
 import { PreviewToggle } from "#/songs/PreviewToggle";
 import { usePostDetail } from "./PostDetailContext";
 import { PostDetailProvider } from "./PostDetailProvider";
+import { ShareButton } from "./ShareButton";
 
 const dateTimeFormatter = new Intl.DateTimeFormat("ja-JP", {
   year: "numeric",
@@ -31,7 +34,7 @@ const expiresFormatter = new Intl.DateTimeFormat("ja-JP", {
   minute: "2-digit",
 });
 
-function formatDateTime(iso: string) {
+export function formatDateTime(iso: string) {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) {
     return "";
@@ -47,11 +50,11 @@ function formatExpiresAt(iso: string) {
   return expiresFormatter.format(date);
 }
 
-function initials(name: string) {
+export function initials(name: string) {
   return Array.from(name.trim()).slice(0, 2).join("") || "U";
 }
 
-function SongRow({
+export function SongRow({
   post,
   catalogSong,
   onPlay,
@@ -167,17 +170,21 @@ function PostDetailHeader() {
   );
 }
 
+/** 投稿主に出す共有ボタン。非公開の投稿では、公開にしてよいかを先に確かめる。 */
 function PostArticleCard() {
   const { state, actions } = usePostDetail();
+  const auth = useAuth();
   if (!state.post) {
     return null;
   }
+  const isOwner = auth.state.user?.publicId === state.post.author.publicId;
 
   return (
     <section aria-label="あなたの投稿" {...props(styles.postCard)}>
       <SongRow post={state.post} catalogSong={actions.lookupCatalogSong(state.post)} />
       <p {...props(styles.postContent)}>{state.post.content}</p>
-      <footer {...props(styles.postFooter)}>
+      <footer {...props(styles.postFooter, isOwner && styles.postFooterWithShare)}>
+        {isOwner ? <ShareButton.Labeled post={state.post} /> : null}
         <time dateTime={state.post.createdAt} {...props(styles.timestamp)}>
           {formatDateTime(state.post.createdAt)}
         </time>
@@ -269,12 +276,15 @@ function PostDetailBody() {
 
 export function PostDetailScreen({ postId }: { postId: string }) {
   return (
-    <PostDetailProvider postId={postId}>
-      <div {...props(styles.shell)}>
-        <PostDetailHeader />
-        <PostDetailBody />
-      </div>
-    </PostDetailProvider>
+    <AppToasts.Provider>
+      <PostDetailProvider postId={postId}>
+        <div {...props(styles.shell)}>
+          <PostDetailHeader />
+          <PostDetailBody />
+        </div>
+      </PostDetailProvider>
+      <AppToasts.Viewport side="bottom" align="center" />
+    </AppToasts.Provider>
   );
 }
 
@@ -391,6 +401,9 @@ const styles = create({
     borderTopColor: t.border,
     borderTopStyle: "solid",
     borderTopWidth: 1,
+  },
+  postFooterWithShare: {
+    justifyContent: "space-between",
   },
   timestamp: {
     fontSize: 12,

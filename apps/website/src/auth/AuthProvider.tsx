@@ -17,8 +17,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const { close: closePlayer } = player.actions;
 
-  const signInWithGoogle = useCallback(() => {
-    void authClient.signIn.social({ provider: "google", callbackURL: "/" });
+  const signInWithGoogle = useCallback((returnTo?: string) => {
+    // 別のサイトへ飛ばされないように、「/」で始まり「//」で始まらないパスだけを戻り先にする。
+    const callbackURL = returnTo?.startsWith("/") && !returnTo.startsWith("//") ? returnTo : "/";
+    void authClient.signIn.social({ provider: "google", callbackURL });
   }, []);
 
   const [signOutError, setSignOutError] = useState<SignOutError | null>(null);

@@ -33,6 +33,9 @@ export const posts = snakeCase.table(
 
     // 公開範囲。private は本人だけが読める。埋め込みは残し、検索の SQL で除く（公開に戻したとき作り直さないため）
     visibility: text({ enum: POST_VISIBILITIES }).notNull().default("public"),
+    // 投稿主が初めて共有ボタンを押した日時。公開かつ共有済みの投稿だけを、未ログインの人にも見せる。
+    // 非公開にすると消す（docs/adr/0028-share-gate-with-shared-at.md）。
+    sharedAt: timestamp(),
 
     likeCount: integer().notNull().default(0),
     impressionCount: integer().notNull().default(0),

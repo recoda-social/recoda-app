@@ -179,6 +179,12 @@ function makeBaseDeps(db: Database, overrides: Partial<ApiDeps> = {}): ApiDeps {
       enabled: () => false,
       simulate: async () => [],
     },
+    assets: {
+      fetch: async () =>
+        new Response("<html><head><title>Recoda</title></head><body></body></html>", {
+          headers: { "content-type": "text/html" },
+        }),
+    },
     ...overrides,
   };
 }

@@ -22,6 +22,7 @@ import { consumeBlindOpen, getBlindQuota, getGuestBlindQuota } from "./usecases/
 import { createPost } from "./usecases/create-post.ts";
 import { deletePost } from "./usecases/delete-post.ts";
 import { getPost } from "./usecases/get-post.ts";
+import { getSharedPost } from "./usecases/get-shared-post.ts";
 import { setLike } from "./usecases/like-post.ts";
 import { listBlindPosts } from "./usecases/list-blind-posts.ts";
 import {
@@ -29,6 +30,7 @@ import {
   getSimilarPosts,
   searchPosts,
 } from "./usecases/similar-posts.ts";
+import { sharePost } from "./usecases/share-post.ts";
 import { setPostVisibility } from "./usecases/update-post-visibility.ts";
 
 const SEARCH_UNAVAILABLE = "感想を探す機能は準備中です。時間をおいて、もう一度試してください";
@@ -184,6 +186,34 @@ export function createPostsRoutes({
           return c.json({ error: INTERNAL_ERROR }, 500);
         }
         return c.json(post);
+      })
+      // 共有済みの投稿 1 件と、似た感想の件数。未ログインでも使える。回数制限は付けない（ADR 0028）。
+      .get("/:id/shared", async (c) => {
+        const result = await getSharedPost({ db, postId: c.req.param("id") });
+        if (result instanceof PostNotFoundError) {
+          return c.json({ error: result.message }, 404);
+        }
+        if (result instanceof Error) {
+          logError(result);
+          return c.json({ error: INTERNAL_ERROR }, 500);
+        }
+        return c.json(result);
+      })
+      // 自分の投稿を共有済みにする。非公開の投稿は公開にする。
+      .post("/:id/share", requireAuth, rateLimit("WRITE_RATE_LIMIT"), async (c) => {
+        const shared = await sharePost({
+          db,
+          postId: c.req.param("id"),
+          userId: c.get("user").id,
+        });
+        if (shared instanceof PostNotFoundError) {
+          return c.json({ error: shared.message }, 404);
+        }
+        if (shared instanceof Error) {
+          logError(shared);
+          return c.json({ error: INTERNAL_ERROR }, 500);
+        }
+        return c.json(shared);
       })
       // 投稿に近い感想を 3 件返す。投稿の直後に出す。sameSong=include なら、同じ曲の感想も含める。
       .get(

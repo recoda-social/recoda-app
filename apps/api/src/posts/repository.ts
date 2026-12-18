@@ -406,10 +406,67 @@ export const updatePostVisibility = ({
 }) =>
   db
     .update(posts)
-    .set({ visibility, updatedAt: posts.updatedAt })
+    .set({
+      visibility,
+      // 非公開にしたら共有済みの印も消す。公開に戻しても、もう一度共有するまで未ログインの人には見せない。
+      ...(visibility === "private" && { sharedAt: null }),
+      updatedAt: posts.updatedAt,
+    })
     .where(and(eq(posts.id, postId), eq(posts.userId, userId), isNull(posts.deletedAt)))
     .returning({ id: posts.id, visibility: posts.visibility })
     .then(([row]) => row ?? null)
+    .catch((error: unknown) => new PostQueryError({ cause: error }));
+
+/**
+ * 本人の投稿を公開にし、共有済みの印（shared_at）を付ける。共有済みの日時と公開範囲を返す。
+ * すでに共有済みなら、最初に共有した日時を保つ。
+ * 他人の投稿、無い投稿、削除済みの投稿なら、何もせずに null を返す。
+ * 公開範囲と同じく、投稿の内容の変更ではないので、updated_at を変えない。
+ */
+export const markPostShared = ({
+  db,
+  postId,
+  userId,
+  now,
+}: {
+  db: Database;
+  postId: string;
+  userId: string;
+  now: Date;
+}) =>
+  db
+    .update(posts)
+    .set({
+      visibility: "public",
+      sharedAt: sql`coalesce(${posts.sharedAt}, ${now.getTime()})`,
+      updatedAt: posts.updatedAt,
+    })
+    .where(and(eq(posts.id, postId), eq(posts.userId, userId), isNull(posts.deletedAt)))
+    .returning({ id: posts.id, visibility: posts.visibility, sharedAt: posts.sharedAt })
+    .then(([row]) => row ?? null)
+    .catch((error: unknown) => new PostQueryError({ cause: error }));
+
+// 未ログインの人のいいねは無いので、どの行にも当たらない閲覧者 ID で postColumns を使う。
+export const NO_VIEWER = "";
+
+/**
+ * 未ログインの人に見せてよい投稿（公開かつ共有済みで、削除・非表示でなく、投稿者が有効）を 1 件読む。
+ * 条件に当たらなければ null を返す。
+ */
+export const findSharedPost = ({ db, postId }: { db: Database; postId: string }) =>
+  db.query.posts
+    .findFirst({
+      where: {
+        id: postId,
+        deletedAt: { isNull: true },
+        hiddenAt: { isNull: true },
+        visibility: "public",
+        sharedAt: { isNotNull: true },
+        author: activeAuthor,
+      },
+      ...postColumns(NO_VIEWER),
+    })
+    .then((post) => post ?? null)
     .catch((error: unknown) => new PostQueryError({ cause: error }));
 
 /** 有効期限内の類似検索キャッシュ（親行と順位付きアイテム行）を 1 バッチで読む。無ければ null。 */
