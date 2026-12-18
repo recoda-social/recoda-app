@@ -13,7 +13,6 @@ import { motion } from "#/motion.stylex";
 import { ArrowLeftIcon } from "#/profile/icons";
 import { AppShell } from "#/shell/AppShell";
 import { AppToasts } from "#/shell/AppToasts";
-import { AppleMusicBadgeLink } from "#/songs/AppleMusicLink";
 import { MiniPlayerBar } from "#/songs/MiniPlayerBar";
 import { PreviewToggle } from "#/songs/PreviewToggle";
 import { usePostDetail } from "./PostDetailContext";
@@ -93,7 +92,6 @@ export function SongRow({
       {catalogSong ? (
         <PreviewToggle song={catalogSong} title={title} style={styles.iconBtn} onPlay={onPlay} />
       ) : null}
-      <AppleMusicBadgeLink href={post.song.url} />
     </div>
   );
 }

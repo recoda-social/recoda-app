@@ -12,7 +12,6 @@ import { useReel } from "./ReelContext";
 import { ReelViewContext, useReelView } from "./ReelViewContext";
 import { useReelLike } from "./use-reel-like";
 import { useActiveSlide, usePagedScroll } from "./use-reel-scroll";
-import { AppleMusicBadgeLink } from "#/songs/AppleMusicLink";
 import { useReducedMotion } from "./use-reduced-motion";
 
 const REDUCED = "@media (prefers-reduced-motion: reduce)";
@@ -218,10 +217,6 @@ function Slide({ post, index }: { post: ReelPost; index: number }) {
           </div>
           <span {...props(styles.author)}>{post.authorName}</span>
         </div>
-        <AppleMusicBadgeLink
-          href={post.song.url}
-          style={[seen ? styles.textIn : styles.hidden, styles.delay140]}
-        />
       </div>
       <div {...props(styles.actions)}>
         <LikeButton post={post} />
