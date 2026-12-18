@@ -2,6 +2,7 @@ import { create, props } from "@stylexjs/stylex";
 import { useEffect } from "react";
 import type { Me } from "#/lib/auth";
 import { ReelProvider } from "#/reel/ReelProvider";
+import { TopbarProfileSwitch } from "#/profile-switch/ProfileSwitch";
 import { usePreviewPlayer } from "#/songs/preview-player";
 import { ChatComposer } from "./ChatComposer";
 import { useChat } from "./ChatContext";
@@ -58,6 +59,7 @@ function ChatShell({ user }: { user: Me }) {
             <ChatTopChrome.Bar>
               <ChatTopChrome.Topbar>
                 <ChatTopChrome.Brand />
+                <TopbarProfileSwitch />
                 <ChatTopChrome.Account />
               </ChatTopChrome.Topbar>
               <ChatTopChrome.Player />

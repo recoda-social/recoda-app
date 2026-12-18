@@ -2,15 +2,32 @@ import { createTaggedError } from "errore";
 import { DetailedError, hc, parseResponse } from "hono/client";
 import type { ClientResponse } from "hono/client";
 import type { AppType } from "api";
+import {
+  ACTING_PROFILE_HEADER,
+  ACTING_PROFILE_REJECTED_HEADER,
+  readActingProfile,
+  writeActingProfile,
+} from "#/lib/acting-profile";
 
 const BUSY = "混雑しています。しばらく待ってから、もう一度試してください";
 
 /**
+ * 管理者が代理のプロフィールに切り替えていれば、そのプロフィールの公開 ID をヘッダーで送る。
+ * API が切り替えを断ったら（プロフィールを消した、管理者でなくなったなど）、切り替えを解き、管理者本人に戻す。
+ *
  * API の応答が JSON でない失敗（Cloudflare が返すエラーのページ。1 日の枠が尽きたときのエラー 1027 など）を、
  * 画面が扱える JSON の形 { error } に置き換える。SPA の画面は表示され続ける。
  */
 export const fetchApi: typeof fetch = async (input, init) => {
-  const res = await fetch(input, init);
+  const actingProfile = readActingProfile();
+  const headers = new Headers(init?.headers);
+  if (actingProfile) {
+    headers.set(ACTING_PROFILE_HEADER, actingProfile);
+  }
+  const res = await fetch(input, { ...init, headers });
+  if (res.headers.has(ACTING_PROFILE_REJECTED_HEADER)) {
+    writeActingProfile(null);
+  }
   if (res.ok || res.headers.get("content-type")?.toLowerCase().includes("application/json")) {
     return res;
   }

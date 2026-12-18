@@ -6,8 +6,24 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { AuthContext } from "#/auth/AuthContext";
 import type { Me } from "#/lib/auth";
 import type { AppleSong } from "#/lib/musickit";
+import { ProfileSwitchContext } from "#/profile-switch/ProfileSwitchContext";
 import { PreviewPlayerProvider } from "#/songs/preview-player";
 import { ChatWorkspace } from "./ChatWorkspace";
+
+/** 管理者でない利用者の、プロフィールの切り替え（切り替えのメニューを出さない）。 */
+const unavailableProfileSwitch = {
+  state: {
+    isAvailable: false,
+    isActing: false,
+    currentPublicId: null,
+    operator: null,
+    profiles: [],
+    isPending: false,
+    error: null,
+  },
+  actions: { switchTo: vi.fn() },
+  meta: {},
+};
 
 const sampleSong: AppleSong = {
   id: "song-1",
@@ -143,7 +159,9 @@ function renderWorkspace() {
             meta: {},
           }}
         >
-          <ChatWorkspace user={testUser} />
+          <ProfileSwitchContext value={unavailableProfileSwitch}>
+            <ChatWorkspace user={testUser} />
+          </ProfileSwitchContext>
         </AuthContext>
       </PreviewPlayerProvider>
     </QueryClientProvider>,
