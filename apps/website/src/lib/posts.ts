@@ -48,6 +48,13 @@ export function fetchBlindPosts(input: { limit?: number; exclude?: ReadonlyArray
   return readApi(client.api.posts.blind.$get({ query }));
 }
 
+/** チャットの案内に並べる、ほかの人の公開された感想。開くたびに並びが変わらないよう、取り直さない。 */
+export const blindPostsPreviewQuery = queryOptions({
+  queryKey: ["posts", "blind", "preview"],
+  queryFn: toQueryFn(() => fetchBlindPosts({ limit: 3 })),
+  staleTime: Number.POSITIVE_INFINITY,
+});
+
 export type BlindQuotaView = InferResponseType<typeof client.api.posts.blind.quota.$get, 200>;
 
 /** ブラインドCDの当日開封残数を取得する（未ログインでも可）。 */

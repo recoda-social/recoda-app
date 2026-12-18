@@ -61,6 +61,10 @@ vi.mock("#/lib/profile", () => ({
 }));
 
 vi.mock("#/lib/posts", () => ({
+  blindPostsPreviewQuery: {
+    queryKey: ["posts", "blind", "preview"],
+    queryFn: async () => ({ posts: [] }),
+  },
   createPostMutation: {
     mutationFn: vi.fn(async (input: { songId: string; isrc: string; content: string }) => ({
       id: "post-1",
