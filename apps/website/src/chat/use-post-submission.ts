@@ -91,8 +91,8 @@ export function usePostSubmission({
       },
     ]);
     resetComposer();
-    // 送信のタップの中で、投稿した曲を流し始める。似た感想のジャケットを、この曲の目立つ拍で出すため。
-    reel.actions.cue(song);
+    // 送信のタップの中で、リールの試聴を流す準備をする。iOS はユーザーの操作の中でしか音を出し始められないため。ここでは何も鳴らさない。
+    reel.actions.prime();
 
     mutation.mutate({
       songId: song.id,
