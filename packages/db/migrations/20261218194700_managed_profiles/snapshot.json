@@ -3,7 +3,7 @@
   "dialect": "sqlite",
   "id": "99d889a5-b45c-483a-84ff-fa1f1faa62cc",
   "prevIds": [
-    "b874c186-8649-4738-96a5-d3fbfb2126e9"
+    "7e8971b9-8ffd-4e30-99f2-88f50b56acb9"
   ],
   "ddl": [
     {
@@ -1463,16 +1463,6 @@
       "notNull": true,
       "autoincrement": false,
       "default": "'public'",
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "posts",
-      "name": "shared_at",
-      "type": "integer",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
       "generated": null,
       "entityType": "columns"
     },
