@@ -18,7 +18,6 @@ import type { AppleSong } from "#/lib/musickit";
 import type { PostView } from "#/lib/posts";
 import { motion } from "#/motion.stylex";
 import { ShareButton } from "#/posts/ShareButton";
-import { AppleMusicLockupLink } from "#/songs/AppleMusicLink";
 import { PreviewToggle } from "#/songs/PreviewToggle";
 import { HeartFilledIcon, HeartIcon, TrashIcon } from "./icons";
 import { useProfile } from "./ProfileContext";
@@ -68,7 +67,6 @@ function PostCard({ post, catalogSong }: { post: PostView; catalogSong?: AppleSo
             {post.song.artistName ? (
               <span {...props(styles.songArtist)}>{post.song.artistName}</span>
             ) : null}
-            <AppleMusicLockupLink href={post.song.url} />
           </div>
           {catalogSong ? (
             <PreviewToggle song={catalogSong} title={songTitle} style={styles.iconBtn} />

@@ -11,7 +11,6 @@ import { motion } from "#/motion.stylex";
 import { useReel } from "#/reel/ReelContext";
 import { ResultDeck } from "#/reel/ResultDeck";
 import { toReelPosts } from "#/reel/reel-posts";
-import { AppleMusicLockupLink } from "#/songs/AppleMusicLink";
 import { PreviewToggle } from "#/songs/PreviewToggle";
 import { useChat } from "./ChatContext";
 import { LockIcon, MusicNoteIcon } from "./icons";
@@ -178,7 +177,6 @@ function SimilarPostCard({
             {post.song.artistName ? (
               <span {...props(styles.similarArtist)}>{post.song.artistName}</span>
             ) : null}
-            <AppleMusicLockupLink href={post.song.url} />
           </div>
           {catalogSong ? (
             <PreviewToggle

@@ -5,7 +5,6 @@ import { PlusIcon } from "#/chat/icons";
 import { artworkUrl, searchArtists } from "#/lib/musickit";
 import type { AppleArtist } from "#/lib/musickit";
 import type { FavoriteArtistItem } from "#/lib/profile";
-import { AppleMusicLockupLink } from "#/songs/AppleMusicLink";
 import { PreviewToggle } from "#/songs/PreviewToggle";
 import { createFavoriteAddContext, EditFavoriteDialog, FavoriteDialog } from "./FavoriteDialog";
 import { FavoritePanel } from "./FavoritePanel";
@@ -185,7 +184,6 @@ function FavoriteArtistRow({
 
         <FavoriteRow.Meta>
           <span {...props(styles.title)}>{name}</span>
-          <AppleMusicLockupLink href={item.artist.url} />
         </FavoriteRow.Meta>
 
         <FavoriteRow.Actions>

@@ -5,7 +5,6 @@ import { MusicNoteIcon, PlusIcon } from "#/chat/icons";
 import { artworkUrl, searchSongs } from "#/lib/musickit";
 import type { AppleSong } from "#/lib/musickit";
 import type { FavoriteSongItem } from "#/lib/profile";
-import { AppleMusicLockupLink } from "#/songs/AppleMusicLink";
 import { PreviewToggle } from "#/songs/PreviewToggle";
 import { createFavoriteAddContext, EditFavoriteDialog, FavoriteDialog } from "./FavoriteDialog";
 import { FavoritePanel } from "./FavoritePanel";
@@ -164,7 +163,6 @@ function FavoriteSongRow({
         <FavoriteRow.Meta>
           <span {...props(styles.title)}>{title}</span>
           {item.song.artistName ? <span {...props(styles.sub)}>{item.song.artistName}</span> : null}
-          <AppleMusicLockupLink href={item.song.url} />
         </FavoriteRow.Meta>
 
         <FavoriteRow.Actions>
