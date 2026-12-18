@@ -54,7 +54,7 @@ function consumePendingPostId(): string | null {
 export function DiscoverProvider({ children }: { children: ReactNode }) {
   const { state: authState } = useAuth();
   const authenticated = Boolean(authState.user);
-  const { remaining, isQuotaLoaded, checkGate, recordOpen } = useBlindQuota({
+  const { remaining, quota, isQuotaLoaded, checkGate, recordOpen } = useBlindQuota({
     authenticated,
     authPending: authState.isPending,
   });
@@ -320,6 +320,7 @@ export function DiscoverProvider({ children }: { children: ReactNode }) {
           errorMessage,
           authenticated,
           remaining,
+          premium: quota?.premium ?? false,
           muted,
           focusedTarget,
           focusedUnsealed,

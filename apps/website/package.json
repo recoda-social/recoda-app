@@ -13,6 +13,7 @@
     "preview": "vp preview"
   },
   "dependencies": {
+    "@better-auth/stripe": "catalog:",
     "@fontsource-variable/bricolage-grotesque": "catalog:",
     "@fontsource-variable/figtree": "catalog:",
     "@fontsource/zen-kaku-gothic-new": "catalog:",

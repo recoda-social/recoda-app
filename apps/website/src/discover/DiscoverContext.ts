@@ -17,6 +17,8 @@ type DiscoverState = {
   errorMessage: string | null;
   authenticated: boolean;
   remaining: number | null;
+  /** 月額プランを契約中か（ADR 0030）。 */
+  premium: boolean;
   muted: boolean;
   focusedTarget: FocusTarget | null;
   focusedUnsealed: boolean;
