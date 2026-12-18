@@ -194,7 +194,7 @@ catalogs:
       version: 2.0.1
     '@fontsource-variable/bricolage-grotesque':
       specifier: ^5.3.1
-      version: 5.3.1
+      version: 5.3.2
     '@fontsource-variable/figtree':
       specifier: ^5.3.1
       version: 5.3.1
@@ -421,7 +421,7 @@ importers:
     dependencies:
       '@fontsource-variable/bricolage-grotesque':
         specifier: 'catalog:'
-        version: 5.3.1
+        version: 5.3.2
       '@fontsource/zen-kaku-gothic-new':
         specifier: 'catalog:'
         version: 5.3.2
@@ -449,7 +449,7 @@ importers:
     dependencies:
       '@fontsource-variable/bricolage-grotesque':
         specifier: 'catalog:'
-        version: 5.3.1
+        version: 5.3.2
       '@fontsource-variable/figtree':
         specifier: 'catalog:'
         version: 5.3.1
@@ -1087,8 +1087,8 @@ packages:
       '@noble/hashes':
         optional: true
 
-  '@fontsource-variable/bricolage-grotesque@5.3.1':
-    resolution: {integrity: sha512-fa9c5GsthD47je1Lx62e/n5/fFnVwnpi5pzVgWGeCwhuNuJF6Bcw8Uoocj+QdJwxeER1QyiOF4rMlc4kuEGVhQ==}
+  '@fontsource-variable/bricolage-grotesque@5.3.2':
+    resolution: {integrity: sha512-Q4zdPkiFwxUc4xSvYU5fUrmBErcyiB/Il1ovE91Esz5GG/IzVHRK5GJsYmc/TINqlWnoM8UVqJkpjP7x2awYIQ==}
 
   '@fontsource-variable/figtree@5.3.1':
     resolution: {integrity: sha512-TIXA8zIYPrUg5Vk3dNvKxRcQdUxx8rXs4UWPg6/YCb1C5WhxQjsVc9KUMRAtyjiD1+Q7MZi13/34AbGTJWkiLw==}
@@ -5300,7 +5300,7 @@ snapshots:
     optionalDependencies:
       '@noble/hashes': 2.5.0
 
-  '@fontsource-variable/bricolage-grotesque@5.3.1': {}
+  '@fontsource-variable/bricolage-grotesque@5.3.2': {}
 
   '@fontsource-variable/figtree@5.3.1': {}
 
