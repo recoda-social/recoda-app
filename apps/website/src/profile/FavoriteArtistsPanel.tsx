@@ -5,6 +5,7 @@ import { PlusIcon } from "#/chat/icons";
 import { artworkUrl, searchArtists } from "#/lib/musickit";
 import type { AppleArtist } from "#/lib/musickit";
 import type { FavoriteArtistItem } from "#/lib/profile";
+import { PreviewToggle } from "#/songs/PreviewToggle";
 import { createFavoriteAddContext, EditFavoriteDialog, FavoriteDialog } from "./FavoriteDialog";
 import { FavoritePanel } from "./FavoritePanel";
 import { FavoriteRow } from "./FavoriteRow";
@@ -38,6 +39,25 @@ function ArtistArt({
     <div {...props(style, styles.artFallback, roundStyle)} aria-hidden="true">
       <UserIcon />
     </div>
+  );
+}
+
+/**
+ * アーティストの代表曲を試聴するボタン。代表曲を読み込めるまでは何も出さない。
+ * アーティストの画像を、再生と切り離して表示しないために置く（Apple Developer Program License Agreement 3.3.6(D)）。
+ */
+function ArtistTopSongPreview({ artistId, name }: { artistId: string; name: string }) {
+  const { state } = useProfile();
+  const song = state.artistTopSongs.get(artistId);
+  if (!song) {
+    return null;
+  }
+  return (
+    <PreviewToggle
+      song={song}
+      title={`${name}の代表曲「${song.attributes.name}」`}
+      style={styles.iconBtn}
+    />
   );
 }
 
@@ -163,21 +183,11 @@ function FavoriteArtistRow({
         />
 
         <FavoriteRow.Meta>
-          {item.artist.url ? (
-            <a
-              href={item.artist.url}
-              target="_blank"
-              rel="noreferrer"
-              {...props(styles.title, styles.titleLink)}
-            >
-              {name}
-            </a>
-          ) : (
-            <span {...props(styles.title)}>{name}</span>
-          )}
+          <span {...props(styles.title)}>{name}</span>
         </FavoriteRow.Meta>
 
         <FavoriteRow.Actions>
+          <ArtistTopSongPreview artistId={item.artist.id} name={name} />
           <FavoriteRow.MoveButtons />
           <EditFavoriteDialog
             title={name}

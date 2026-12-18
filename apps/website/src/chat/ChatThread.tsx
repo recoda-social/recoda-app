@@ -9,7 +9,7 @@ import type { AppleSong } from "#/lib/musickit";
 import type { PostView } from "#/lib/posts";
 import { motion } from "#/motion.stylex";
 import { useReel } from "#/reel/ReelContext";
-import { ResultDeck, useMusicalReveal } from "#/reel/ResultDeck";
+import { ResultDeck } from "#/reel/ResultDeck";
 import { toReelPosts } from "#/reel/reel-posts";
 import { PreviewToggle } from "#/songs/PreviewToggle";
 import { useChat } from "./ChatContext";
@@ -174,18 +174,7 @@ function SimilarPostCard({
             </div>
           )}
           <div {...props(styles.similarSongMeta)}>
-            {post.song.url ? (
-              <a
-                href={post.song.url}
-                target="_blank"
-                rel="noreferrer"
-                {...props(styles.similarTitle, styles.similarTitleLink)}
-              >
-                {post.song.title ?? "（曲名なし）"}
-              </a>
-            ) : (
-              <span {...props(styles.similarTitle)}>{post.song.title ?? "（曲名なし）"}</span>
-            )}
+            <span {...props(styles.similarTitle)}>{post.song.title ?? "（曲名なし）"}</span>
             {post.song.artistName ? (
               <span {...props(styles.similarArtist)}>{post.song.artistName}</span>
             ) : null}
@@ -238,10 +227,8 @@ function AssistantSimilarReplyContent() {
     () => toReelPosts(state.posts, actions.lookupCatalogSong),
     [state.posts, actions.lookupCatalogSong],
   );
-  // 似た感想が届いても、投稿した曲の目立つ拍まではジャケットを出さず、探している表示のままにする。
-  const artworks = useMemo(() => reelPosts.map((post) => post.song.artworkUrl), [reelPosts]);
-  const step = useMusicalReveal(meta.postId, !state.isPending && reelPosts.length > 0, artworks);
-  const searching = state.isPending || (reelPosts.length > 0 && step === null);
+  // 似た感想が届いたら、待たずにすぐジャケットを出す。
+  const searching = state.isPending;
   // 一覧は、リールを一度見たあと（またはリールで見せられる感想がないとき）に出す。
   const showList =
     state.posts.length > 0 && (reelPosts.length === 0 || reel.state.visited.has(meta.postId));
@@ -275,8 +262,8 @@ function AssistantSimilarReplyContent() {
           </p>
         ) : null}
 
-        {step !== null && reelPosts.length > 0 ? (
-          <ResultDeck postId={meta.postId} posts={reelPosts} step={step} />
+        {!state.isPending && reelPosts.length > 0 ? (
+          <ResultDeck postId={meta.postId} posts={reelPosts} />
         ) : null}
 
         {showList ? (
@@ -915,20 +902,6 @@ const styles = create({
     fontWeight: 600,
     color: t.text,
     whiteSpace: "nowrap",
-  },
-  similarTitleLink: {
-    textDecoration: {
-      default: "none",
-      ":hover": {
-        default: "none",
-        [chatMedia.hover]: "underline",
-      },
-    },
-    opacity: {
-      default: 1,
-      ":active": 0.65,
-    },
-    transition: `opacity 120ms ${motion.easeOut}`,
   },
   similarArtist: {
     overflow: "hidden",

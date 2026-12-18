@@ -15,6 +15,8 @@ type ListeningLogState = {
   shelfExpanded: boolean;
   logsByDate: Map<string, Array<ListeningLogView>>;
   selectedEntries: Array<ListeningLogView>;
+  /** 選んだ日の曲の、試聴に使うカタログの曲。Apple Music の曲 ID で引く */
+  catalogSongs: Map<string, AppleSong>;
   isLoading: boolean;
   /** 読み込みか保存の失敗。API が返した失敗の文言は message に入っている。 */
   error: Error | null;

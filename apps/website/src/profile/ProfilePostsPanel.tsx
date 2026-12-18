@@ -63,18 +63,7 @@ function PostCard({ post, catalogSong }: { post: PostView; catalogSong?: AppleSo
             )}
           </div>
           <div {...props(styles.songMeta)}>
-            {post.song.url ? (
-              <a
-                href={post.song.url}
-                target="_blank"
-                rel="noreferrer"
-                {...props(styles.songTitle, styles.songTitleLink)}
-              >
-                {songTitle}
-              </a>
-            ) : (
-              <span {...props(styles.songTitle)}>{songTitle}</span>
-            )}
+            <span {...props(styles.songTitle)}>{songTitle}</span>
             {post.song.artistName ? (
               <span {...props(styles.songArtist)}>{post.song.artistName}</span>
             ) : null}
@@ -276,15 +265,6 @@ const styles = create({
     fontWeight: 600,
     color: t.text,
     whiteSpace: "nowrap",
-  },
-  songTitleLink: {
-    textDecoration: {
-      default: "none",
-      ":hover": {
-        default: "none",
-        [chatMedia.hover]: "underline",
-      },
-    },
   },
   songArtist: {
     overflow: "hidden",

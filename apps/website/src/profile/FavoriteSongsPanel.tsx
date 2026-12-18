@@ -161,18 +161,7 @@ function FavoriteSongRow({
         />
 
         <FavoriteRow.Meta>
-          {item.song.url ? (
-            <a
-              href={item.song.url}
-              target="_blank"
-              rel="noreferrer"
-              {...props(styles.title, styles.titleLink)}
-            >
-              {title}
-            </a>
-          ) : (
-            <span {...props(styles.title)}>{title}</span>
-          )}
+          <span {...props(styles.title)}>{title}</span>
           {item.song.artistName ? <span {...props(styles.sub)}>{item.song.artistName}</span> : null}
         </FavoriteRow.Meta>
 

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import type { AppleSong } from "#/lib/musickit";
 import { AppToasts } from "#/shell/AppToasts";
 import { usePreviewPlayer } from "#/songs/preview-player";
 import { PosterReelScreen } from "./PosterReel";
@@ -16,7 +15,7 @@ const stickerAt = (index: number) =>
 
 /**
  * 投稿のあとの音と、似た感想を縦に送って見るリールを持つ。
- * 投稿した曲を流し、似た感想が届いたらその曲の目立つ拍でジャケットを出し、そのままリールへ移る。
+ * 似た感想が届いたらジャケットを出し、そのままリールへ移る。リールでは、いま見ている感想の曲の試聴を流す。
  */
 export function ReelProvider({ children }: { children: ReactNode }) {
   const [audio] = useState(() => new ReelAudio());
@@ -26,7 +25,6 @@ export function ReelProvider({ children }: { children: ReactNode }) {
   const reduce = useReducedMotion();
   const player = usePreviewPlayer();
   const playerStatus = player.state.status;
-  const { togglePlayPause } = player.actions;
 
   useEffect(() => () => audio.stop(), [audio]);
 
@@ -37,19 +35,7 @@ export function ReelProvider({ children }: { children: ReactNode }) {
     }
   }, [audio, playerStatus, session]);
 
-  const cue = useCallback(
-    (song: AppleSong) => {
-      const url = song.attributes.previews?.[0]?.url;
-      if (!url) {
-        return;
-      }
-      if (playerStatus === "playing") {
-        togglePlayPause();
-      }
-      audio.cue(url);
-    },
-    [audio, playerStatus, togglePlayPause],
-  );
+  const prime = useCallback(() => audio.prime(), [audio]);
 
   const open = useCallback(
     (next: ReelSession, from: HTMLElement | null) => {
@@ -89,8 +75,8 @@ export function ReelProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const actions = useMemo(
-    () => ({ cue, open, close, registerDeck }),
-    [cue, open, close, registerDeck],
+    () => ({ prime, open, close, registerDeck }),
+    [prime, open, close, registerDeck],
   );
 
   return (

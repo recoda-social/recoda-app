@@ -10,8 +10,15 @@ import { useProfileData } from "./use-profile-data";
 import { useUpdateProfile } from "./use-update-profile";
 
 function ProfileProviderContent({ user, children }: { user: Me; children: ReactNode }) {
-  const { profileRes, postsRes, posts, favoriteSongs, favoriteArtists, catalogSongs } =
-    useProfileData(user.publicId);
+  const {
+    profileRes,
+    postsRes,
+    posts,
+    favoriteSongs,
+    favoriteArtists,
+    catalogSongs,
+    artistTopSongs,
+  } = useProfileData(user.publicId);
   const { isUpdatingProfile, updateProfile } = useUpdateProfile(user.publicId);
   const { isSavingSongs, ...songActions } = useFavoriteSongs(user.publicId, favoriteSongs);
   const { isSavingArtists, ...artistActions } = useFavoriteArtists(user.publicId, favoriteArtists);
@@ -34,6 +41,7 @@ function ProfileProviderContent({ user, children }: { user: Me; children: ReactN
           favoriteSongs,
           favoriteArtists,
           catalogSongs,
+          artistTopSongs,
           isUpdatingProfile,
           isSavingSongs,
           isSavingArtists,

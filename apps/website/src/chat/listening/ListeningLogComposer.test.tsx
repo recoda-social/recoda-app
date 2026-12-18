@@ -87,6 +87,7 @@ function ComposerHarness({ onAddSong }: { onAddSong: (song: AppleSong) => void }
             shelfExpanded: false,
             logsByDate: new Map(),
             selectedEntries: [],
+            catalogSongs: new Map(),
             isLoading: false,
             error: null,
             searchQuery,

@@ -1,6 +1,6 @@
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQueries, useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
-import { catalogSongsQuery } from "#/lib/musickit";
+import { artistTopSongQuery, catalogSongsQuery } from "#/lib/musickit";
 import type { AppleSong } from "#/lib/musickit";
 import { authorPostsInfiniteQuery, profileQuery } from "#/lib/profile";
 
@@ -50,5 +50,28 @@ export function useProfileData(publicId: string) {
     return { byId, byIsrc };
   }, [catalogRes.data]);
 
-  return { profileRes, postsRes, posts, favoriteSongs, favoriteArtists, catalogSongs };
+  // 好きなアーティストの代表曲。アーティストの画像を再生と切り離して出さないよう、試聴できるようにする。
+  const artistTopSongs = useQueries({
+    queries: favoriteArtists.map((fav) => artistTopSongQuery(fav.artist.id)),
+    combine: (results) => {
+      const byArtistId = new Map<string, AppleSong>();
+      results.forEach((result, i) => {
+        const artistId = favoriteArtists[i]?.artist.id;
+        if (artistId && result.data) {
+          byArtistId.set(artistId, result.data);
+        }
+      });
+      return byArtistId;
+    },
+  });
+
+  return {
+    profileRes,
+    postsRes,
+    posts,
+    favoriteSongs,
+    favoriteArtists,
+    catalogSongs,
+    artistTopSongs,
+  };
 }

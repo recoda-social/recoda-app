@@ -1,4 +1,3 @@
-import type { AppleSong } from "#/lib/musickit";
 import { createCompoundContext } from "compound";
 import type { ReelAudio } from "./reel-audio";
 import type { ReelSession } from "./reel-posts";
@@ -11,8 +10,8 @@ type ReelState = {
 };
 
 type ReelActions = {
-  /** 投稿した曲を流し始める。送信のタップの中で呼ぶ */
-  cue: (song: AppleSong) => void;
+  /** あとでリールの試聴を流せるよう、音を出す準備だけをする（何も鳴らさない）。送信のタップの中で呼ぶ */
+  prime: () => void;
   /** リールを開く。from は円を広げ始めるジャケット */
   open: (session: ReelSession, from: HTMLElement | null) => void;
   /** リールを閉じる。キーボードで閉じたときは -1 を渡し、動きを付けない */

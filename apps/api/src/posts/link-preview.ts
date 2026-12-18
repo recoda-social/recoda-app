@@ -5,17 +5,20 @@ import { findSharedPost } from "./repository.ts";
 export type LinkPreview = {
   title: string;
   description: string;
-  image: string | null;
 };
 
+/**
+ * リンクプレビューの画像。どの投稿でも Recoda のアイコンにする。
+ * ジャケットは使わない。Apple Developer Program License Agreement 3.3.6(D) が、MusicKit のアートワークを再生から切り離して使うことを禁じているため。
+ */
+const PREVIEW_IMAGE_PATH = "/recoda-icon.png";
+
 const DESCRIPTION_MAX = 100;
-const ARTWORK_SIZE = 600;
 
 /** 共有済みでない投稿（共有していない、非公開、削除、非表示、存在しない）に出す、共通のカード。 */
 export const DEFAULT_LINK_PREVIEW: LinkPreview = {
   title: "Recoda",
   description: "Music is passed on in words.",
-  image: null,
 };
 
 const truncate = (text: string, max: number) => {
@@ -39,11 +42,6 @@ export async function getLinkPreview({ db, postId }: { db: Database; postId: str
   return {
     title: `${post.author.name}さんの感想${song ? ` — ${song}` : ""}`,
     description: truncate(post.content, DESCRIPTION_MAX),
-    image: post.song?.artworkUrl
-      ? post.song.artworkUrl
-          .replace("{w}", String(ARTWORK_SIZE))
-          .replace("{h}", String(ARTWORK_SIZE))
-      : null,
   };
 }
 
@@ -68,7 +66,7 @@ export function injectLinkPreview({
   preview: LinkPreview;
   url: string;
 }) {
-  const card = preview.image ? "summary_large_image" : "summary";
+  const image = new URL(PREVIEW_IMAGE_PATH, url).href;
   const tags = [
     `<title>${escapeHtml(preview.title)}</title>`,
     `<meta name="description" content="${escapeHtml(preview.description)}" />`,
@@ -78,10 +76,8 @@ export function injectLinkPreview({
     `<meta property="og:title" content="${escapeHtml(preview.title)}" />`,
     `<meta property="og:description" content="${escapeHtml(preview.description)}" />`,
     `<meta property="og:url" content="${escapeHtml(url)}" />`,
-    ...(preview.image
-      ? [`<meta property="og:image" content="${escapeHtml(preview.image)}" />`]
-      : []),
-    `<meta name="twitter:card" content="${card}" />`,
+    `<meta property="og:image" content="${escapeHtml(image)}" />`,
+    `<meta name="twitter:card" content="summary" />`,
   ].join("\n    ");
   return html
     .replace(/<title>[\s\S]*?<\/title>\s*/i, "")
