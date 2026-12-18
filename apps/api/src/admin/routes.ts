@@ -5,9 +5,10 @@ import type { SessionEnv } from "../auth/session.ts";
 import type { Database } from "../lib/db.ts";
 import { INTERNAL_ERROR, validateInput } from "../lib/http.ts";
 import { logError } from "../lib/log.ts";
-import { createRequireAdmin } from "./middleware.ts";
-import { listReportsQuery, resolveReportInput } from "./schemas.ts";
+import { adminOf, createRequireAdmin } from "./middleware.ts";
+import { createManagedProfileInput, listReportsQuery, resolveReportInput } from "./schemas.ts";
 import { listReports } from "./usecases/list-reports.ts";
+import { createManagedProfile, listManagedProfiles } from "./usecases/managed-profiles.ts";
 import { resolveReport, setPostHidden, setUserSuspended } from "./usecases/moderate.ts";
 
 /** 管理のユースケースが返しうるエラー。 */
@@ -42,6 +43,34 @@ export function createAdminRoutes({ db }: { db: Database }) {
 
   return (
     new Hono<SessionEnv>()
+      // 管理者本人と、管理者が作った代理のプロフィールの一覧。
+      .get("/profiles", requireAuth, requireAdmin, async (c) => {
+        const page = await listManagedProfiles({ db, operatorId: adminOf(c.var).id });
+        if (page instanceof Error) {
+          logError(page);
+          return c.json({ error: INTERNAL_ERROR }, 500);
+        }
+        return c.json(page);
+      })
+      // Google のアカウントを持たない、代理のプロフィールを作る。
+      .post(
+        "/profiles",
+        requireAuth,
+        requireAdmin,
+        validateInput("json", createManagedProfileInput, INVALID_MESSAGE),
+        async (c) => {
+          const profile = await createManagedProfile({
+            db,
+            operatorId: adminOf(c.var).id,
+            input: c.req.valid("json"),
+          });
+          if (profile instanceof Error) {
+            logError(profile);
+            return c.json({ error: INTERNAL_ERROR }, 500);
+          }
+          return c.json(profile, 201);
+        },
+      )
       // 通報の一覧。
       .get(
         "/reports",
@@ -97,7 +126,7 @@ export function createAdminRoutes({ db }: { db: Database }) {
       .put("/users/:publicId/suspended", requireAuth, requireAdmin, async (c) => {
         const result = await setUserSuspended({
           db,
-          adminId: c.get("user").id,
+          adminId: adminOf(c.var).id,
           publicId: c.req.param("publicId"),
           suspended: true,
         });
@@ -110,7 +139,7 @@ export function createAdminRoutes({ db }: { db: Database }) {
       .delete("/users/:publicId/suspended", requireAuth, requireAdmin, async (c) => {
         const result = await setUserSuspended({
           db,
-          adminId: c.get("user").id,
+          adminId: adminOf(c.var).id,
           publicId: c.req.param("publicId"),
           suspended: false,
         });

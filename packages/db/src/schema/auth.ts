@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { check, index, integer, snakeCase, text } from "drizzle-orm/sqlite-core";
+import type { AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 import { USER_BIO_MAX, USER_NAME_MAX } from "../constants.ts";
 
 // Better Auth のコアスキーマ。`auth generate --adapter drizzle --dialect sqlite`（auth@1.7.25）の
@@ -43,6 +44,10 @@ export const users = snakeCase.table(
     // 利用者が表示名を決めた日時。登録直後は NULL で、website は表示名を決める画面を出す。
     // 登録時の表示名は仮の名前で、Google のプロフィールの名前は使わない（apps/api/src/auth/auth.ts）。
     nameSetAt: timestamp(),
+    // 管理者が作った代理のプロフィールなら、作った管理者の内部 ID。Google のログイン連携を持たず、
+    // 管理者だけが切り替えて操作する（docs/adr/0029-managed-profiles-for-admins.md）。
+    // 管理者の行が物理削除されても、代理のプロフィールの投稿は残すため、NULL にする。
+    managedBy: text().references((): AnySQLiteColumn => users.id, { onDelete: "set null" }),
   },
   (t) => [
     // このサービス独自
@@ -55,6 +60,7 @@ export const users = snakeCase.table(
       sql`${t.bio} is null or length(${t.bio}) <= ${USER_BIO_MAX}`.inlineParams(),
     ),
     index("users_deleted_at_idx").on(t.deletedAt), // 物理削除バッチ用
+    index("users_managed_by_idx").on(t.managedBy), // 管理者の代理のプロフィールの一覧用
   ],
 );
 

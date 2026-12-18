@@ -11,6 +11,83 @@ export const findIsAdmin = ({ db, userId }: { db: Database; userId: string }) =>
     .then((user) => user?.isAdmin ?? false)
     .catch((error: unknown) => new AdminQueryError({ cause: error }));
 
+/**
+ * 管理者が作った代理のプロフィールを、公開 ID で読む。切り替えに使う。
+ * 管理者でない、自分が作ったものでない、利用停止中・退会済みのときは null を返す。
+ */
+export const findManagedProfile = async ({
+  db,
+  operatorId,
+  publicId,
+}: {
+  db: Database;
+  operatorId: string;
+  publicId: string;
+}) => {
+  const [isAdmin, profile] = await Promise.all([
+    findIsAdmin({ db, userId: operatorId }),
+    db.query.users
+      .findFirst({
+        where: {
+          publicId,
+          managedBy: operatorId,
+          suspendedAt: { isNull: true },
+          deletedAt: { isNull: true },
+        },
+      })
+      .then((user) => user ?? null)
+      .catch((error: unknown) => new AdminQueryError({ cause: error })),
+  ]);
+  if (isAdmin instanceof Error) {
+    return isAdmin;
+  }
+  if (profile instanceof Error) {
+    return profile;
+  }
+  return isAdmin ? profile : null;
+};
+
+/** 管理者が作った代理のプロフィールを、作った順に読む（退会済みは除く）。 */
+export const findManagedProfiles = ({ db, operatorId }: { db: Database; operatorId: string }) =>
+  db.query.users
+    .findMany({
+      where: { managedBy: operatorId, deletedAt: { isNull: true } },
+      orderBy: { createdAt: "asc" },
+      columns: { publicId: true, name: true, bio: true, createdAt: true, suspendedAt: true },
+    })
+    .catch((error: unknown) => new AdminQueryError({ cause: error }));
+
+/** 管理者の公開 ID と表示名を読む。 */
+export const findOperator = ({ db, operatorId }: { db: Database; operatorId: string }) =>
+  db.query.users
+    .findFirst({ where: { id: operatorId }, columns: { publicId: true, name: true } })
+    .then((user) => user ?? null)
+    .catch((error: unknown) => new AdminQueryError({ cause: error }));
+
+/** 代理のプロフィールの行を足し、足した行を返す。 */
+export const insertManagedProfile = ({
+  db,
+  values,
+}: {
+  db: Database;
+  values: Pick<
+    typeof users.$inferInsert,
+    "id" | "publicId" | "email" | "name" | "bio" | "managedBy" | "nameSetAt"
+  >;
+}) =>
+  db
+    .insert(users)
+    .values(values)
+    .returning({
+      publicId: users.publicId,
+      name: users.name,
+      bio: users.bio,
+      createdAt: users.createdAt,
+      suspendedAt: users.suspendedAt,
+    })
+    .then(([row]) => row ?? null)
+    .catch((error: unknown) => new AdminQueryError({ cause: error }));
+
 /** 状態ごとの通報を、新しい順に読む。 */
 export const findReports = ({
   db,
