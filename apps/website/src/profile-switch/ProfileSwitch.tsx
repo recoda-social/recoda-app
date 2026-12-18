@@ -30,7 +30,7 @@ function Menu({ children }: { children: ReactNode }) {
 }
 
 /**
- * メニューを開くボタン。代理のプロフィールに切り替えている間は、色を変え、その名前を出す。
+ * メニューを開くボタン。代理のプロフィールに切り替えている間は、印を付け、その名前を出す。
  * 誰として投稿するかを取り違えないためである。
  */
 function Trigger() {
@@ -42,8 +42,9 @@ function Trigger() {
     return (
       <MenuTrigger
         aria-label={`プロフィールを切り替える（現在: ${name}）`}
-        {...props(styles.trigger, styles.triggerActing)}
+        {...props(styles.trigger)}
       >
+        <span aria-hidden="true" {...props(styles.actingDot)} />
         <span {...props(styles.triggerLabel)}>代理: {name}</span>
         <ChevronDownIcon />
       </MenuTrigger>
@@ -232,13 +233,13 @@ const styles = create({
       [chatMedia.reducedMotion]: "background-color 120ms ease",
     },
   },
-  triggerActing: {
-    color: t.primaryFg,
-    backgroundColor: {
-      default: t.primary,
-      ":hover": t.primary,
-    },
-    borderColor: t.primary,
+  // 代理で操作している印。ボタンを塗りつぶすと、隣のログアウトより大きく見えるので、形は同じにして印だけを足す。
+  actingDot: {
+    flexShrink: 0,
+    width: 6,
+    height: 6,
+    backgroundColor: t.primary,
+    borderRadius: 9999,
   },
   triggerLabel: {
     overflow: "hidden",
