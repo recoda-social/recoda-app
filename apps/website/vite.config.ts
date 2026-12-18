@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
-import type { Plugin, PluginOption } from "vite-plus";
-import { defineConfig, lazyPlugins, loadEnv } from "vite-plus";
+import type { Logger, Plugin, PluginOption } from "vite-plus";
+import { createLogger, defineConfig, lazyPlugins, loadEnv } from "vite-plus";
 import { playwright } from "vite-plus/test/browser-playwright";
 import { devtools } from "@tanstack/devtools-vite";
 
@@ -39,6 +39,28 @@ function withStylexFilter(value: unknown): Plugin {
   };
 }
 
+// React Compiler（oxc-transform-react 0.156.0）は、"use no memo" で最適化から外した関数にも
+// 「互換性のないライブラリを使っている」（IncompatibleLibrary）という警告を出す。最適化から外れていることは、出力で確かめた。
+// 外したことはコードに書いてあるので、外したファイルについてだけ、この警告を出さない。ほかの警告はそのまま出す。
+// BlindCdVirtualFeed：@tanstack/react-virtual の useVirtualizer を使うため、"use no memo" で外している。
+const REACT_COMPILER_OPT_OUT_FILES = ["/src/discover/BlindCdVirtualFeed.tsx"];
+
+function createAppLogger(): Logger {
+  const logger = createLogger();
+  return {
+    ...logger,
+    warn(message, options) {
+      const isOptedOutIncompatibleLibrary =
+        message.includes("react-compiler(IncompatibleLibrary)") &&
+        REACT_COMPILER_OPT_OUT_FILES.some((path) => message.includes(path));
+      if (isOptedOutIncompatibleLibrary) {
+        return;
+      }
+      logger.warn(message, options);
+    },
+  };
+}
+
 const config = defineConfig(({ mode }) => {
   const rawAllowedHost =
     process.env.DEV_ALLOWED_HOST ??
@@ -53,6 +75,7 @@ const config = defineConfig(({ mode }) => {
   return {
     // ブラウザテストはタスクにしてキャッシュする。入力が変わらなければ、CI は Playwright の導入ごと飛ばせる。
     run: { tasks: { "test:browser": "vp test" } },
+    customLogger: createAppLogger(),
     resolve: { tsconfigPaths: true },
     plugins: lazyPlugins((): Array<PluginOption> => [
       ...(mode === "test" ? [] : [devtools()]),
