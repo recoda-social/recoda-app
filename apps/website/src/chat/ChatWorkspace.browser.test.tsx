@@ -282,7 +282,8 @@ describe("ChatWorkspace WebKit layout and compositing invariants", () => {
     expect(dockHeader.contains(textarea)).toBe(false);
   });
 
-  it("hides Topbar while the review input is focused, keeps MiniPlayerBar unshrunk, hides calendar while writing, and keeps SongPicker below MiniPlayerBar", async () => {
+  // テスト名は短く保つ。Playwright のトレースのファイル名になり、長いと CI で ENAMETOOLONG になるため。
+  it("keyboard open: hides Topbar and calendar, keeps MiniPlayerBar and SongPicker in place", async () => {
     await page.viewport(390, 664);
     const container = renderIntoApp();
 
@@ -323,7 +324,11 @@ describe("ChatWorkspace WebKit layout and compositing invariants", () => {
       return;
     }
 
-    // MiniPlayerBar の @starting-style 進入トランジション（180ms, translateY(-6px) -> 0）完了を待つ
+    // MiniPlayerBar の @starting-style 進入トランジション（180ms, translateY(-6px) -> 0）を終わらせてから測る。
+    // CI の WebKit ではトランジションが時間内に進まず、top が -6 のままになることがあるため、完了を待たずに終わらせる。
+    for (const animation of miniPlayer.getAnimations()) {
+      animation.finish();
+    }
     await waitFor(() => {
       const rect = miniPlayer.getBoundingClientRect();
       expect(rect.top).toBeGreaterThanOrEqual(0);
