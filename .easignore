@@ -1,0 +1,88 @@
+# EAS にアップロードしないファイル。
+# このファイルがあると、EAS はすべての .gitignore を読まないので、.gitignore の内容もここに書く。
+# https://docs.expo.dev/build-reference/easignore/
+
+# ルートの .gitignore と同じ内容
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+.wrangler
+dist-ssr
+*.local
+
+# dotenv environment variable files
+.env
+.env.*
+!.env.example
+
+# Editor directories and files
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# AI agent worktrees
+.claude/worktrees/
+!.vscode/
+!.vscode/settings.json
+!.vscode/extensions.json
+
+# turso dev のローカルの DB（local.db と、その -wal・-shm などのファイル）
+local.db*
+
+# Vitest Browser Mode の出力・キャッシュ
+.vitest
+
+# Apple 秘密鍵・ローカルシークレット
+*.p8
+.secrets/
+
+# スキルのスクリプトが取得した内容のキャッシュ
+.agents/skills/*/scripts/.cache/
+
+# apps/ と packages/ の .gitignore の内容
+.expo/
+web-build/
+expo-env.d.ts
+.kotlin/
+*.orig.*
+*.jks
+*.p12
+*.key
+*.mobileprovision
+*.pem
+.metro-health-check*
+*.tsbuildinfo
+.nitro
+.tanstack
+.output
+.vinxi
+__unconfig*
+.cloudflare/
+.dev.vars*
+!.dev.vars.example
+out/
+__pycache__/
+*.pyc
+
+# ネイティブのプロジェクトは、EAS が prebuild で作り直す（expo の依存の中の ios/ は残すため、パスを指定する）
+/apps/mobile/ios
+/apps/mobile/android
+/apps/mobile/example
+
+# ルートの Markdown はビルドに要らない（ローカルだけに置く下書きも含まれる）
+/*.md
