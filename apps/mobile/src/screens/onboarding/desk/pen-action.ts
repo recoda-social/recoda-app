@@ -10,7 +10,7 @@ const CAP_DURATION = 1.1;
 /** 抜いたキャップを置く位置（モデルの単位。ペンの軸が y）。 */
 const CAP_PULL = 0.66;
 const CAP_THREAD_RISE = 0.03;
-const CAP_SIDE = 0.05;
+const CAP_SIDE = -0.05;
 
 export type PenHooks = {
   /** キャップのずれ（モデルの座標）。本体に付いているあいだ、当たりの形を合わせる。 */
@@ -61,7 +61,7 @@ export function createPenAction(model: LoadedModel, hooks: PenHooks): PenAction 
     const x = CAP_SIDE * pull;
     const y = CAP_THREAD_RISE * twist + CAP_PULL * pull;
     cap.rotation.y = Math.PI * 2 * twist;
-    cap.rotation.z = 0.05 * pull;
+    cap.rotation.z = -0.05 * pull;
     cap.position.set(x, y, 0);
     hooks.onCapMove([x, y, 0]);
   };
