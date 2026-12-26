@@ -118,6 +118,22 @@ api:
 web:
     vp run website#dev
 
+# 同じタグで、staging-app のデプロイ（.github/workflows/testflight.yml）と、ビルドと提出（apps/mobile/.eas/workflows/testflight.yml）が動く。
+# ビルド番号は、ビルド前に EAS の今の番号から予測するので、他のビルドが先に走ると、実際の番号とずれる。
+# main の先頭に mobile-v<バージョン>-<ビルド番号> のタグを付けて push し、TestFlight に配信する
+testflight:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd apps/mobile
+    version=$(npx expo config --json | jq -er '.version')
+    current=$(eas build:version:get -p ios --profile testflight --json | jq -r '.buildNumber // 0')
+    tag="mobile-v$version-$((current + 1))"
+    git fetch origin main
+    read -r -p "origin/main（$(git log -1 --format='%h %s' origin/main)）に $tag を付けて push しますか [y/N] " answer
+    [ "$answer" = "y" ] || exit 1
+    git tag "$tag" origin/main
+    git push origin "$tag"
+
 # http の tailnet の IP（100.x）は iOS の ATS に止められるので、Metro は Tailscale Serve の https（:8443）で公開する。
 # EXPO_PACKAGER_PROXY_URL は .env には書けない（Expo は起動時の環境変数からしか読まない）ので、ここで渡す。
 # iPhone 実機にビルドして入れる（Metro を tailnet の https で公開し、外出先からも JS を読み込める）
