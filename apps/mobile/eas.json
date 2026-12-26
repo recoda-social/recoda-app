@@ -22,8 +22,11 @@
     "testflight": {
       "distribution": "store",
       "autoIncrement": true,
-      "channel": "preview",
+      "channel": "testflight",
       "environment": "preview",
+      "env": {
+        "EXPO_PUBLIC_API_HOST": "staging-app.recoda-social.workers.dev"
+      },
       "ios": {
         "resourceClass": "m-medium"
       }
@@ -32,6 +35,9 @@
       "autoIncrement": true,
       "channel": "production",
       "environment": "production",
+      "env": {
+        "EXPO_PUBLIC_API_HOST": "app.recoda-social.workers.dev"
+      },
       "ios": {
         "resourceClass": "m-medium"
       }
