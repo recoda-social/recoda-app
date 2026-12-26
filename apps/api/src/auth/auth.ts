@@ -1,11 +1,8 @@
 import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2";
 import { expo } from "@better-auth/expo";
 import { betterAuth } from "better-auth/minimal";
-import { stripe } from "@better-auth/stripe";
 import { oAuthProxy } from "better-auth/plugins";
-import { accounts, sessions, subscriptions, users, verifications } from "db";
-import { PREMIUM_PLAN } from "../billing/plans.ts";
-import { stripeClient } from "../billing/stripe.ts";
+import { accounts, sessions, users, verifications } from "db";
 import { db } from "../lib/db.ts";
 import { createPublicId } from "../lib/id.ts";
 import { PENDING_DISPLAY_NAME } from "../users/display-name.ts";
@@ -31,22 +28,6 @@ const withoutOAuthTokens = <T extends object>(account: T) => ({
 
 // 初期化の CPU 時間をリクエストごとに使わないよう、モジュールの最上位で 1 回だけ作る。
 // BETTER_AUTH_SECRET は、Better Auth が process.env から読む。
-// 月額プラン（ADR 0030）。Stripe の鍵を設定した環境（本番と Preview）だけで有効にする。
-// Stripe の顧客は、登録時ではなく、初めて契約するときにプラグインが作る（createCustomerOnSignUp: false）。
-// Webhook は /api/auth/stripe/webhook で受け、subscriptions の行を同期する。
-const stripePlugin = stripeClient
-  ? stripe({
-      stripeClient,
-      stripeWebhookSecret: requireEnv("STRIPE_WEBHOOK_SECRET"),
-      createCustomerOnSignUp: false,
-      subscription: {
-        enabled: true,
-        plans: [{ name: PREMIUM_PLAN, priceId: requireEnv("STRIPE_PREMIUM_PRICE_ID") }],
-        getCheckoutSessionParams: async () => ({ params: { locale: "ja" } }),
-      },
-    })
-  : null;
-
 type SocialProvidersConfig = {
   google: { clientId: string; clientSecret: string };
   apple?: { clientId: string; clientSecret: string; appBundleIdentifier: string };
@@ -96,12 +77,11 @@ export const auth = betterAuth({
     ...(process.env.OAUTH_PROXY_SECRET
       ? [oAuthProxy({ productionURL: PRODUCTION_URL, secret: process.env.OAUTH_PROXY_SECRET })]
       : []),
-    ...(stripePlugin ? [stripePlugin] : []),
   ],
   database: drizzleAdapter(db, {
     provider: "sqlite",
     usePlural: true,
-    schema: { users, sessions, accounts, verifications, subscriptions },
+    schema: { users, sessions, accounts, verifications },
   }),
   // パスワードのハッシュ計算は Workers の CPU 制限（10ms）を超えるおそれがあるので、OAuth だけにする。
   socialProviders,

@@ -870,11 +870,7 @@ async function driverLifecycle(plan: Plan, observe: (checkpoint: string, value: 
         });
         result = r instanceof Error ? formatErrorObs(r) : r;
       } else if (a.kind === "deleteAccount") {
-        const r = await deleteAccount({
-          db,
-          cancelStripeSubscription: null,
-          userId: USER_ID[a.user],
-        });
+        const r = await deleteAccount({ db, userId: USER_ID[a.user] });
         result = r instanceof Error ? formatErrorObs(r) : { deletedAccount: true };
       } else if (a.kind === "getPost") {
         const pid = postIdOf(a.post);

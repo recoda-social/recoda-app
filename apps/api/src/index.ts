@@ -1,7 +1,6 @@
 import { env } from "cloudflare:workers";
 import { createApp, createScheduledHandler } from "./app.ts";
 import { auth } from "./auth/auth.ts";
-import { cancelStripeSubscription } from "./billing/stripe.ts";
 import type { RunAiFn } from "./draft-assist/adapter.ts";
 import { createDraftAssistRuntime } from "./draft-assist/runtime.ts";
 import { createEmbeddingRuntime } from "./embeddings/runtime.ts";
@@ -55,8 +54,6 @@ const app = createApp({
     simulate: simulateLocalSimilarPosts,
   },
   assets: env.ASSETS,
-  cancelStripeSubscription,
-  revenueCatWebhookSecret: process.env.REVENUECAT_WEBHOOK_SECRET ?? null,
   wellKnown: {
     appleTeamId: process.env.APPLE_TEAM_ID,
     androidSha256Fingerprints: (process.env.ANDROID_SHA256_CERT_FINGERPRINTS ?? "")

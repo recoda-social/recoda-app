@@ -2,6 +2,8 @@
 
 Web（`apps/website`）と同時ローンチする React Native（Expo）モバイルアプリ `apps/mobile` の設計・共通化境界・バックエンド拡張・実装フェーズをまとめる。コーディングエージェントへの委託仕様として、このまま各フェーズを順に実装できる粒度で定義する。
 
+> 課金（Stripe と RevenueCat）は、実装から削除した（docs/adr/0034-remove-blind-open-limit.md）。以下の課金の記述は、削除前の計画である。
+
 ## 1. 目的とスコープ
 
 - `apps/mobile` に Expo（React Native）アプリを新設し、iOS / Android を Web と同時ローンチする。

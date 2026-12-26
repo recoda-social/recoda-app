@@ -1,7 +1,6 @@
 import { matchErrorPartial } from "errore";
 import { Hono } from "hono";
 import { requireAuth } from "../auth/session.ts";
-import type { CancelStripeSubscription } from "../billing/usecases/cancel-subscriptions.ts";
 import type { SessionEnv } from "../auth/session.ts";
 import type { AppleMusicClient } from "../lib/apple-music/client.ts";
 import type { Database } from "../lib/db.ts";
@@ -10,7 +9,6 @@ import { logError } from "../lib/log.ts";
 import type { RateLimitFactory } from "../lib/rate-limit/middleware.ts";
 import { listPostsQuery } from "../posts/schemas.ts";
 import { listPostsByAuthor } from "../posts/usecases/list-posts-by-author.ts";
-import { SubscriptionCancelError } from "../billing/errors.ts";
 import { UserNotFoundError } from "./errors.ts";
 import {
   replaceFavoriteArtistsInput,
@@ -29,13 +27,11 @@ export function createUsersRoutes({
   fetchSong,
   fetchArtist,
   rateLimit,
-  cancelStripeSubscription,
 }: {
   db: Database;
   fetchSong: AppleMusicClient["fetchSong"];
   fetchArtist: AppleMusicClient["fetchArtist"];
   rateLimit: RateLimitFactory;
-  cancelStripeSubscription: CancelStripeSubscription | null;
 }) {
   return (
     new Hono<SessionEnv>()
@@ -69,22 +65,9 @@ export function createUsersRoutes({
       )
       // 退会する。セッションも消すので、この後はログアウトした状態になる。
       .delete("/me", requireAuth, rateLimit("WRITE_RATE_LIMIT"), async (c) => {
-        const deleted = await deleteAccount({
-          db,
-          cancelStripeSubscription,
-          userId: c.get("user").id,
-        });
+        const deleted = await deleteAccount({ db, userId: c.get("user").id });
         if (deleted instanceof Error) {
           logError(deleted);
-          if (deleted instanceof SubscriptionCancelError) {
-            return c.json(
-              {
-                error:
-                  "月額プランを解約できなかったので、退会を中止しました。時間をおいて、もう一度試してください",
-              },
-              503,
-            );
-          }
           return c.json({ error: INTERNAL_ERROR }, 500);
         }
         return c.body(null, 204);

@@ -48,9 +48,6 @@ export const users = snakeCase.table(
     // 管理者だけが切り替えて操作する（docs/adr/0029-managed-profiles-for-admins.md）。
     // 管理者の行が物理削除されても、代理のプロフィールの投稿は残すため、NULL にする。
     managedBy: text().references((): AnySQLiteColumn => users.id, { onDelete: "set null" }),
-    // Stripe の顧客 ID。初めて月額プランを契約するときに、@better-auth/stripe が入れる
-    // （docs/adr/0030-premium-plan-with-better-auth-stripe.md）。
-    stripeCustomerId: text(),
   },
   (t) => [
     // このサービス独自
@@ -64,7 +61,6 @@ export const users = snakeCase.table(
     ),
     index("users_deleted_at_idx").on(t.deletedAt), // 物理削除バッチ用
     index("users_managed_by_idx").on(t.managedBy), // 管理者の代理のプロフィールの一覧用
-    index("users_stripe_customer_id_idx").on(t.stripeCustomerId), // Stripe の Webhook で顧客から利用者を引く
   ],
 );
 
