@@ -2,6 +2,7 @@ import { create, props } from "@stylexjs/stylex";
 import { BudouxText } from "./BudouxText";
 import { fontTokens, landingTokens as t } from "./tokens.stylex";
 import { StartButton } from "./StartButton";
+import { textLeading, textSize } from "#/design/typography.stylex";
 
 const styles = create({
   finalCta: {
@@ -96,9 +97,9 @@ const styles = create({
     maxWidth: "37rem",
     margin: 0,
     fontFamily: fontTokens.body,
-    fontSize: "clamp(1.45rem, 3vw, 2rem)",
+    fontSize: textSize.title1,
     fontWeight: 700,
-    lineHeight: 1.8,
+    lineHeight: textLeading.title1,
     letterSpacing: "0.08em",
   },
   finalCtaActions: {
@@ -117,8 +118,9 @@ const styles = create({
   },
   finalCtaSmall: {
     fontFamily: fontTokens.body,
-    fontSize: "0.82rem",
+    fontSize: textSize.footnote,
     fontWeight: 500,
+    lineHeight: textLeading.footnote,
     color: "#2b303d",
     textAlign: {
       default: null,

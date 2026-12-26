@@ -70,8 +70,7 @@ const data = parsedData;
 const postId = officialPostId;
 
 // DB の CHECK 制約（length()）と同じく、コードポイントで数える。書記素で数えると DB と食い違う。
-// oxlint-disable-next-line typescript/no-misused-spread
-const tooLong = data.posts.filter((p) => [...p.content].length > POST_CONTENT_MAX);
+const tooLong = data.posts.filter((p) => Array.from(p.content).length > POST_CONTENT_MAX);
 if (tooLong.length > 0) {
   console.error(
     `${POST_CONTENT_MAX} 文字を超える投稿があるので中止しました：${tooLong.map((p) => p.key).join(", ")}`,

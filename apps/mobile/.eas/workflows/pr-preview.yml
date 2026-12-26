@@ -1,0 +1,39 @@
+name: PR Preview
+
+on:
+  pull_request_labeled:
+    labels:
+      - mobile-preview
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: "PR 番号（空なら staging-app に向ける）"
+        required: false
+        type: string
+
+jobs:
+  publish_update:
+    name: Publish Preview Update
+    type: update
+    environment: preview
+    env:
+      EXPO_PUBLIC_API_HOST: >-
+        ${{ (github.event.pull_request.number || inputs.pr_number)
+        && format('pr-{0}-app.recoda-social.workers.dev', github.event.pull_request.number || inputs.pr_number)
+        || 'staging-app.recoda-social.workers.dev' }}
+    params:
+      branch: >-
+        ${{ (github.event.pull_request.number || inputs.pr_number)
+        && format('pr-{0}', github.event.pull_request.number || inputs.pr_number)
+        || 'preview' }}
+      message: "PR Preview (${{ github.ref_name }})"
+
+  comment_on_pr:
+    name: Post Preview Comment to PR
+    after: [publish_update]
+    if: ${{ Boolean(github.event.pull_request.number) }}
+    type: github-comment
+    params:
+      message: >-
+        Mobile Preview（EAS Update）を配信しました。
+        API Host: `https://pr-${{ github.event.pull_request.number }}-app.recoda-social.workers.dev`

@@ -5,6 +5,7 @@ import { motion } from "#/motion.stylex";
 import { BlindCdStage } from "./BlindCdStage";
 import { useDiscover } from "./DiscoverContext";
 import type { FocusTarget } from "./DiscoverContext";
+import { textLeading, textSize } from "#/design/typography.stylex";
 
 const SWIPE_CLOSE_PX = 52;
 const SWIPE_FLICK_MIN_PX = 24;
@@ -153,7 +154,7 @@ function useSwipeToDismiss(
 }
 
 function FocusedCdOverlayContent({ target, chrome }: { target: FocusTarget; chrome: ReactNode }) {
-  const { focusedUnsealed: unsealed, focusedGate } = useDiscover().state;
+  const { focusedUnsealed: unsealed, focusedLocked } = useDiscover().state;
   const { closeFocus } = useDiscover().actions;
   const { post, originRect, snapshotUrl } = target;
   const [initialFlip] = useState(() => computeInitialFlipTransform(originRect));
@@ -211,12 +212,9 @@ function FocusedCdOverlayContent({ target, chrome }: { target: FocusTarget; chro
   };
 
   const showGhost = Boolean(snapshotUrl) && !unsealed && (!flipDone || !stageReady);
-  const peelHint =
-    focusedGate === "signup"
-      ? "アカウント登録で 2 枚目を開封できます"
-      : focusedGate === "review"
-        ? "感想を投稿すると +3 回開封できます"
-        : "シールを上にドラッグ、またはタップで開封";
+  const peelHint = focusedLocked
+    ? "アカウント登録で 2 枚目を開封できます"
+    : "シールを上にドラッグ、またはタップで開封";
 
   return (
     <div
@@ -352,11 +350,12 @@ const styles = create({
   peelHint: {
     position: "absolute",
     right: 0,
-    bottom: "calc(env(safe-area-inset-bottom, 0px) + 26px)",
+    bottom: "calc(env(safe-area-inset-bottom, 0px) + 24px)",
     left: 0,
     margin: 0,
-    fontSize: 13,
+    fontSize: textSize.footnote,
     fontWeight: 600,
+    lineHeight: textLeading.footnote,
     color: "rgba(245, 241, 234, 0.72)",
     textAlign: "center",
     letterSpacing: "0.03em",

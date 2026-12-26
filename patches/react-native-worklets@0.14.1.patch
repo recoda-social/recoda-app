@@ -1,0 +1,13 @@
+diff --git a/plugin/index.js b/plugin/index.js
+index c891d6f..1a49e1b 100644
+--- a/plugin/index.js
++++ b/plugin/index.js
+@@ -1057,7 +1057,7 @@ var require_imports = __commonJS({
+       });
+     }
+     function isImport(binding) {
+-      return binding.kind === "module" && binding.constant && (binding.path.isImportSpecifier() || binding.path.isImportDefaultSpecifier()) && binding.path.parentPath.isImportDeclaration();
++      return binding.kind === "module" && binding.constantViolations.length === 0 && (binding.path.isImportSpecifier() || binding.path.isImportDefaultSpecifier()) && binding.path.parentPath.isImportDeclaration();
+     }
+     function isImportRelative(imported) {
+       return imported.path.parentPath.node.source.value.startsWith(".");

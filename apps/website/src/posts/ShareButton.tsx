@@ -14,10 +14,12 @@ import { createCompoundContext, defineCompound, defineVariants } from "compound"
 import type { CompoundContextValue } from "compound";
 import type { ReactNode } from "react";
 import { chatMedia, chatTokens as t } from "#/chat/tokens.stylex";
+import { corner, gap, inset, space } from "#/design/layout.stylex";
 import type { PostView } from "#/lib/posts";
 import { motion } from "#/motion.stylex";
 import { ShareIcon } from "#/profile/icons";
 import { useSharePost } from "./use-share-post";
+import { textLeading, textSize } from "#/design/typography.stylex";
 
 type ShareContextValue = CompoundContextValue<
   { post: PostView; isSharing: boolean },
@@ -140,13 +142,14 @@ export const ShareButton = defineVariants({ Labeled, Icon });
 const styles = create({
   shareBtn: {
     display: "inline-flex",
-    gap: 6,
+    gap: gap.tight,
     alignItems: "center",
     height: 30,
     paddingBlock: 0,
-    paddingInline: 12,
-    fontSize: 13,
+    paddingInline: space.px12,
+    fontSize: textSize.footnote,
     fontWeight: 500,
+    lineHeight: textLeading.footnote,
     color: t.text,
     cursor: "pointer",
     backgroundColor: {
@@ -159,7 +162,7 @@ const styles = create({
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 9999,
+    borderRadius: corner.full,
     transform: {
       default: null,
       ":active": {
@@ -195,7 +198,8 @@ const styles = create({
     },
     borderStyle: "none",
     borderWidth: 0,
-    borderRadius: 8,
+    borderRadius: corner.controlSmall,
+    cornerShape: "squircle",
     transform: {
       default: null,
       ":active": {
@@ -223,14 +227,15 @@ const styles = create({
     },
   },
   dialog: {
-    width: "min(420px, calc(100vw - 24px))",
-    padding: 20,
+    width: "min(420px, calc(100vw - 32px))",
+    padding: inset.dialog,
     color: t.text,
     backgroundColor: t.surfaceElevated,
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 18,
+    borderRadius: corner.dialog,
+    cornerShape: "squircle",
     boxShadow: t.shadow,
     opacity: {
       "@starting-style": 0,
@@ -251,47 +256,52 @@ const styles = create({
   },
   dialogTitle: {
     margin: 0,
-    marginBottom: 8,
-    fontSize: 17,
+    marginBottom: space.px8,
+    fontSize: textSize.headline,
     fontWeight: 600,
+    lineHeight: textLeading.headline,
   },
   dialogDesc: {
     margin: 0,
-    marginBottom: 18,
-    fontSize: 14,
-    lineHeight: 1.6,
+    marginBottom: gap.group,
+    fontSize: textSize.footnote,
+    lineHeight: textLeading.footnote,
     color: t.muted,
   },
   dialogFooter: {
     display: "flex",
-    gap: 8,
+    gap: gap.inline,
     justifyContent: "flex-end",
   },
   secondaryBtn: {
     height: 36,
     paddingBlock: 0,
-    paddingInline: 14,
-    fontSize: 13,
+    paddingInline: space.px12,
+    fontSize: textSize.footnote,
     fontWeight: 500,
+    lineHeight: textLeading.footnote,
     color: t.text,
     cursor: "pointer",
     backgroundColor: "transparent",
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: corner.control,
+    cornerShape: "squircle",
   },
   primaryBtn: {
     height: 36,
     paddingBlock: 0,
-    paddingInline: 14,
-    fontSize: 13,
+    paddingInline: space.px12,
+    fontSize: textSize.footnote,
     fontWeight: 600,
+    lineHeight: textLeading.footnote,
     color: t.bg,
     cursor: "pointer",
     backgroundColor: t.text,
     borderStyle: "none",
     borderWidth: 0,
-    borderRadius: 10,
+    borderRadius: corner.control,
+    cornerShape: "squircle",
   },
 });

@@ -11,6 +11,7 @@ import { useState } from "react";
 import type { ListeningLogView } from "#/lib/listening-logs";
 import { artworkUrl } from "#/lib/musickit";
 import { useMediaQuery } from "#/lib/use-media-query";
+import { corner, gap, inset, radius, space } from "#/design/layout.stylex";
 import { motion } from "#/motion.stylex";
 import { PreviewToggle } from "#/songs/PreviewToggle";
 import { MusicNoteIcon } from "../icons";
@@ -18,16 +19,11 @@ import { chatMedia, chatTokens as t } from "../tokens.stylex";
 import { BottomSheetDrawer } from "./BottomSheetDrawer";
 import { formatJapaneseDate } from "./calendar-utils";
 import { useListeningLog } from "./ListeningLogContext";
+import { textLeading, textSize } from "#/design/typography.stylex";
 
-function SongArt({
-  song,
-  size,
-  radius,
-}: {
-  song: ListeningLogView["song"];
-  size: number;
-  radius: number;
-}) {
+function SongArt({ song, size }: { song: ListeningLogView["song"]; size: number }) {
+  // 24px 以下の小さなジャケット（まとめボタンの重ねたジャケット）は corner.artSmall、それより大きいものは corner.art にする。
+  const cornerStyle = size <= 24 ? styles.artCornerSmall : styles.artCorner;
   if (song.artworkUrl) {
     return (
       <img
@@ -36,16 +32,16 @@ function SongArt({
         width={size}
         height={size}
         loading="lazy"
-        {...props(styles.artImg)}
-        style={{ width: size, height: size, borderRadius: radius }}
+        {...props(styles.artImg, cornerStyle)}
+        style={{ width: size, height: size }}
       />
     );
   }
   return (
     <span
       aria-hidden="true"
-      {...props(styles.artFallback)}
-      style={{ width: size, height: size, borderRadius: radius }}
+      {...props(styles.artFallback, cornerStyle)}
+      style={{ width: size, height: size }}
     >
       <MusicNoteIcon />
     </span>
@@ -70,7 +66,7 @@ function PillContent({ song }: { song: ListeningLogView["song"] }) {
   const artist = song.artistName ?? "";
   return (
     <>
-      <SongArt song={song} size={32} radius={5} />
+      <SongArt song={song} size={32} />
       <span {...props(styles.metaCol)}>
         <span {...props(styles.metaTitle)}>{title}</span>
         {artist ? <span {...props(styles.metaArtist)}>{artist}</span> : null}
@@ -93,7 +89,7 @@ function MobileLoggedSongPill({ log }: LoggedSongPillProps) {
       </BottomSheetDrawer.Trigger>
       <BottomSheetDrawer.Content>
         <div {...props(styles.actionHead)}>
-          <SongArt song={log.song} size={36} radius={7} />
+          <SongArt song={log.song} size={36} />
           <div {...props(styles.metaCol)}>
             <BottomSheetDrawer.Title {...props(styles.metaTitle)}>{title}</BottomSheetDrawer.Title>
             {artist ? <span {...props(styles.metaArtist)}>{artist}</span> : null}
@@ -134,7 +130,7 @@ function DesktopLoggedSongPill({ log }: LoggedSongPillProps) {
 
       <PopoverContent side="bottom" align="start" sideOffset={6} {...props(styles.actionPopover)}>
         <div {...props(styles.actionHead)}>
-          <SongArt song={log.song} size={36} radius={7} />
+          <SongArt song={log.song} size={36} />
           <div {...props(styles.metaCol)}>
             <PopoverTitle {...props(styles.metaTitle)}>{title}</PopoverTitle>
             {artist ? <span {...props(styles.metaArtist)}>{artist}</span> : null}
@@ -216,7 +212,7 @@ export function ListeningDayShelf() {
               <span {...props(styles.clusterCovers)} aria-hidden="true">
                 {hidden.slice(0, 3).map((item, idx) => (
                   <span key={item.id} {...props(idx > 0 && styles.clusterOverlap)}>
-                    <SongArt song={item.song} size={22} radius={5} />
+                    <SongArt song={item.song} size={24} />
                   </span>
                 ))}
               </span>
@@ -233,50 +229,48 @@ const styles = create({
   shelf: {
     display: "flex",
     flexDirection: "column",
-    gap: 10,
-    padding: {
-      default: 14,
-      [chatMedia.compact]: 12,
-    },
-    marginBottom: {
-      default: 18,
-      [chatMedia.compact]: 12,
-    },
+    gap: gap.stack,
+    padding: inset.card,
+    marginBottom: gap.group,
     backgroundColor: t.surface,
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 16,
+    borderRadius: corner.card,
+    cornerShape: "squircle",
   },
   header: {
     display: "flex",
-    gap: 8,
+    gap: gap.inline,
     alignItems: "center",
     justifyContent: "space-between",
   },
   headerRight: {
     display: "inline-flex",
-    gap: 10,
+    gap: gap.inline,
     alignItems: "center",
   },
   title: {
     margin: 0,
-    fontSize: 13.5,
+    fontSize: textSize.footnote,
     fontWeight: 600,
+    lineHeight: textLeading.footnote,
   },
   count: {
-    fontSize: 12,
+    fontSize: textSize.caption1,
     fontWeight: 600,
     fontVariantNumeric: "tabular-nums",
+    lineHeight: textLeading.caption1,
     color: t.muted,
   },
   toggleLink: {
     height: "auto",
-    paddingBlock: 2,
-    paddingInline: 6,
+    paddingBlock: space.px2,
+    paddingInline: space.px8,
     fontFamily: "inherit",
-    fontSize: 12,
+    fontSize: textSize.caption1,
     fontWeight: 500,
+    lineHeight: textLeading.caption1,
     color: t.text,
     cursor: "pointer",
     backgroundColor: {
@@ -289,28 +283,29 @@ const styles = create({
     },
     borderStyle: "none",
     borderWidth: 0,
-    borderRadius: 6,
+    borderRadius: corner.controlSmall,
+    cornerShape: "squircle",
   },
   errorText: {
     margin: 0,
-    fontSize: 12.5,
+    fontSize: textSize.footnote,
+    lineHeight: textLeading.footnote,
     color: t.danger,
   },
   stackWrap: {
     display: "flex",
     flexWrap: "wrap",
-    gap: 7,
+    gap: gap.inline,
     alignItems: "center",
   },
+  // ジャケット（corner.art）から枠までを上下左右で inset.snug にそろえ、角丸は corner.row で同心にする。
   pill: {
     display: "inline-flex",
-    gap: 8,
+    gap: gap.inline,
     alignItems: "center",
     maxWidth: "min(100%, 230px)",
     height: "auto",
-    paddingBlock: 7,
-    paddingRight: 12,
-    paddingLeft: 7,
+    padding: inset.snug,
     fontFamily: "inherit",
     color: t.text,
     textAlign: "left",
@@ -326,7 +321,8 @@ const styles = create({
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: corner.row,
+    cornerShape: "squircle",
     opacity: {
       "@starting-style": 0,
       default: 1,
@@ -345,13 +341,13 @@ const styles = create({
   },
   clusterBtn: {
     display: "inline-flex",
-    gap: 7,
+    gap: gap.inline,
     alignItems: "center",
-    height: 46,
+    // 曲のチップ（ジャケット 32 + inset.snug × 2 + 枠線 1 × 2）と高さをそろえる。
+    height: 50,
     paddingBlock: 0,
-    paddingRight: 12,
-    // ジャケット（高さ 22）の上下の余白 11px と、左の余白を揃える。
-    paddingLeft: 11,
+    // ジャケット（高さ 24）の上下の余白 12px と、左右の余白を揃える。
+    paddingInline: space.px12,
     fontFamily: "inherit",
     color: t.text,
     cursor: "pointer",
@@ -366,7 +362,9 @@ const styles = create({
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 12,
+    // ジャケット（corner.artSmall）+ 余白 12 で同心になり、曲のチップと同じ corner.row になる。
+    borderRadius: corner.row,
+    cornerShape: "squircle",
     transform: {
       default: null,
       ":active": {
@@ -384,17 +382,25 @@ const styles = create({
     alignItems: "center",
   },
   clusterOverlap: {
-    marginLeft: -6,
+    marginLeft: -8,
   },
   clusterLabel: {
-    fontSize: 12,
+    fontSize: textSize.caption1,
     fontWeight: 600,
     fontVariantNumeric: "tabular-nums",
+    lineHeight: textLeading.caption1,
   },
   artImg: {
     display: "block",
     flexShrink: 0,
     objectFit: "cover",
+    cornerShape: "squircle",
+  },
+  artCorner: {
+    borderRadius: corner.art,
+  },
+  artCornerSmall: {
+    borderRadius: corner.artSmall,
   },
   artFallback: {
     display: "grid",
@@ -402,43 +408,47 @@ const styles = create({
     placeItems: "center",
     color: t.muted,
     backgroundColor: t.hover,
+    cornerShape: "squircle",
   },
   metaCol: {
     display: "flex",
     flex: "1",
     flexDirection: "column",
-    gap: 2,
+    gap: space.px2,
     minWidth: 0,
   },
   metaTitle: {
     margin: 0,
     overflow: "hidden",
     textOverflow: "ellipsis",
-    fontSize: 12.5,
+    fontSize: textSize.footnote,
     fontWeight: 600,
-    lineHeight: 1.3,
+    lineHeight: textLeading.footnote,
     whiteSpace: "nowrap",
   },
   metaArtist: {
     overflow: "hidden",
     textOverflow: "ellipsis",
-    fontSize: 11,
-    lineHeight: 1.25,
+    fontSize: textSize.caption2,
+    lineHeight: textLeading.caption2,
     color: t.muted,
     whiteSpace: "nowrap",
   },
+  // 狭い画面ではボトムシートに切り替わるので、このポップオーバーは広い画面（inset.compact = 12）でだけ出る。
+  // 中のボタン（corner.control）+ 12 で角丸が同心になる corner.popover にする。
   actionPopover: {
     display: "flex",
     flexDirection: "column",
-    gap: 10,
+    gap: gap.stack,
     width: "min(260px, calc(100vw - 24px))",
-    padding: 12,
+    padding: inset.compact,
     color: t.text,
     backgroundColor: t.surfaceElevated,
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 14,
+    borderRadius: corner.popover,
+    cornerShape: "squircle",
     boxShadow: t.shadow,
     opacity: {
       "@starting-style": 0,
@@ -459,7 +469,7 @@ const styles = create({
   },
   actionHead: {
     display: "flex",
-    gap: 9,
+    gap: gap.inline,
     alignItems: "center",
   },
   previewBtn: {
@@ -478,34 +488,40 @@ const styles = create({
     },
     backgroundColor: "transparent",
     borderWidth: 0,
-    borderRadius: 999,
+    borderRadius: radius.full,
   },
   actionButtons: {
     display: "flex",
     flexDirection: "column",
+    // ボトムシート（compact）では指で押すので、隣の項目を押し間違えないよう間隔を広げる。
     gap: {
-      default: 4,
-      [chatMedia.compact]: 8,
+      default: space.px4,
+      [chatMedia.compact]: space.px8,
     },
   },
   // ボトムシート（compact）では指で押すため、Material の 48dp・Apple HIG の 44pt に合わせて高さ 48px を確保する。
+  // 左右の余白は高さに合わせ、32px では space.px12、48px では space.px16 にする。
   actionBtn: {
     width: "100%",
     minHeight: {
-      default: null,
+      default: 32,
       [chatMedia.compact]: 48,
     },
-    paddingBlock: 8,
+    paddingBlock: 0,
     paddingInline: {
-      default: 10,
-      [chatMedia.compact]: 14,
+      default: space.px12,
+      [chatMedia.compact]: space.px16,
     },
     fontFamily: "inherit",
     fontSize: {
-      default: 13,
-      [chatMedia.compact]: 15,
+      default: textSize.footnote,
+      [chatMedia.compact]: textSize.subheadline,
     },
     fontWeight: 500,
+    lineHeight: {
+      default: textLeading.footnote,
+      [chatMedia.compact]: textLeading.subheadline,
+    },
     color: t.text,
     textAlign: "left",
     cursor: "pointer",
@@ -519,7 +535,8 @@ const styles = create({
     },
     borderStyle: "none",
     borderWidth: 0,
-    borderRadius: 9,
+    borderRadius: corner.control,
+    cornerShape: "squircle",
   },
   actionBtnDanger: {
     color: t.danger,

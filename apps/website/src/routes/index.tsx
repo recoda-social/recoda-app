@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useAuth } from "#/auth/AuthContext";
 import { ChatWorkspace } from "#/chat/ChatWorkspace";
 import { Landing } from "#/landing/Landing";
+import { inlineTextStyle } from "#/design/inline-text-style";
 
 export const Route = createFileRoute("/")({ component: Home });
 
@@ -15,7 +16,7 @@ function Home() {
           minHeight: "100dvh",
           display: "grid",
           placeItems: "center",
-          fontSize: 14,
+          ...inlineTextStyle("footnote"),
           opacity: 0.7,
         }}
       >

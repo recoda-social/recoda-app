@@ -5,6 +5,7 @@ import { MusicPill } from "./MusicPill";
 import { StartButton } from "./StartButton";
 import { fontTokens, landingMedia } from "./tokens.stylex";
 import type { ArtVariant } from "./TrackArt";
+import { textLeading, textSize } from "#/design/typography.stylex";
 
 const styles = create({
   hero: {
@@ -68,11 +69,14 @@ const styles = create({
     margin: 0,
     fontFamily: fontTokens.body,
     fontSize: {
-      default: "clamp(1.25rem, 2vw, 1.55rem)",
-      "@media (max-width: 640px)": "1.08rem",
+      default: textSize.title2,
+      "@media (max-width: 640px)": textSize.headline,
     },
     fontWeight: 700,
-    lineHeight: 1.85,
+    lineHeight: {
+      default: textLeading.title2,
+      "@media (max-width: 640px)": textLeading.headline,
+    },
     letterSpacing: {
       default: "0.12em",
       "@media (max-width: 640px)": "0.06em",
@@ -82,9 +86,9 @@ const styles = create({
     maxWidth: "28rem",
     margin: 0,
     fontFamily: fontTokens.body,
-    fontSize: "1rem",
+    fontSize: textSize.callout,
     fontWeight: 400,
-    lineHeight: 2,
+    lineHeight: textLeading.callout,
     color: "#242936",
     letterSpacing: "0.05em",
   },
@@ -96,7 +100,7 @@ const styles = create({
       default: "center",
       "@media (max-width: 640px)": "stretch",
     },
-    paddingTop: "0.8rem",
+    paddingTop: "0.75rem",
   },
   heroActionPrimaryLink: {
     width: {
@@ -106,7 +110,7 @@ const styles = create({
   },
   secondaryLink: {
     display: "inline-flex",
-    gap: "0.9rem",
+    gap: "0.75rem",
     alignItems: "center",
     justifyContent: "center",
     width: {
@@ -116,8 +120,9 @@ const styles = create({
     minWidth: "9.5rem",
     minHeight: "3.25rem",
     fontFamily: fontTokens.body,
-    fontSize: "0.95rem",
+    fontSize: textSize.subheadline,
     fontWeight: 700,
+    lineHeight: textLeading.subheadline,
     color: {
       default: "#1e2431",
       ":hover": {
@@ -243,15 +248,16 @@ const styles = create({
     borderStyle: "solid",
     borderWidth: "1px",
     borderRadius: "1.25rem",
+    cornerShape: "squircle",
     boxShadow: "0 1.8rem 4.5rem rgba(38, 34, 23, 0.14)",
     backdropFilter: "blur(24px)",
   },
   heroPostText: {
     margin: 0,
     fontFamily: fontTokens.body,
-    fontSize: "1.08rem",
+    fontSize: textSize.body,
     fontWeight: 500,
-    lineHeight: 1.75,
+    lineHeight: textLeading.body,
     letterSpacing: "0.08em",
   },
   heroPostPrimary: {
@@ -316,16 +322,18 @@ const styles = create({
   postMeta: {
     display: "grid",
     gridTemplateColumns: "auto 1fr auto",
-    gap: "0.55rem",
+    gap: "0.5rem",
     alignItems: "center",
     fontFamily: fontTokens.body,
-    fontSize: "0.78rem",
+    fontSize: textSize.caption1,
     fontWeight: 700,
+    lineHeight: textLeading.caption1,
     color: "#4b5362",
   },
   postMetaTime: {
-    fontSize: "0.74rem",
+    fontSize: textSize.caption1,
     fontWeight: 500,
+    lineHeight: textLeading.caption1,
     color: "#9297a2",
   },
 });

@@ -1,0 +1,23 @@
+name: TestFlight
+
+# mobile-v で始まるタグ（例: mobile-v1.0.0）を push すると、ビルドして TestFlight に提出する。
+on:
+  push:
+    tags: ["mobile-v*"]
+  workflow_dispatch: {}
+
+jobs:
+  build_ios:
+    name: Build iOS for TestFlight
+    type: build
+    params:
+      platform: ios
+      profile: testflight
+
+  submit_testflight:
+    name: Submit to TestFlight
+    type: submit
+    needs: [build_ios]
+    params:
+      build_id: ${{ needs.build_ios.outputs.build_id }}
+      profile: testflight

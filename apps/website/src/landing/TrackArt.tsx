@@ -9,7 +9,8 @@ const baseStyles = create({
     height: "3rem",
     overflow: "hidden",
     backgroundColor: "#e9e2d5",
-    borderRadius: "0.45rem",
+    borderRadius: "0.5rem",
+    cornerShape: "squircle",
     "::after": {
       position: "absolute",
       inset: 0,

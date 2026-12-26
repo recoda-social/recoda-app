@@ -17,10 +17,12 @@ import { useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { CloseIcon } from "#/chat/icons";
 import { chatMedia, chatTokens as t } from "#/chat/tokens.stylex";
+import { corner, gap, inset, space } from "#/design/layout.stylex";
 import { motion } from "#/motion.stylex";
 import { EditIcon } from "./icons";
 import { useProfile } from "./ProfileContext";
 import { createCompoundContext } from "compound";
+import { textLeading, textSize } from "#/design/typography.stylex";
 
 function initials(name: string) {
   return Array.from(name.trim()).slice(0, 2).join("") || "U";
@@ -305,39 +307,27 @@ const styles = create({
   hero: {
     display: "flex",
     flexDirection: "column",
-    gap: 16,
-    paddingTop: {
-      default: 24,
-      [chatMedia.compact]: 16,
-    },
-    paddingRight: {
-      default: 24,
-      [chatMedia.compact]: 16,
-    },
-    paddingBottom: {
-      default: 22,
-      [chatMedia.compact]: 16,
-    },
-    paddingLeft: {
-      default: 24,
-      [chatMedia.compact]: 16,
-    },
+    gap: gap.group,
+    padding: inset.hero,
     backgroundColor: t.surface,
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 20,
+    // プロフィールの下に並ぶカード（Apple Music、好きな曲）と同じ角丸にそろえる。
+    borderRadius: corner.card,
+    cornerShape: "squircle",
   },
   heroTop: {
     display: "flex",
     flexWrap: "wrap",
-    gap: 14,
+    gap: gap.stack,
     alignItems: "center",
     justifyContent: "space-between",
   },
+  // 60px のアバターに gap.inline（8）では詰まって見えるので、gap.stack（12）を使う。
   identity: {
     display: "flex",
-    gap: 14,
+    gap: gap.stack,
     alignItems: "center",
     minWidth: 0,
   },
@@ -355,13 +345,14 @@ const styles = create({
       [chatMedia.compact]: 52,
     },
     overflow: "hidden",
-    fontSize: 20,
+    fontSize: textSize.title3,
     fontWeight: 600,
+    lineHeight: textLeading.title3,
     backgroundColor: t.hover,
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 9999,
+    borderRadius: corner.full,
   },
   avatarImg: {
     width: "100%",
@@ -371,7 +362,7 @@ const styles = create({
   nameBlock: {
     display: "flex",
     flexDirection: "column",
-    gap: 2,
+    gap: space.px2,
     minWidth: 0,
   },
   name: {
@@ -379,37 +370,43 @@ const styles = create({
     overflow: "hidden",
     textOverflow: "ellipsis",
     fontSize: {
-      default: 22,
-      [chatMedia.compact]: 19,
+      default: textSize.title2,
+      [chatMedia.compact]: textSize.title3,
     },
     fontWeight: 600,
+    lineHeight: {
+      default: textLeading.title2,
+      [chatMedia.compact]: textLeading.title3,
+    },
     letterSpacing: "-0.02em",
     whiteSpace: "nowrap",
   },
   handle: {
     fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
-    fontSize: 12,
+    fontSize: textSize.caption1,
+    lineHeight: textLeading.caption1,
     color: t.muted,
   },
   bio: {
     margin: 0,
-    fontSize: 14,
-    lineHeight: 1.65,
+    fontSize: textSize.subheadline,
+    lineHeight: textLeading.subheadline,
     color: t.text,
     wordBreak: "break-word",
     whiteSpace: "pre-wrap",
   },
   bioEmpty: {
     margin: 0,
-    fontSize: 13,
-    lineHeight: 1.6,
+    fontSize: textSize.footnote,
+    lineHeight: textLeading.footnote,
     color: t.muted,
   },
   stats: {
     display: "grid",
     gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-    gap: 8,
-    paddingTop: 14,
+    gap: gap.inline,
+    // 区切り線の上（hero の gap.group）と下を同じ間隔にする。
+    paddingTop: gap.group,
     margin: 0,
     borderTopColor: t.border,
     borderTopStyle: "solid",
@@ -418,34 +415,38 @@ const styles = create({
   statItem: {
     display: "flex",
     flexDirection: "column",
-    gap: 2,
+    gap: space.px2,
   },
   statLabel: {
-    fontSize: 11,
+    fontSize: textSize.caption2,
     fontWeight: 500,
+    lineHeight: textLeading.caption2,
     color: t.muted,
   },
   statValue: {
     margin: 0,
-    fontSize: 18,
+    fontSize: textSize.headline,
     fontWeight: 600,
     fontVariantNumeric: "tabular-nums",
+    lineHeight: textLeading.headline,
     letterSpacing: "-0.02em",
   },
   statDenom: {
-    fontSize: 12,
+    fontSize: textSize.caption1,
     fontWeight: 400,
+    lineHeight: textLeading.caption1,
     color: t.muted,
   },
   editBtn: {
     display: "inline-flex",
-    gap: 6,
+    gap: gap.tight,
     alignItems: "center",
     height: 34,
     paddingBlock: 0,
-    paddingInline: 12,
-    fontSize: 13,
+    paddingInline: space.px12,
+    fontSize: textSize.footnote,
     fontWeight: 500,
+    lineHeight: textLeading.footnote,
     color: t.text,
     cursor: "pointer",
     backgroundColor: {
@@ -458,7 +459,8 @@ const styles = create({
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: corner.control,
+    cornerShape: "squircle",
     transform: {
       default: null,
       ":active": {
@@ -496,14 +498,7 @@ const styles = create({
     },
     width: "min(480px, calc(100vw - 24px))",
     maxHeight: "min(84dvh, 720px)",
-    paddingBlock: {
-      default: 20,
-      [chatMedia.compact]: 14,
-    },
-    paddingInline: {
-      default: 20,
-      [chatMedia.compact]: 16,
-    },
+    padding: inset.dialog,
     marginTop: {
       default: "auto",
       [chatMedia.compact]: 0,
@@ -519,7 +514,8 @@ const styles = create({
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 18,
+    borderRadius: corner.dialog,
+    cornerShape: "squircle",
     boxShadow: t.shadow,
     opacity: {
       "@starting-style": 0,
@@ -543,30 +539,32 @@ const styles = create({
   },
   dialogHeader: {
     display: "flex",
-    gap: 12,
+    gap: gap.stack,
     alignItems: "flex-start",
     justifyContent: "space-between",
-    marginBottom: {
-      default: 16,
-      [chatMedia.compact]: 10,
-    },
+    marginBottom: gap.group,
   },
   dialogHeading: {
     display: "flex",
     flexDirection: "column",
-    gap: 4,
+    gap: gap.tight,
   },
   dialogTitle: {
     margin: 0,
-    fontSize: 17,
+    fontSize: textSize.headline,
     fontWeight: 600,
+    lineHeight: textLeading.headline,
     letterSpacing: "-0.01em",
   },
   dialogDesc: {
     margin: 0,
     fontSize: {
-      default: 13,
-      [chatMedia.compact]: 12,
+      default: textSize.footnote,
+      [chatMedia.compact]: textSize.caption1,
+    },
+    lineHeight: {
+      default: textLeading.footnote,
+      [chatMedia.compact]: textLeading.caption1,
     },
     color: t.muted,
   },
@@ -589,7 +587,7 @@ const styles = create({
     },
     borderStyle: "none",
     borderWidth: 0,
-    borderRadius: 9999,
+    borderRadius: corner.full,
     transform: {
       default: null,
       ":active": {
@@ -605,31 +603,37 @@ const styles = create({
   form: {
     display: "flex",
     flexDirection: "column",
-    gap: {
-      default: 16,
-      [chatMedia.compact]: 10,
-    },
+    gap: gap.group,
   },
   label: {
-    fontSize: 13,
+    display: "block",
+    marginBottom: space.px8,
+    fontSize: textSize.footnote,
     fontWeight: 600,
+    lineHeight: textLeading.footnote,
     color: t.text,
   },
   input: {
     width: "100%",
     height: 38,
     paddingBlock: 0,
-    paddingInline: 12,
+    // 文字の左端を、下の自己紹介の欄（inset.compact）にそろえる。
+    paddingInline: inset.compact,
     fontSize: {
-      default: 14,
-      [chatMedia.touch]: 16,
+      default: textSize.subheadline,
+      [chatMedia.touch]: textSize.callout,
+    },
+    lineHeight: {
+      default: textLeading.subheadline,
+      [chatMedia.touch]: textLeading.callout,
     },
     color: t.text,
     backgroundColor: t.surface,
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: corner.control,
+    cornerShape: "squircle",
   },
   textarea: {
     width: "100%",
@@ -637,42 +641,45 @@ const styles = create({
       default: null,
       [chatMedia.compact]: 88,
     },
-    paddingBlock: {
-      default: 10,
-      [chatMedia.compact]: 8,
-    },
-    paddingInline: 12,
+    padding: inset.compact,
     fontFamily: "inherit",
     fontSize: {
-      default: 14,
-      [chatMedia.touch]: 16,
+      default: textSize.subheadline,
+      [chatMedia.touch]: textSize.callout,
     },
-    lineHeight: 1.55,
+    lineHeight: {
+      default: textLeading.subheadline,
+      [chatMedia.touch]: textLeading.callout,
+    },
     color: t.text,
     resize: "vertical",
     backgroundColor: t.surface,
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: corner.control,
+    cornerShape: "squircle",
   },
   fieldHint: {
-    fontSize: 12,
+    marginTop: space.px4,
+    marginBottom: 0,
+    fontSize: textSize.caption1,
     fontVariantNumeric: "tabular-nums",
+    lineHeight: textLeading.caption1,
     color: t.muted,
   },
   dialogFooter: {
     display: "flex",
-    gap: 8,
+    gap: gap.inline,
     justifyContent: "flex-end",
-    marginTop: 4,
   },
   secondaryBtn: {
     height: 36,
     paddingBlock: 0,
-    paddingInline: 14,
-    fontSize: 13,
+    paddingInline: space.px12,
+    fontSize: textSize.footnote,
     fontWeight: 500,
+    lineHeight: textLeading.footnote,
     color: t.text,
     cursor: "pointer",
     backgroundColor: {
@@ -686,7 +693,8 @@ const styles = create({
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: corner.control,
+    cornerShape: "squircle",
     transform: {
       default: null,
       ":active": {
@@ -702,9 +710,10 @@ const styles = create({
   primaryBtn: {
     height: 36,
     paddingBlock: 0,
-    paddingInline: 16,
-    fontSize: 13,
+    paddingInline: space.px12,
+    fontSize: textSize.footnote,
     fontWeight: 600,
+    lineHeight: textLeading.footnote,
     color: t.primaryFg,
     cursor: {
       default: "pointer",
@@ -713,7 +722,8 @@ const styles = create({
     backgroundColor: t.primary,
     borderStyle: "none",
     borderWidth: 0,
-    borderRadius: 10,
+    borderRadius: corner.control,
+    cornerShape: "squircle",
     opacity: {
       default: 1,
       ":disabled": 0.4,

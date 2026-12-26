@@ -57,8 +57,8 @@ describe("useComposerPopoverHeight", () => {
       </PopoverHeightHarness>,
     );
 
-    // 360 (composer top) - 96 (topChrome bottom) - 10 (sideOffset) - 16 (collisionPadding) = 238
-    expect(screen.getByTestId("max-height").textContent).toBe("238");
+    // 360 (composer top) - 96 (topChrome bottom) - 8 (sideOffset) - 16 (collisionPadding) = 240
+    expect(screen.getByTestId("max-height").textContent).toBe("240");
   });
 
   it("falls back to <header> bottom when [data-chat-top-chrome] is absent", () => {
@@ -75,7 +75,7 @@ describe("useComposerPopoverHeight", () => {
       </PopoverHeightHarness>,
     );
 
-    // 360 (composer top) - 56 (header bottom) - 10 (sideOffset) - 16 (collisionPadding) = 278
-    expect(screen.getByTestId("max-height").textContent).toBe("278");
+    // 360 (composer top) - 56 (header bottom) - 8 (sideOffset) - 16 (collisionPadding) = 280
+    expect(screen.getByTestId("max-height").textContent).toBe("280");
   });
 });

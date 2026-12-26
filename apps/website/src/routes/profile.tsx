@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useAuth } from "#/auth/AuthContext";
 import { prefetchOwnProfile } from "#/lib/route-prefetch";
 import { ProfileScreen } from "#/profile/ProfileScreen";
+import { inlineTextStyle } from "#/design/inline-text-style";
 
 export const Route = createFileRoute("/profile")({
   loader: ({ context }) => {
@@ -20,7 +21,7 @@ function ProfileRoute() {
           minHeight: "100dvh",
           display: "grid",
           placeItems: "center",
-          fontSize: 14,
+          ...inlineTextStyle("footnote"),
           opacity: 0.7,
         }}
       >
@@ -41,8 +42,10 @@ function ProfileRoute() {
         }}
       >
         <div style={{ display: "flex", flexDirection: "column", gap: 12, alignItems: "center" }}>
-          <p style={{ margin: 0, fontSize: 15 }}>プロフィールを表示するにはログインが必要です。</p>
-          <Link to="/" style={{ fontSize: 14 }}>
+          <p style={{ margin: 0, ...inlineTextStyle("subheadline") }}>
+            プロフィールを表示するにはログインが必要です。
+          </p>
+          <Link to="/" style={inlineTextStyle("subheadline")}>
             トップページへ戻る
           </Link>
         </div>

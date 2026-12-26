@@ -2,12 +2,14 @@ import { create, props as stylexProps } from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { defineCompound } from "compound";
+import { gap, radius, space } from "#/design/layout.stylex";
 import { motion } from "#/motion.stylex";
 import { BlindCdVirtualFeed } from "./BlindCdVirtualFeed";
 import { useDiscover } from "./DiscoverContext";
-import { ReviewGateModal, SignupGateModal } from "./DiscoverGates";
+import { SignupGateModal } from "./DiscoverGates";
 import { DiscoverProvider } from "./DiscoverProvider";
 import { FocusedCdOverlay } from "./FocusedCdOverlay";
+import { textLeading, textSize } from "#/design/typography.stylex";
 
 function DiscoverFrame({ children }: { children: ReactNode }) {
   return <div {...stylexProps(styles.root)}>{children}</div>;
@@ -74,23 +76,19 @@ function DiscoverCloseFocusButton() {
 }
 
 function DiscoverQuotaBadge() {
-  const { remaining, authenticated } = useDiscover().state;
-  const { openQuotaGate } = useDiscover().actions;
-  if (remaining === null) {
+  const { guestRemaining } = useDiscover().state;
+  const { openSignupGate } = useDiscover().actions;
+  if (guestRemaining === null) {
     return null;
   }
-  if (remaining === 0) {
+  if (guestRemaining === 0) {
     return (
-      <button type="button" onClick={openQuotaGate} {...stylexProps(styles.quotaPillButton)}>
-        {authenticated ? "残り 0 回 · 感想で +3 回" : "お試し終了 · 登録で続ける"}
+      <button type="button" onClick={openSignupGate} {...stylexProps(styles.quotaPillButton)}>
+        お試し終了 · 登録で続ける
       </button>
     );
   }
-  return (
-    <span {...stylexProps(styles.quotaPill)}>
-      {authenticated ? `今日 残り ${remaining} 回` : "お試し 残り 1 回"}
-    </span>
-  );
+  return <span {...stylexProps(styles.quotaPill)}>お試し 残り 1 回</span>;
 }
 
 function DiscoverShuffleButton() {
@@ -226,7 +224,6 @@ const Discover = defineCompound({
   Content: DiscoverContent,
   FocusedOverlay: FocusedCdOverlay,
   SignupGate: SignupGateModal,
-  ReviewGate: ReviewGateModal,
 });
 
 /**
@@ -266,7 +263,6 @@ export function DiscoverScreen() {
         </Discover.FocusedOverlay>
 
         <Discover.SignupGate />
-        <Discover.ReviewGate />
       </Discover.Frame>
     </Discover.Provider>
   );
@@ -287,8 +283,8 @@ const styles = create({
   chrome: {
     position: "absolute",
     top: "calc(env(safe-area-inset-top, 0px) + 12px)",
-    right: 16,
-    left: 16,
+    right: space.px16,
+    left: space.px16,
     zIndex: 10,
     display: "grid",
     gridTemplateColumns: "1fr auto 1fr",
@@ -302,37 +298,46 @@ const styles = create({
   },
   chromeRight: {
     display: "flex",
-    gap: 8,
+    gap: gap.inline,
     alignItems: "center",
     justifyContent: "flex-end",
   },
   chromeCenter: {
     display: "flex",
     flexDirection: "column",
-    gap: 4,
+    gap: gap.tight,
     alignItems: "center",
     justifyContent: "center",
   },
+  // 未ログインの残りの回数の表示と、登録を促すボタンは、同じ高さの小さなピルにそろえる。
   quotaPill: {
-    paddingBlock: 2,
-    paddingInline: 9,
-    fontSize: 11,
+    display: "inline-flex",
+    alignItems: "center",
+    height: 20,
+    paddingBlock: space.px0,
+    paddingInline: space.px8,
+    fontSize: textSize.caption2,
     fontWeight: 600,
+    lineHeight: textLeading.caption2,
     color: "rgba(245, 241, 234, 0.78)",
     backgroundColor: "rgba(245, 241, 234, 0.1)",
-    borderRadius: 9999,
+    borderRadius: radius.full,
   },
   quotaPillButton: {
-    paddingBlock: 3,
-    paddingInline: 10,
-    fontSize: 11,
+    display: "inline-flex",
+    alignItems: "center",
+    height: 20,
+    paddingBlock: space.px0,
+    paddingInline: space.px8,
+    fontSize: textSize.caption2,
     fontWeight: 700,
+    lineHeight: textLeading.caption2,
     color: "#1b1416",
     pointerEvents: "auto",
     cursor: "pointer",
     backgroundColor: "#f5d7b8",
     borderStyle: "none",
-    borderRadius: 9999,
+    borderRadius: radius.full,
   },
   roundButton: {
     display: "grid",
@@ -347,7 +352,7 @@ const styles = create({
     cursor: "pointer",
     backgroundColor: "rgba(245, 241, 234, 0.1)",
     borderStyle: "none",
-    borderRadius: 9999,
+    borderRadius: radius.full,
     backdropFilter: "blur(8px)",
     transform: { default: null, ":active": "scale(0.92)" },
     transition: `transform 160ms ${motion.easeOut}, background-color 150ms ease`,
@@ -355,47 +360,51 @@ const styles = create({
   centerState: {
     display: "flex",
     flexDirection: "column",
-    gap: 16,
+    gap: gap.group,
     alignItems: "center",
     justifyContent: "center",
     width: "100%",
     height: "100%",
-    paddingInline: 24,
+    paddingInline: space.px24,
     textAlign: "center",
   },
   feedEnd: {
     display: "flex",
     flexDirection: "column",
-    gap: 16,
+    gap: gap.group,
     alignItems: "center",
     justifyContent: "center",
-    paddingBlock: 40,
-    paddingInline: 24,
+    paddingBlock: space.px40,
+    paddingInline: space.px24,
     textAlign: "center",
   },
   stateText: {
     margin: 0,
-    fontSize: 15,
+    fontSize: textSize.subheadline,
+    lineHeight: textLeading.subheadline,
     color: "rgba(245, 241, 234, 0.78)",
   },
   retryButton: {
     display: "inline-flex",
     alignItems: "center",
     justifyContent: "center",
-    paddingBlock: 10,
-    paddingInline: 20,
-    fontSize: 14,
+    height: 40,
+    paddingBlock: space.px0,
+    paddingInline: space.px16,
+    fontSize: textSize.subheadline,
     fontWeight: 600,
+    lineHeight: textLeading.subheadline,
     color: "#1b1416",
     textDecoration: "none",
     cursor: "pointer",
     backgroundColor: "#f5f1ea",
     borderStyle: "none",
-    borderRadius: 9999,
+    borderRadius: radius.full,
   },
   moreIndicator: {
-    paddingBlock: 20,
-    fontSize: 12,
+    paddingBlock: space.px20,
+    fontSize: textSize.caption1,
+    lineHeight: textLeading.caption1,
     color: "rgba(245, 241, 234, 0.56)",
     textAlign: "center",
   },

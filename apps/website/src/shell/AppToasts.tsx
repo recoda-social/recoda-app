@@ -12,8 +12,10 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { chatMedia, chatTokens as t } from "#/chat/tokens.stylex";
+import { corner, gap, inset, space } from "#/design/layout.stylex";
 import { motion } from "#/motion.stylex";
 import { createCompoundContext, defineCompound } from "compound";
+import { textLeading, textSize } from "#/design/typography.stylex";
 
 type AppToastState = Record<string, never>;
 
@@ -96,23 +98,23 @@ export const AppToasts = defineCompound({ Provider, Viewport });
 
 const styles = create({
   region: {
-    paddingRight: "max(16px, env(safe-area-inset-right, 0px))",
-    paddingBottom: "max(16px, env(safe-area-inset-bottom, 0px))",
-    paddingLeft: "max(16px, env(safe-area-inset-left, 0px))",
+    paddingRight: `max(${inset.page}, env(safe-area-inset-right, 0px))`,
+    paddingBottom: `max(${inset.page}, env(safe-area-inset-bottom, 0px))`,
+    paddingLeft: `max(${inset.page}, env(safe-area-inset-left, 0px))`,
   },
   toast: {
     display: "flex",
-    gap: 12,
+    gap: gap.group,
     alignItems: "center",
     justifyContent: "space-between",
-    paddingBlock: 12,
-    paddingInline: 14,
+    padding: inset.compact,
     color: t.text,
     backgroundColor: t.surfaceElevated,
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: corner.card,
+    cornerShape: "squircle",
     boxShadow: t.shadow,
     opacity: {
       "@starting-style": 0,
@@ -133,23 +135,27 @@ const styles = create({
   toastBody: {
     display: "flex",
     flexDirection: "column",
-    gap: 2,
+    gap: space.px2,
     minWidth: 0,
   },
   toastTitle: {
-    fontSize: 13,
+    fontSize: textSize.footnote,
     fontWeight: 600,
+    lineHeight: textLeading.footnote,
   },
   toastDesc: {
-    fontSize: 12,
+    fontSize: textSize.caption1,
+    lineHeight: textLeading.caption1,
     color: t.muted,
   },
   toastAction: {
     flexShrink: 0,
-    paddingBlock: 6,
-    paddingInline: 10,
-    fontSize: 12,
+    height: 28,
+    paddingBlock: space.px0,
+    paddingInline: space.px8,
+    fontSize: textSize.caption1,
     fontWeight: 600,
+    lineHeight: textLeading.caption1,
     color: t.primaryFg,
     cursor: "pointer",
     backgroundColor: {
@@ -161,7 +167,8 @@ const styles = create({
     },
     borderStyle: "none",
     borderWidth: 0,
-    borderRadius: 8,
+    borderRadius: corner.controlSmall,
+    cornerShape: "squircle",
     transform: {
       default: null,
       ":active": {

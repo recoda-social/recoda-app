@@ -1,6 +1,7 @@
 import { create, props as stylexProps } from "@stylexjs/stylex";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
+import { useReducedMotion } from "#/reel/use-reduced-motion";
 import { chatTokens as t } from "./tokens.stylex";
 import { defineCompound } from "compound";
 import { createCompoundContext } from "compound";
@@ -336,23 +337,6 @@ function FloatingNoteParticle({
       <NoteGlyph kind={note.glyph} size={note.size} />
     </span>
   );
-}
-
-function useReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(() =>
-    typeof window !== "undefined"
-      ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      : false,
-  );
-
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const onChange = () => setReduced(mq.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, []);
-
-  return reduced;
 }
 
 /**

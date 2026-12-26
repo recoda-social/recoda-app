@@ -221,8 +221,8 @@ export const postSimilarCacheItems = snakeCase.table(
 );
 
 /**
- * ブラインド CD の開封履歴（ログインユーザーの 1 日 1 回＋感想投稿ごとに +3 回の残数管理に使う）。
- * openedOn は JST の YYYY-MM-DD。同じ投稿を再度開く場合は重複カウントしない。
+ * ブラインド CD の開封履歴。開封の回数の上限をやめたので、今は読み書きしない（docs/adr/0034-remove-blind-open-limit.md）。
+ * openedOn は JST の YYYY-MM-DD。
  */
 export const blindOpens = snakeCase.table(
   "blind_opens",

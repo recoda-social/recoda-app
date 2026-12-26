@@ -36,6 +36,7 @@
   - 以前はマイグレーション（`migrate`）とデプロイを別のジョブに分け、デプロイは PR ごとに並列に実行していた。2026-12-11 に 1 つのジョブにまとめた。マイグレーション自体は数秒で、ジョブを分けると準備（setup-vp）とジョブの起動が 1 回ずつ増え、PR ごとに 15〜20 秒かかっていたためである。代わりに、別の PR のデプロイ（それぞれ十数秒）とは並列に動かなくなる。
 - `.github/workflows/preview-cleanup.yml`：`pull_request` の `closed` で動き、対応する `pr-<PR番号>` の Preview を `delete:preview` で削除する。デプロイと競合しないよう、デプロイと同じ concurrency group（`staging-db`）を使う。
 - `.github/workflows/production.yml`：main への `push` で動く。`vp check` と `vp test` の後、本番の DB へのマイグレーション、`deploy` の順に行う。デプロイの出力に「Deploy complete」がなければ失敗にする。`cf` が CI で操作を中断しても、終了コード 0 で終わるからである。`concurrency` で 1 つずつ実行し、実行中のものを取り消さない。
+- `.github/workflows/testflight.yml`：`mobile-v*` のタグの `push` で動き、staging の DB へのマイグレーションと、`PREVIEW_NAME=staging` での `deploy:preview` を行う。TestFlight のアプリは、この Preview（`staging-app.recoda-social.workers.dev`）につなぐ。
 - シークレットは、GitHub の Environment（`staging` と `production`）ごとに登録する。名前は両方で同じにする。
   - `CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`
   - `TURSO_DATABASE_URL`、`TURSO_AUTH_TOKEN`（Environment ごとに、その環境の DB の値）

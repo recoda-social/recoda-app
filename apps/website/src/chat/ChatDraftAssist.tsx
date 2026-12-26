@@ -2,10 +2,12 @@ import { create, props } from "@stylexjs/stylex";
 import { Button } from "@ui-sdk/react/button";
 import { useEffect, useRef, useState } from "react";
 import type { PointerEvent } from "react";
+import { corner, gap, inset } from "#/design/layout.stylex";
 import { motion } from "#/motion.stylex";
 import { useDraftAssist } from "./DraftAssistContext";
 import { CloseIcon } from "./icons";
 import { chatMedia, chatPopover, chatTokens as t } from "./tokens.stylex";
+import { textLeading, textSize } from "#/design/typography.stylex";
 
 const DISMISS_DISTANCE_PX = 36;
 const DISMISS_VELOCITY_PX_PER_MS = 0.11;
@@ -183,29 +185,20 @@ const styles = create({
     zIndex: 40,
     display: "flex",
     flexDirection: "column",
-    gap: 8,
+    gap: gap.inline,
     width: {
       default: "min(460px, calc(100vw - 32px))",
       [chatMedia.compact]: "100%",
     },
-    paddingBlock: {
-      default: 10,
-      [chatMedia.compact]: 9,
-    },
-    paddingInline: {
-      default: 14,
-      [chatMedia.compact]: 12,
-    },
+    padding: inset.compact,
     color: t.text,
     touchAction: "pan-x",
     backgroundColor: t.surfaceElevated,
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: {
-      default: 14,
-      [chatMedia.compact]: 12,
-    },
+    borderRadius: corner.card,
+    cornerShape: "squircle",
     boxShadow: t.shadow,
     transformOrigin: "left bottom",
     transition: {
@@ -231,18 +224,15 @@ const styles = create({
   },
   header: {
     display: "flex",
-    gap: 8,
+    gap: gap.inline,
     alignItems: "flex-start",
     justifyContent: "space-between",
   },
   message: {
     paddingTop: 2,
     margin: 0,
-    fontSize: {
-      default: 13,
-      [chatMedia.compact]: 12.5,
-    },
-    lineHeight: 1.5,
+    fontSize: textSize.footnote,
+    lineHeight: textLeading.footnote,
     color: t.text,
   },
   closeBtn: {
@@ -284,6 +274,7 @@ const styles = create({
       default: `transform 150ms ${motion.easeOut}, background-color 140ms ${motion.easeOut}, color 140ms ${motion.easeOut}`,
       [chatMedia.reducedMotion]: "background-color 120ms ease, color 120ms ease",
     },
+    // 26px のボタンの押せる範囲を、上下左右に 9px ずつ広げて 44px にする。
     "::before": {
       position: "absolute",
       inset: -9,

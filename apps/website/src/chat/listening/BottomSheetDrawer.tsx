@@ -9,6 +9,7 @@ import {
 } from "@ui-sdk/react/drawer";
 import { useCallback, useLayoutEffect, useRef } from "react";
 import type { ReactNode } from "react";
+import { corner, gap, inset, radius, space } from "#/design/layout.stylex";
 import { motion } from "#/motion.stylex";
 import { chatTokens as t } from "../tokens.stylex";
 import { createCompoundContext, defineCompound } from "compound";
@@ -150,21 +151,24 @@ const styles = create({
   content: {
     display: "flex",
     flexDirection: "column",
-    gap: 12,
+    gap: gap.stack,
     width: "100%",
-    paddingTop: 10,
-    paddingRight: "max(16px, env(safe-area-inset-right, 0px))",
-    paddingBottom: "max(20px, env(safe-area-inset-bottom, 0px))",
-    paddingLeft: "max(16px, env(safe-area-inset-left, 0px))",
+    // 上端はつまみ（grip）を置く場所なので、つまみの上だけ space.px8 にする。中身から枠までの左右と下は、
+    // ダイアログと同じ inset.dialog にそろえる。
+    paddingTop: space.px8,
+    paddingRight: `max(${inset.dialog}, env(safe-area-inset-right, 0px))`,
+    paddingBottom: `max(${inset.dialog}, env(safe-area-inset-bottom, 0px))`,
+    paddingLeft: `max(${inset.dialog}, env(safe-area-inset-left, 0px))`,
     color: t.text,
     backgroundColor: t.surfaceElevated,
     borderTopColor: t.border,
     borderTopStyle: "solid",
     borderTopWidth: 1,
-    borderTopLeftRadius: 18,
-    borderTopRightRadius: 18,
+    borderTopLeftRadius: corner.dialog,
+    borderTopRightRadius: corner.dialog,
     borderBottomRightRadius: 0,
     borderBottomLeftRadius: 0,
+    cornerShape: "squircle",
     boxShadow: t.shadow,
   },
   grip: {
@@ -172,6 +176,6 @@ const styles = create({
     width: 36,
     height: 4,
     backgroundColor: t.borderStrong,
-    borderRadius: 9999,
+    borderRadius: radius.full,
   },
 });

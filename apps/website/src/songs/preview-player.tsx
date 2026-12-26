@@ -1,12 +1,11 @@
-import { useMemo } from "react";
 import type { ReactNode } from "react";
 import type { AppleSong } from "#/lib/musickit";
 import { createCompoundContext } from "compound";
+import { startFullPlayback } from "./full-playback";
+import { createTransportControls } from "./transport-controls";
 import { useAppleMusicConnection } from "./use-apple-music-connection";
-import { useFullPlayback } from "./use-full-playback";
 import { usePlaybackState } from "./use-playback-state";
 import { usePreviewAudio } from "./use-preview-audio";
-import { useTransportControls } from "./use-transport-controls";
 import type { PlaybackError } from "./playback-errors";
 
 export type PlayerMode = "preview" | "full";
@@ -64,14 +63,15 @@ export function PreviewPlayerProvider({ children }: { children: ReactNode }) {
     setters,
     getMusic,
   });
-  const playFull = useFullPlayback({
-    setters,
-    stopPreviewAudio,
-    bindMusicKitEvents: connection.bindMusicKitEvents,
-    setIsAppleMusicAuthorized: connection.setIsAppleMusicAuthorized,
-    setIsAuthorizingAppleMusic: connection.setIsAuthorizingAppleMusic,
-  });
-  const { togglePlayPause, seek, close } = useTransportControls({
+  const playFull = (song: AppleSong) =>
+    startFullPlayback(song, {
+      setters,
+      stopPreviewAudio,
+      bindMusicKitEvents: connection.bindMusicKitEvents,
+      setIsAppleMusicAuthorized: connection.setIsAppleMusicAuthorized,
+      setIsAuthorizingAppleMusic: connection.setIsAuthorizingAppleMusic,
+    });
+  const { togglePlayPause, seek, close } = createTransportControls({
     modeRef,
     audioRef,
     activeSong: playback.activeSong,
@@ -83,32 +83,18 @@ export function PreviewPlayerProvider({ children }: { children: ReactNode }) {
   });
   const { preloadAppleMusic, authorizeAppleMusic, unauthorizeAppleMusic } = connection;
 
-  const actions = useMemo(
-    () => ({
-      toggle,
-      playFull,
-      togglePlayPause,
-      seek,
-      close,
-      setMuted,
-      unlock,
-      preloadAppleMusic,
-      authorizeAppleMusic,
-      unauthorizeAppleMusic,
-    }),
-    [
-      toggle,
-      playFull,
-      togglePlayPause,
-      seek,
-      close,
-      setMuted,
-      unlock,
-      preloadAppleMusic,
-      authorizeAppleMusic,
-      unauthorizeAppleMusic,
-    ],
-  );
+  const actions = {
+    toggle,
+    playFull,
+    togglePlayPause,
+    seek,
+    close,
+    setMuted,
+    unlock,
+    preloadAppleMusic,
+    authorizeAppleMusic,
+    unauthorizeAppleMusic,
+  };
 
   return (
     <PreviewPlayerContext

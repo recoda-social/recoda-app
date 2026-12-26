@@ -4,7 +4,7 @@ import type { DraftAssistPopupController } from "./use-draft-assist-popup";
 
 type LifecyclePopup = Pick<
   DraftAssistPopupController,
-  "sessionRef" | "abortInFlight" | "hideImmediately" | "resetSession" | "flushAbandonedIfNeeded"
+  "getSession" | "abortInFlight" | "hideImmediately" | "resetSession" | "flushAbandonedIfNeeded"
 >;
 
 // 投稿完了・曲の変更・ページ離脱・曲検索メニューの開閉に合わせて、投稿セッションとポップアップを片付ける。
@@ -21,7 +21,7 @@ export function useDraftAssistLifecycle({
   lastSubmission: { id: string; length: number } | null;
   resetEmptyHints: () => void;
 }) {
-  const { sessionRef, abortInFlight, hideImmediately, resetSession, flushAbandonedIfNeeded } =
+  const { getSession, abortInFlight, hideImmediately, resetSession, flushAbandonedIfNeeded } =
     popup;
   const lastSubmissionIdRef = useRef<string | null>(null);
   const prevSongIdRef = useRef<string | null>(null);
@@ -33,7 +33,7 @@ export function useDraftAssistLifecycle({
     }
     lastSubmissionIdRef.current = lastSubmission.id;
 
-    const session = sessionRef.current;
+    const session = getSession();
     session.submitted = true;
     if (session.shownCount > 0) {
       sendDraftAssistEvent({
@@ -49,7 +49,7 @@ export function useDraftAssistLifecycle({
     }
     abortInFlight();
     hideImmediately();
-  }, [abortInFlight, hideImmediately, lastSubmission, sessionRef]);
+  }, [abortInFlight, getSession, hideImmediately, lastSubmission]);
 
   // 曲の選択・変更・解除に合わせて投稿セッションと残り回数・白紙プレースホルダーを初期化する。
   useEffect(() => {

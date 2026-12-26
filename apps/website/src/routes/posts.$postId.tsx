@@ -3,6 +3,7 @@ import { useAuth } from "#/auth/AuthContext";
 import { prefetchPost } from "#/lib/route-prefetch";
 import { PostDetailScreen } from "#/posts/PostDetailScreen";
 import { SharedPostScreen } from "#/posts/SharedPostScreen";
+import { inlineTextStyle } from "#/design/inline-text-style";
 
 export const Route = createFileRoute("/posts/$postId")({
   loader: ({ context, params }) => {
@@ -22,7 +23,7 @@ function PostDetailRoute() {
           minHeight: "100dvh",
           display: "grid",
           placeItems: "center",
-          fontSize: 14,
+          ...inlineTextStyle("footnote"),
           opacity: 0.7,
         }}
       >

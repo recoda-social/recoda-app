@@ -117,3 +117,31 @@ api:
 # フロントエンドのみ起動
 web:
     vp run website#dev
+
+# http の tailnet の IP（100.x）は iOS の ATS に止められるので、Metro は Tailscale Serve の https（:8443）で公開する。
+# EXPO_PACKAGER_PROXY_URL は .env には書けない（Expo は起動時の環境変数からしか読まない）ので、ここで渡す。
+# iPhone 実機にビルドして入れる（Metro を tailnet の https で公開し、外出先からも JS を読み込める）
+ios-device:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    host=$(tailscale status --self --json 2>/dev/null | jq -r '.Self.DNSName' | sed 's/\.$//')
+    if [ -z "$host" ] || [ "$host" = "null" ]; then
+      echo "エラー: Tailscale のホスト名を取れませんでした。Tailscale が起動しているか確かめてください。" >&2
+      exit 1
+    fi
+    tailscale serve --bg --https=8443 http://127.0.0.1:8081 >/dev/null 2>&1
+    echo "[mobile] 開発用アプリでは https://$host:8443 を開く"
+    EXPO_PACKAGER_PROXY_URL="https://$host:8443" vp -C apps/mobile exec expo run:ios --device
+
+# アプリは入れ直さず、Metro だけを tailnet の https（:8443）で起動する。外出先など、iPhone をつなげないときに使う
+mobile-start:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    host=$(tailscale status --self --json 2>/dev/null | jq -r '.Self.DNSName' | sed 's/\.$//')
+    if [ -z "$host" ] || [ "$host" = "null" ]; then
+      echo "エラー: Tailscale のホスト名を取れませんでした。Tailscale が起動しているか確かめてください。" >&2
+      exit 1
+    fi
+    tailscale serve --bg --https=8443 http://127.0.0.1:8081 >/dev/null 2>&1
+    echo "[mobile] 開発用アプリでは https://$host:8443 を開く"
+    EXPO_PACKAGER_PROXY_URL="https://$host:8443" vp -C apps/mobile exec expo start --dev-client

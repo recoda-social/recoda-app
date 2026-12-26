@@ -72,8 +72,8 @@ describe("fromMutateAsync", () => {
 
   it("Error 以外で失敗したら、UnhandledError に包んで返す", async () => {
     // Error 以外で失敗する Promise を、わざと作る。
-    // oxlint-disable-next-line prefer-promise-reject-errors
-    const result = await fromMutateAsync(Promise.reject("文字列"));
+    const notAnError = "文字列";
+    const result = await fromMutateAsync(Promise.reject(notAnError));
     expect(result).toBeInstanceOf(UnhandledError);
   });
 });

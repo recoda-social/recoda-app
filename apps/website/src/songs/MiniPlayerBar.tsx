@@ -10,10 +10,12 @@ import {
 } from "@ui-sdk/react/slider";
 import { CloseIcon, MusicNoteIcon, PauseIcon, PlayIcon } from "#/chat/icons";
 import { chatMedia, chatTokens as t } from "#/chat/tokens.stylex";
+import { corner, gap, inset, radius, space } from "#/design/layout.stylex";
 import { artworkUrl } from "#/lib/musickit";
 import { motion } from "#/motion.stylex";
 import { usePreviewPlayer } from "./preview-player";
 import { describePlaybackError } from "./playback-errors";
+import { textLeading, textSize } from "#/design/typography.stylex";
 
 function formatTime(seconds: number) {
   if (!Number.isFinite(seconds) || seconds < 0) {
@@ -159,17 +161,11 @@ const styles = create({
     display: "flex",
     flexShrink: 0,
     flexDirection: "column",
-    gap: 6,
-    paddingTop: 8,
-    paddingRight: {
-      default: "max(20px, env(safe-area-inset-right, 0px))",
-      [chatMedia.compact]: "max(12px, env(safe-area-inset-right, 0px))",
-    },
-    paddingBottom: 8,
-    paddingLeft: {
-      default: "max(20px, env(safe-area-inset-left, 0px))",
-      [chatMedia.compact]: "max(12px, env(safe-area-inset-left, 0px))",
-    },
+    gap: gap.tight,
+    paddingTop: inset.snug,
+    paddingRight: `max(${inset.page}, env(safe-area-inset-right, 0px))`,
+    paddingBottom: inset.snug,
+    paddingLeft: `max(${inset.page}, env(safe-area-inset-left, 0px))`,
     backgroundColor: `color-mix(in srgb, ${t.surface} 92%, transparent)`,
     borderBottomColor: t.border,
     borderBottomStyle: "solid",
@@ -197,10 +193,7 @@ const styles = create({
       default: "nowrap",
       [chatMedia.compact]: "wrap",
     },
-    gap: {
-      default: 14,
-      [chatMedia.compact]: 8,
-    },
+    gap: gap.group,
     alignItems: "center",
     justifyContent: "space-between",
     width: "min(100%, 960px)",
@@ -213,7 +206,7 @@ const styles = create({
       [chatMedia.compact]: 1,
     },
     flexShrink: 1,
-    gap: 10,
+    gap: gap.inline,
     alignItems: "center",
     minWidth: 0,
     maxWidth: {
@@ -227,7 +220,8 @@ const styles = create({
     width: 32,
     height: 32,
     objectFit: "cover",
-    borderRadius: 6,
+    borderRadius: corner.art,
+    cornerShape: "squircle",
   },
   artFallback: {
     display: "grid",
@@ -238,32 +232,35 @@ const styles = create({
   meta: {
     display: "flex",
     flexDirection: "column",
-    gap: 1,
+    gap: space.px2,
     minWidth: 0,
   },
   titleLine: {
     display: "flex",
-    gap: 6,
+    gap: gap.inline,
     alignItems: "center",
     minWidth: 0,
   },
   title: {
     overflow: "hidden",
     textOverflow: "ellipsis",
-    fontSize: 12,
+    fontSize: textSize.caption1,
     fontWeight: 600,
+    lineHeight: textLeading.caption1,
     color: t.text,
     whiteSpace: "nowrap",
   },
   badge: {
     flexShrink: 0,
-    paddingBlock: 1,
-    paddingInline: 5,
-    fontSize: 10,
+    paddingBlock: space.px2,
+    paddingInline: space.px4,
+    fontSize: textSize.caption2,
     fontWeight: 500,
+    lineHeight: textLeading.caption2,
     color: t.muted,
     backgroundColor: t.hover,
-    borderRadius: 4,
+    borderRadius: radius.r4,
+    cornerShape: "squircle",
   },
   badgeFull: {
     color: t.primaryFg,
@@ -272,7 +269,8 @@ const styles = create({
   artist: {
     overflow: "hidden",
     textOverflow: "ellipsis",
-    fontSize: 11,
+    fontSize: textSize.caption2,
+    lineHeight: textLeading.caption2,
     color: t.muted,
     whiteSpace: "nowrap",
   },
@@ -280,7 +278,7 @@ const styles = create({
     display: "flex",
     flexGrow: 1,
     flexShrink: 1,
-    gap: 10,
+    gap: gap.stack,
     alignItems: "center",
     order: {
       default: 0,
@@ -306,7 +304,7 @@ const styles = create({
     backgroundColor: t.primary,
     borderStyle: "none",
     borderWidth: 0,
-    borderRadius: 9999,
+    borderRadius: corner.full,
     opacity: {
       default: 1,
       ":disabled": 0.5,
@@ -326,14 +324,15 @@ const styles = create({
   seekGroup: {
     display: "flex",
     flexGrow: 1,
-    gap: 8,
+    gap: gap.inline,
     alignItems: "center",
     minWidth: 0,
   },
   time: {
     flexShrink: 0,
-    fontSize: 11,
+    fontSize: textSize.caption2,
     fontVariantNumeric: "tabular-nums",
+    lineHeight: textLeading.caption2,
     color: t.muted,
   },
   slider: {
@@ -377,15 +376,16 @@ const styles = create({
   actions: {
     display: "flex",
     flexShrink: 0,
-    gap: 6,
+    gap: gap.inline,
     alignItems: "center",
   },
   fullBtn: {
     height: 28,
     paddingBlock: 0,
-    paddingInline: 10,
-    fontSize: 12,
+    paddingInline: space.px8,
+    fontSize: textSize.caption1,
     fontWeight: 600,
+    lineHeight: textLeading.caption1,
     color: t.primaryFg,
     whiteSpace: "nowrap",
     cursor: {
@@ -395,7 +395,8 @@ const styles = create({
     backgroundColor: t.primary,
     borderStyle: "none",
     borderWidth: 0,
-    borderRadius: 8,
+    borderRadius: corner.controlSmall,
+    cornerShape: "squircle",
     opacity: {
       default: 1,
       ":disabled": 0.5,
@@ -430,7 +431,7 @@ const styles = create({
     },
     borderStyle: "none",
     borderWidth: 0,
-    borderRadius: 9999,
+    borderRadius: corner.full,
     transform: {
       default: null,
       ":active": {
@@ -447,7 +448,8 @@ const styles = create({
     width: "min(100%, 960px)",
     marginBlock: 0,
     marginInline: "auto",
-    fontSize: 12,
+    fontSize: textSize.caption1,
+    lineHeight: textLeading.caption1,
     color: t.danger,
   },
 });

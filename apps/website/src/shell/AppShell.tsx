@@ -4,8 +4,10 @@ import { Button } from "@ui-sdk/react/button";
 import type { ReactNode } from "react";
 import { useAuth } from "#/auth/AuthContext";
 import { chatMedia, chatTokens as t } from "#/chat/tokens.stylex";
+import { corner, gap, inset, radius, space } from "#/design/layout.stylex";
 import { motion } from "#/motion.stylex";
 import { defineCompound } from "compound";
+import { textLeading, textSize } from "#/design/typography.stylex";
 
 /** 画面上部のバー。position（固定・sticky など）は style で渡す。 */
 function Topbar({ style, children }: { style?: StyleXStyles; children: ReactNode }) {
@@ -52,25 +54,13 @@ const styles = create({
   topbar: {
     zIndex: 10,
     display: "flex",
-    gap: 12,
+    gap: gap.group,
     alignItems: "center",
     justifyContent: "space-between",
-    paddingTop: {
-      default: "max(6px, env(safe-area-inset-top, 0px))",
-      [chatMedia.compact]: "max(4px, env(safe-area-inset-top, 0px))",
-    },
-    paddingRight: {
-      default: "max(20px, env(safe-area-inset-right, 0px))",
-      [chatMedia.compact]: "max(14px, env(safe-area-inset-right, 0px))",
-    },
-    paddingBottom: {
-      default: 6,
-      [chatMedia.compact]: 4,
-    },
-    paddingLeft: {
-      default: "max(20px, env(safe-area-inset-left, 0px))",
-      [chatMedia.compact]: "max(14px, env(safe-area-inset-left, 0px))",
-    },
+    paddingTop: `max(${inset.snug}, env(safe-area-inset-top, 0px))`,
+    paddingRight: `max(${inset.page}, env(safe-area-inset-right, 0px))`,
+    paddingBottom: inset.snug,
+    paddingLeft: `max(${inset.page}, env(safe-area-inset-left, 0px))`,
     backgroundColor: t.bg,
     borderBottomColor: t.border,
     borderBottomStyle: "solid",
@@ -82,15 +72,18 @@ const styles = create({
     width: 24,
     height: 24,
     objectFit: "cover",
-    borderRadius: 6,
+    borderRadius: radius.r8,
+    cornerShape: "squircle",
   },
   brandName: {
-    fontSize: 15,
+    fontSize: textSize.subheadline,
     fontWeight: 600,
+    lineHeight: textLeading.subheadline,
     letterSpacing: "-0.01em",
   },
   signoutError: {
-    fontSize: 12,
+    fontSize: textSize.caption1,
+    lineHeight: textLeading.caption1,
     color: "light-dark(#b42318, #ff8a80)",
   },
   signoutBtn: {
@@ -99,9 +92,10 @@ const styles = create({
       [chatMedia.compact]: 28,
     },
     paddingBlock: 0,
-    paddingInline: 10,
-    fontSize: 12,
+    paddingInline: space.px12,
+    fontSize: textSize.caption1,
     fontWeight: 500,
+    lineHeight: textLeading.caption1,
     color: t.text,
     cursor: "pointer",
     backgroundColor: {
@@ -114,7 +108,8 @@ const styles = create({
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 8,
+    borderRadius: corner.controlSmall,
+    cornerShape: "squircle",
     transform: {
       default: null,
       ":active": {

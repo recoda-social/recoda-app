@@ -185,12 +185,14 @@ function RemoveDialog() {
       </AlertDialogTrigger>
       <AlertDialogBackdrop {...props(styles.backdrop)} />
       <AlertDialogContent {...props(styles.alertDialog)}>
-        <AlertDialogTitle {...props(styles.dialogTitle)}>
-          {meta.noun}から外しますか？
-        </AlertDialogTitle>
-        <AlertDialogDescription {...props(styles.dialogDesc)}>
-          「{meta.label}」を{meta.noun}リストから削除します。
-        </AlertDialogDescription>
+        <div {...props(styles.dialogHeading)}>
+          <AlertDialogTitle {...props(styles.dialogTitle)}>
+            {meta.noun}から外しますか？
+          </AlertDialogTitle>
+          <AlertDialogDescription {...props(styles.dialogDesc)}>
+            「{meta.label}」を{meta.noun}リストから削除します。
+          </AlertDialogDescription>
+        </div>
         <div {...props(styles.dialogFooter)}>
           <AlertDialogClose {...props(styles.secondaryBtn)}>キャンセル</AlertDialogClose>
           <AlertDialogClose

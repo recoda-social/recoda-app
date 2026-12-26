@@ -4,6 +4,7 @@ import { Avatar } from "./Avatar";
 import { fontTokens, landingMedia } from "./tokens.stylex";
 import { TrackArt } from "./TrackArt";
 import type { ArtVariant } from "./TrackArt";
+import { textLeading, textSize } from "#/design/typography.stylex";
 
 const styles = create({
   discovery: {
@@ -30,37 +31,39 @@ const styles = create({
   },
   kicker: {
     fontFamily: fontTokens.mono,
-    fontSize: "0.84rem",
+    fontSize: textSize.footnote,
     fontWeight: 760,
+    lineHeight: textLeading.footnote,
     color: "#8177ec",
     letterSpacing: "0.08em",
   },
   sectionTitle: {
     margin: 0,
     fontFamily: fontTokens.heading,
-    fontSize: "clamp(2rem, 4vw, 2.75rem)",
+    fontSize: textSize.largeTitle,
     fontWeight: 700,
-    lineHeight: 1.35,
+    lineHeight: textLeading.largeTitle,
     letterSpacing: "0.04em",
   },
   discoveryIntroText: {
     maxWidth: "19rem",
     margin: 0,
     fontFamily: fontTokens.body,
-    fontSize: "0.98rem",
+    fontSize: textSize.callout,
     fontWeight: 400,
-    lineHeight: 1.95,
+    lineHeight: textLeading.callout,
     color: "#2b303d",
   },
   discoveryLink: {
     display: "inline-flex",
-    gap: "0.8rem",
+    gap: "0.5rem",
     alignItems: "center",
     width: "fit-content",
     marginTop: "1rem",
     fontFamily: fontTokens.body,
-    fontSize: "0.9rem",
+    fontSize: textSize.subheadline,
     fontWeight: 700,
+    lineHeight: textLeading.subheadline,
     color: {
       default: "#8177ec",
       ":hover": {
@@ -87,7 +90,7 @@ const styles = create({
   },
   discoveryCard: {
     display: "grid",
-    gap: "0.7rem",
+    gap: "0.75rem",
     minWidth: 0,
   },
   discoveryArt: {
@@ -100,36 +103,38 @@ const styles = create({
     paddingInline: "0.25rem",
     margin: 0,
     fontFamily: fontTokens.body,
-    fontSize: "0.92rem",
+    fontSize: textSize.subheadline,
     fontWeight: 700,
-    lineHeight: 1.45,
+    lineHeight: textLeading.subheadline,
     overflowWrap: "anywhere",
   },
   discoveryCardArtist: {
     paddingInline: "0.25rem",
     margin: 0,
     fontFamily: fontTokens.body,
-    fontSize: "0.78rem",
+    fontSize: textSize.caption1,
     fontWeight: 500,
-    lineHeight: 1.35,
+    lineHeight: textLeading.caption1,
     color: "#4d5360",
   },
   discoveryMeta: {
     display: "grid",
     gridTemplateColumns: "auto 1fr auto auto",
-    gap: "0.48rem",
+    gap: "0.5rem",
     alignItems: "center",
     minHeight: "1.9rem",
     paddingInline: "0.25rem",
     fontFamily: fontTokens.body,
-    fontSize: "0.75rem",
+    fontSize: textSize.caption1,
     fontWeight: 700,
+    lineHeight: textLeading.caption1,
     color: "#4f5663",
   },
   discoveryAvatar: {
     width: "1.45rem",
     height: "1.45rem",
-    fontSize: "0.62rem",
+    fontSize: textSize.caption2,
+    lineHeight: textLeading.caption2,
   },
   heartIcon: {
     color: "#f08a9a",
@@ -138,9 +143,9 @@ const styles = create({
     paddingInline: "0.25rem",
     margin: 0,
     fontFamily: fontTokens.body,
-    fontSize: "0.92rem",
+    fontSize: textSize.subheadline,
     fontWeight: 500,
-    lineHeight: 1.75,
+    lineHeight: textLeading.subheadline,
     color: "#202633",
     letterSpacing: "0.04em",
   },

@@ -1,4 +1,5 @@
 import { create, props } from "@stylexjs/stylex";
+import { corner, gap, inset } from "#/design/layout.stylex";
 import type { ReactNode } from "react";
 import { useChat } from "./ChatContext";
 import { useListeningLog } from "./listening/ListeningLogContext";
@@ -46,26 +47,18 @@ const styles = create({
     display: "flex",
     flexShrink: 0,
     flexDirection: "column",
-    gap: {
-      default: 8,
-      [chatMedia.compact]: 6,
-    },
+    gap: gap.inline,
     width: "100%",
-    paddingTop: {
-      default: 16,
-      [chatMedia.compact]: 12,
-    },
+    // 画面の端からの余白は、上下左右で ChatWorkspace の mainInner の左右と同じ inset.page にそろえる。
+    paddingTop: inset.page,
     paddingRight: {
-      default: "max(16px, env(safe-area-inset-right, 0px), calc((100% - 760px) / 2 + 16px))",
-      [chatMedia.compact]: "max(12px, env(safe-area-inset-right, 0px))",
+      default: `max(${inset.page}, env(safe-area-inset-right, 0px), calc((100% - 760px) / 2 + ${inset.page}))`,
+      [chatMedia.compact]: `max(${inset.page}, env(safe-area-inset-right, 0px))`,
     },
-    paddingBottom: {
-      default: "max(20px, env(safe-area-inset-bottom, 0px))",
-      [chatMedia.compact]: "max(12px, env(safe-area-inset-bottom, 0px))",
-    },
+    paddingBottom: `max(${inset.page}, env(safe-area-inset-bottom, 0px))`,
     paddingLeft: {
-      default: "max(16px, env(safe-area-inset-left, 0px), calc((100% - 760px) / 2 + 16px))",
-      [chatMedia.compact]: "max(12px, env(safe-area-inset-left, 0px))",
+      default: `max(${inset.page}, env(safe-area-inset-left, 0px), calc((100% - 760px) / 2 + ${inset.page}))`,
+      [chatMedia.compact]: `max(${inset.page}, env(safe-area-inset-left, 0px))`,
     },
     marginTop: {
       default: -56,
@@ -81,17 +74,14 @@ const styles = create({
     },
   },
   dockKeyboardOpen: {
-    paddingBottom: {
-      default: 12,
-      [chatMedia.compact]: 8,
-    },
+    paddingBottom: inset.compact,
   },
   // ModeSwitch や TargetDatePicker を含むヘッダー行は入力要素を内包しないため、
   // 合成レイヤーへ固定して iOS Safari の blur 時チラつきを防ぐ（入力欄の祖先には付けない）。
   header: {
     display: "flex",
     flexWrap: "wrap",
-    gap: 8,
+    gap: gap.inline,
     alignItems: "center",
     justifyContent: "space-between",
     paddingInline: 2,
@@ -103,15 +93,9 @@ const styles = create({
     position: "relative",
     display: "flex",
     flexDirection: "column",
-    gap: {
-      default: 8,
-      [chatMedia.compact]: 4,
-    },
+    gap: gap.inline,
     // 枠から中の要素（曲のカード・入力欄・ツールバーのボタン）までの間隔を、上下左右で揃える。
-    padding: {
-      default: 12,
-      [chatMedia.compact]: 10,
-    },
+    padding: inset.compact,
     pointerEvents: "auto",
     backgroundColor: t.surface,
     borderColor: {
@@ -120,11 +104,9 @@ const styles = create({
     },
     borderStyle: "solid",
     borderWidth: 1,
-    // 中の曲のカードと角の丸みが同心になるよう、カードの角丸 + padding にする。
-    borderRadius: {
-      default: 24,
-      [chatMedia.compact]: 20,
-    },
+    // 中の曲のカード（corner.attachment）と角の丸みが同心になるよう、カードの角丸 + padding（corner.composer）にする。
+    borderRadius: corner.composer,
+    cornerShape: "squircle",
     transition: "border-color 0.15s ease",
   },
 });

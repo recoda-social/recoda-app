@@ -1,0 +1,48 @@
+# mobile-v で始まるタグの push で、TestFlight のアプリがつなぐ Preview「staging」
+# （staging-app.recoda-social.workers.dev）を、タグのコミットの内容にする。
+# iOS のビルドと TestFlight への提出は、同じタグで EAS Workflows が行う（apps/mobile/.eas/workflows/testflight.yml）。
+name: TestFlight
+
+on:
+  push:
+    tags: ["mobile-v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: staging
+    # DB は PR の Preview と同じ staging なので、staging.yml の deploy と同じ group で 1 つずつ実行する。
+    concurrency:
+      group: staging-db
+      cancel-in-progress: false
+    env:
+      CF_SEND_TELEMETRY: "false"
+      PREVIEW_NAME: staging
+    steps:
+      - uses: actions/checkout@v7
+      - uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          # cache-toolchain は Node のバージョンを正確に指定する必要がある。
+          node-version: "24.24.0"
+          cache: true
+          cache-toolchain: true
+
+      - name: Migrate the staging database
+        run: vp run db#db:migrate
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+
+      - name: Deploy the staging preview
+        run: |
+          vp run api#deploy:preview 2>&1 | tee deploy.log
+          if ! grep -q "https://${PREVIEW_NAME}-[a-z0-9.-]*\.workers\.dev" deploy.log; then
+            echo "::error::Preview (${PREVIEW_NAME}) の URL がデプロイの出力に見つかりません（デプロイが中断された可能性があります）"
+            exit 1
+          fi
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

@@ -4,21 +4,23 @@ import { Button } from "@ui-sdk/react/button";
 import { useAuth } from "#/auth/AuthContext";
 import { motion } from "#/motion.stylex";
 import { fontTokens } from "./tokens.stylex";
+import { textLeading, textSize } from "#/design/typography.stylex";
 
 const styles = create({
   primaryLink: {
     display: "inline-flex",
-    gap: "0.9rem",
+    gap: "0.75rem",
     alignItems: "center",
     justifyContent: "center",
     justifySelf: "end",
     minWidth: "12rem",
     minHeight: "3.25rem",
     paddingBlock: "0",
-    paddingInline: "1.65rem",
+    paddingInline: "1.5rem",
     fontFamily: fontTokens.body,
-    fontSize: "0.95rem",
+    fontSize: textSize.subheadline,
     fontWeight: 700,
+    lineHeight: textLeading.subheadline,
     color: "#fff",
     letterSpacing: "0.04em",
     whiteSpace: "nowrap",

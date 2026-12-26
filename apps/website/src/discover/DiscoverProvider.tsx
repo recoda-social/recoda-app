@@ -11,11 +11,14 @@ import { prewarmBlindCdSnapshots } from "./blind-cd-snapshot";
 import { DiscoverContext } from "./DiscoverContext";
 import type { FocusTarget } from "./DiscoverContext";
 import { useBlindFeed } from "./use-blind-feed";
-import { useBlindQuota } from "./use-blind-quota";
-import type { BlindGateKind } from "./use-blind-quota";
+import { useGuestGate } from "./use-guest-gate";
 
 const PENDING_POST_KEY = "recoda:blind-pending-post-id";
 const PENDING_POST_TTL_MS = 30 * 60 * 1000;
+
+const subscribeSfxMuted = (fn: () => void) => blindCdSfx.subscribe(fn);
+const getSfxMuted = () => blindCdSfx.isMuted();
+const getServerSfxMuted = () => false;
 
 function savePendingPostId(postId: string): void {
   if (typeof window === "undefined") {
@@ -48,13 +51,13 @@ function consumePendingPostId(): string | null {
 }
 
 /**
- * ブラインド CD 発見画面のすべての状態（フィード・残数クォータ・フォーカス・試聴再生・ミュート）を管理する Provider。
+ * ブラインド CD 発見画面のすべての状態（フィード・未ログインの開封の上限・フォーカス・試聴再生・ミュート）を管理する Provider。
  * 配下の compound パーツは useDiscover() 経由で state / actions / meta にアクセスする。
  */
 export function DiscoverProvider({ children }: { children: ReactNode }) {
   const { state: authState } = useAuth();
   const authenticated = Boolean(authState.user);
-  const { remaining, isQuotaLoaded, checkGate, recordOpen } = useBlindQuota({
+  const { guestRemaining, requiresSignup, recordOpen } = useGuestGate({
     authenticated,
     authPending: authState.isPending,
   });
@@ -79,16 +82,12 @@ export function DiscoverProvider({ children }: { children: ReactNode }) {
   } = player.actions;
   const activePlayingId = player.state.playingId;
   const playerStatus = player.state.status;
-  const muted = useSyncExternalStore(
-    (fn) => blindCdSfx.subscribe(fn),
-    () => blindCdSfx.isMuted(),
-    () => false,
-  );
+  const muted = useSyncExternalStore(subscribeSfxMuted, getSfxMuted, getServerSfxMuted);
 
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const [focusedTarget, setFocusedTarget] = useState<FocusTarget | null>(null);
   const [focusedUnsealed, setFocusedUnsealed] = useState(false);
-  const [activeGate, setActiveGate] = useState<BlindGateKind | null>(null);
+  const [signupGateOpen, setSignupGateOpen] = useState(false);
   const [pendingPlaySongId, setPendingPlaySongId] = useState<string | null>(null);
   const playedPendingRef = useRef<string | null>(null);
 
@@ -179,60 +178,22 @@ export function DiscoverProvider({ children }: { children: ReactNode }) {
     [unlockPlayer],
   );
 
-  const unsealFocused = useCallback(
-    (source: "tap" | "peel") => {
-      if (!focusedTarget) {
-        return;
-      }
-      const { post } = focusedTarget;
-      const gate = checkGate(post.id);
-      if (gate) {
-        setActiveGate(gate);
-        return;
-      }
-
-      const openNow = () => {
-        if (source === "tap") {
-          blindCdSfx.playSealPeel();
-        }
-        setFocusedUnsealed(true);
-        if ("vibrate" in navigator) {
-          navigator.vibrate(12);
-        }
-        startPlayback(post);
-      };
-
-      // ログイン済みでクォータ未取得の間は先行開封せず、サーバー許可を確認してから開封する
-      if (authenticated && !isQuotaLoaded) {
-        void recordOpen(post.id).then((result) => {
-          if (!result.allowed) {
-            setActiveGate(result.gate);
-            return;
-          }
-          openNow();
-        });
-        return;
-      }
-
-      openNow();
-      void recordOpen(post.id).then((result) => {
-        if (!result.allowed) {
-          closePlayer();
-          setFocusedUnsealed(false);
-          setActiveGate(result.gate);
-        }
-      });
-    },
-    [
-      authenticated,
-      checkGate,
-      closePlayer,
-      focusedTarget,
-      isQuotaLoaded,
-      recordOpen,
-      startPlayback,
-    ],
-  );
+  const unsealFocused = useCallback(() => {
+    if (!focusedTarget) {
+      return;
+    }
+    const { post } = focusedTarget;
+    if (requiresSignup(post.id)) {
+      setSignupGateOpen(true);
+      return;
+    }
+    recordOpen(post.id);
+    setFocusedUnsealed(true);
+    if ("vibrate" in navigator) {
+      navigator.vibrate(12);
+    }
+    startPlayback(post);
+  }, [focusedTarget, recordOpen, requiresSignup, startPlayback]);
 
   const toggleFocusedPlay = useCallback(() => {
     if (focusedTarget) {
@@ -258,12 +219,12 @@ export function DiscoverProvider({ children }: { children: ReactNode }) {
     reload();
   }, [closePlayer, reload]);
 
-  const openQuotaGate = useCallback(() => {
-    setActiveGate(authenticated ? "review" : "signup");
-  }, [authenticated]);
+  const openSignupGate = useCallback(() => {
+    setSignupGateOpen(true);
+  }, []);
 
   const closeGate = useCallback(() => {
-    setActiveGate(null);
+    setSignupGateOpen(false);
   }, []);
 
   const signInFromGate = useCallback(() => {
@@ -276,7 +237,7 @@ export function DiscoverProvider({ children }: { children: ReactNode }) {
   const focusedSongId = focusedTarget?.post.song?.appleSongId;
   const focusedPlaying =
     Boolean(focusedSongId) && activePlayingId === focusedSongId && playerStatus === "playing";
-  const focusedGate = focusedTarget ? checkGate(focusedTarget.post.id) : null;
+  const focusedLocked = focusedTarget ? requiresSignup(focusedTarget.post.id) : false;
 
   const actions = useMemo(
     () => ({
@@ -288,7 +249,7 @@ export function DiscoverProvider({ children }: { children: ReactNode }) {
       unsealFocused,
       toggleFocusedPlay,
       closeFocus,
-      openQuotaGate,
+      openSignupGate,
       closeGate,
       signInFromGate,
     }),
@@ -301,7 +262,7 @@ export function DiscoverProvider({ children }: { children: ReactNode }) {
       unsealFocused,
       toggleFocusedPlay,
       closeFocus,
-      openQuotaGate,
+      openSignupGate,
       closeGate,
       signInFromGate,
     ],
@@ -319,13 +280,13 @@ export function DiscoverProvider({ children }: { children: ReactNode }) {
           hasMore,
           errorMessage,
           authenticated,
-          remaining,
+          guestRemaining,
           muted,
           focusedTarget,
           focusedUnsealed,
           focusedPlaying,
-          focusedGate,
-          activeGate,
+          focusedLocked,
+          signupGateOpen,
         },
         actions,
         meta,

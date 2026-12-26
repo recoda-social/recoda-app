@@ -6,6 +6,7 @@ import { motion } from "#/motion.stylex";
 import { fontTokens, landingMedia, landingTokens as t } from "./tokens.stylex";
 import { Logo } from "./Logo";
 import { StartButton } from "./StartButton";
+import { textLeading, textSize } from "#/design/typography.stylex";
 
 const styles = create({
   header: {
@@ -23,7 +24,7 @@ const styles = create({
     },
     gap: {
       default: "2rem",
-      "@media (max-width: 640px)": "0.8rem",
+      "@media (max-width: 640px)": "0.75rem",
     },
     alignItems: "center",
     width: "min(100%, 78rem)",
@@ -48,8 +49,9 @@ const styles = create({
     gap: "clamp(1.5rem, 4vw, 4rem)",
     alignItems: "center",
     fontFamily: fontTokens.body,
-    fontSize: "0.96rem",
+    fontSize: textSize.subheadline,
     fontWeight: 600,
+    lineHeight: textLeading.subheadline,
     color: "#11151f",
   },
   navLink: {
@@ -151,15 +153,15 @@ const styles = create({
     flexDirection: "column",
     gap: "1.25rem",
     width: "100%",
-    paddingBlockStart: "1.5rem",
-    paddingBlockEnd: "2rem",
+    paddingBlock: "1.5rem",
     paddingInline: {
       default: "clamp(1.25rem, 3vw, 2.5rem)",
       "@media (max-width: 640px)": "1rem",
     },
     fontFamily: fontTokens.body,
-    fontSize: "1.05rem",
+    fontSize: textSize.headline,
     fontWeight: 600,
+    lineHeight: textLeading.headline,
     color: "#11151f",
     pointerEvents: "none",
     backgroundColor: t.paper,

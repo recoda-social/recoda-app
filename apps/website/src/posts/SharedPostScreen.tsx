@@ -4,11 +4,13 @@ import { Avatar, AvatarFallback, AvatarImage } from "@ui-sdk/react/avatar";
 import { Button } from "@ui-sdk/react/button";
 import { defineCompound } from "compound";
 import { chatMedia, chatTokens as t } from "#/chat/tokens.stylex";
+import { corner, gap, inset, space } from "#/design/layout.stylex";
 import { motion } from "#/motion.stylex";
 import { AppShell } from "#/shell/AppShell";
 import { formatDateTime, initials, SongRow } from "./PostDetailScreen";
 import { useSharedPostScreen } from "./SharedPostContext";
 import { SharedPostProvider } from "./SharedPostProvider";
+import { textLeading, textSize } from "#/design/typography.stylex";
 
 /** ログインを促すボタン。ログインの後は、いま開いている投稿のページに戻る。 */
 function SignInButton({ children }: { children: string }) {
@@ -177,7 +179,7 @@ const styles = create({
   },
   brand: {
     display: "inline-flex",
-    gap: 8,
+    gap: gap.inline,
     alignItems: "center",
     color: "inherit",
     textDecoration: "none",
@@ -189,55 +191,52 @@ const styles = create({
   inner: {
     display: "flex",
     flexDirection: "column",
-    gap: 24,
+    gap: gap.section,
     width: "min(100%, 720px)",
-    paddingInline: {
-      default: 20,
-      [chatMedia.compact]: 14,
-    },
-    paddingTop: {
-      default: 28,
-      [chatMedia.compact]: 16,
-    },
+    paddingTop: gap.section,
+    paddingRight: `max(${inset.page}, env(safe-area-inset-right, 0px))`,
     paddingBottom: "max(48px, env(safe-area-inset-bottom, 0px))",
+    paddingLeft: `max(${inset.page}, env(safe-area-inset-left, 0px))`,
     marginBlock: 0,
     marginInline: "auto",
   },
   postCard: {
     display: "flex",
     flexDirection: "column",
-    gap: 14,
-    padding: 18,
+    gap: gap.stack,
+    padding: inset.card,
     backgroundColor: t.surface,
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 18,
+    borderRadius: corner.card,
+    cornerShape: "squircle",
   },
   postContent: {
     margin: 0,
-    fontSize: 16,
-    lineHeight: 1.7,
+    fontSize: textSize.callout,
+    lineHeight: textLeading.callout,
     color: t.text,
     wordBreak: "break-word",
     whiteSpace: "pre-wrap",
   },
   postFooter: {
     display: "flex",
-    gap: 8,
+    gap: gap.inline,
     alignItems: "center",
     justifyContent: "space-between",
-    paddingTop: 10,
+    paddingTop: gap.stack,
     borderTopColor: t.border,
     borderTopStyle: "solid",
     borderTopWidth: 1,
   },
   author: {
     display: "flex",
-    gap: 8,
+    gap: gap.inline,
     alignItems: "center",
     minWidth: 0,
-    fontSize: 13,
+    fontSize: textSize.footnote,
+    lineHeight: textLeading.footnote,
     color: t.muted,
   },
   avatar: {
@@ -248,8 +247,9 @@ const styles = create({
     width: 24,
     height: 24,
     overflow: "hidden",
-    fontSize: 11,
-    borderRadius: 9999,
+    fontSize: textSize.caption2,
+    lineHeight: textLeading.caption2,
+    borderRadius: corner.full,
   },
   avatarImg: {
     width: "100%",
@@ -258,50 +258,53 @@ const styles = create({
   },
   timestamp: {
     flexShrink: 0,
-    fontSize: 12,
+    fontSize: textSize.caption1,
     fontVariantNumeric: "tabular-nums",
+    lineHeight: textLeading.caption1,
     color: t.muted,
   },
   teaser: {
     display: "flex",
     flexDirection: "column",
-    gap: 8,
+    gap: space.px8,
     alignItems: "center",
-    paddingBlock: 24,
-    paddingInline: 18,
+    padding: inset.hero,
     textAlign: "center",
     backgroundColor: t.surface,
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 14,
+    borderRadius: corner.card,
+    cornerShape: "squircle",
   },
   teaserTitle: {
     margin: 0,
-    fontSize: 15,
+    fontSize: textSize.subheadline,
     fontWeight: 600,
+    lineHeight: textLeading.subheadline,
     textWrap: "balance",
   },
   teaserDesc: {
     margin: 0,
-    marginBottom: 6,
-    fontSize: 13,
-    lineHeight: 1.6,
+    marginBottom: space.px8,
+    fontSize: textSize.footnote,
+    lineHeight: textLeading.footnote,
     color: t.muted,
     textWrap: "pretty",
   },
   primaryBtn: {
     height: 38,
     paddingBlock: 0,
-    paddingInline: 18,
-    fontSize: 14,
+    paddingInline: space.px16,
+    fontSize: textSize.subheadline,
     fontWeight: 600,
+    lineHeight: textLeading.subheadline,
     color: t.bg,
     cursor: "pointer",
     backgroundColor: t.text,
     borderStyle: "none",
     borderWidth: 0,
-    borderRadius: 9999,
+    borderRadius: corner.full,
     transform: {
       default: null,
       ":active": {
@@ -317,17 +320,19 @@ const styles = create({
   centerBox: {
     display: "flex",
     flexDirection: "column",
-    gap: 12,
+    gap: gap.stack,
     alignItems: "center",
-    paddingBlock: 48,
-    paddingInline: 16,
-    fontSize: 14,
+    paddingBlock: space.px48,
+    paddingInline: space.px16,
+    fontSize: textSize.footnote,
+    lineHeight: textLeading.footnote,
     color: t.muted,
     textAlign: "center",
   },
   centerText: {
     margin: 0,
-    fontSize: 15,
+    fontSize: textSize.subheadline,
+    lineHeight: textLeading.subheadline,
     color: t.text,
   },
   errorText: {
@@ -335,7 +340,8 @@ const styles = create({
     color: t.danger,
   },
   textLink: {
-    fontSize: 13,
+    fontSize: textSize.footnote,
+    lineHeight: textLeading.footnote,
     color: t.muted,
   },
 });

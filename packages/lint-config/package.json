@@ -5,6 +5,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./composition": "./src/plugins/composition.ts",
+    "./directives": "./src/plugins/directives.ts",
     "./errore": "./src/plugins/errore.ts"
   },
   "scripts": {

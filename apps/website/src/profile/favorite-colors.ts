@@ -1,22 +1,7 @@
 import { create } from "@stylexjs/stylex";
-import type { FavoriteColor } from "db/constants";
+export { FAVORITE_COLOR_META } from "tokens";
 
 const DARK = "@media (prefers-color-scheme: dark)";
-
-export const FAVORITE_COLOR_META: Record<FavoriteColor, { label: string; swatch: string }> = {
-  red: { label: "赤", swatch: "#dc2626" },
-  orange: { label: "オレンジ", swatch: "#ea580c" },
-  amber: { label: "アンバー", swatch: "#d97706" },
-  lime: { label: "ライム", swatch: "#65a30d" },
-  green: { label: "緑", swatch: "#16a34a" },
-  teal: { label: "ティール", swatch: "#0d9488" },
-  sky: { label: "スカイ", swatch: "#0284c7" },
-  blue: { label: "青", swatch: "#2563eb" },
-  violet: { label: "バイオレット", swatch: "#7c3aed" },
-  pink: { label: "ピンク", swatch: "#db2777" },
-  brown: { label: "ブラウン", swatch: "#92400e" },
-  gray: { label: "グレー", swatch: "#52525b" },
-};
 
 export const favoriteAccentStyles = create({
   red: {

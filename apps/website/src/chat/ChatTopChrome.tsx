@@ -1,4 +1,5 @@
 import { create, props } from "@stylexjs/stylex";
+import { gap, space } from "#/design/layout.stylex";
 import { Link } from "@tanstack/react-router";
 import { Avatar, AvatarFallback, AvatarImage } from "@ui-sdk/react/avatar";
 
@@ -9,6 +10,7 @@ import { MiniPlayerBar } from "#/songs/MiniPlayerBar";
 import { chatMedia, chatTokens as t } from "./tokens.stylex";
 import { createCompoundContext, defineCompound } from "compound";
 import { useWritingReview } from "./use-writing-review";
+import { textLeading, textSize } from "#/design/typography.stylex";
 
 type ChatTopChromeState = {
   isHeaderHidden: boolean;
@@ -155,7 +157,7 @@ const styles = create({
     position: "static",
     zIndex: "auto",
     flexShrink: 0,
-    gap: 8,
+    gap: gap.inline,
   },
   // MiniPlayerBar も topChrome 内で背景スクロールを伴わないため、
   // 半透明＋backdrop-filter を外して topChrome と同一レイヤーで描画する。
@@ -166,20 +168,20 @@ const styles = create({
   },
   brand: {
     display: "flex",
-    gap: 8,
+    gap: gap.inline,
     alignItems: "center",
   },
   account: {
     display: "flex",
-    gap: 10,
+    gap: gap.inline,
     alignItems: "center",
   },
   profileLink: {
     display: "inline-flex",
-    gap: 8,
+    gap: gap.inline,
     alignItems: "center",
-    paddingBlock: 2,
-    paddingInline: 8,
+    paddingBlock: space.px2,
+    paddingInline: space.px8,
     color: "inherit",
     textDecoration: "none",
     backgroundColor: {
@@ -200,7 +202,8 @@ const styles = create({
     width: 24,
     height: 24,
     overflow: "hidden",
-    fontSize: 11,
+    fontSize: textSize.caption2,
+    lineHeight: textLeading.caption2,
     borderRadius: 9999,
   },
   avatarImg: {
@@ -213,7 +216,8 @@ const styles = create({
       default: "inline",
       [chatMedia.compact]: "none",
     },
-    fontSize: 13,
+    fontSize: textSize.footnote,
+    lineHeight: textLeading.footnote,
     color: t.muted,
   },
 });

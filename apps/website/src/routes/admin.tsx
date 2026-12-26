@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { AdminScreen } from "#/admin/AdminScreen";
 import { useAuth } from "#/auth/AuthContext";
 import { useProfileSwitch } from "#/profile-switch/ProfileSwitchContext";
+import { inlineTextStyle } from "#/design/inline-text-style";
 
 export const Route = createFileRoute("/admin")({
   component: AdminRoute,
@@ -20,8 +21,8 @@ function Message({ children }: { children: ReactNode }) {
       }}
     >
       <div style={{ display: "flex", flexDirection: "column", gap: 12, alignItems: "center" }}>
-        <p style={{ margin: 0, fontSize: 15 }}>{children}</p>
-        <Link to="/" style={{ fontSize: 14 }}>
+        <p style={{ margin: 0, ...inlineTextStyle("subheadline") }}>{children}</p>
+        <Link to="/" style={inlineTextStyle("subheadline")}>
           トップページへ戻る
         </Link>
       </div>
@@ -40,7 +41,7 @@ function AdminRoute() {
           minHeight: "100dvh",
           display: "grid",
           placeItems: "center",
-          fontSize: 14,
+          ...inlineTextStyle("footnote"),
           opacity: 0.7,
         }}
       >

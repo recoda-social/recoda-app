@@ -21,6 +21,8 @@ import type { LocalSimilarPort } from "./posts/routes.ts";
 import { createReportsRoutes } from "./reports/routes.ts";
 import { createMusicRoutes } from "./songs/routes.ts";
 import { createUsersRoutes } from "./users/routes.ts";
+import { createWellKnownRoutes } from "./well-known/routes.ts";
+import type { WellKnownConfig } from "./well-known/routes.ts";
 
 export type ApiDeps = {
   db: Database;
@@ -35,6 +37,8 @@ export type ApiDeps = {
   localSimilar: LocalSimilarPort;
   /** 静的アセット（SPA の index.html）を読む。投稿のページにリンクプレビューを入れるのに使う。 */
   assets: { fetch: (request: Request) => Promise<Response> };
+  /** Universal Links / App Links 配信用のチーム ID・証明書フィンガープリント。 */
+  wellKnown?: WellKnownConfig;
 };
 
 /**
@@ -58,6 +62,7 @@ export function createApp(deps: ApiDeps) {
       // 公式の Hono 連携ガイドに従い、すべてのメソッドを渡す（メソッドの検証は Better Auth が行う）。
       // 下の sessionMiddleware より前に置くので、/api/auth/* ではセッションを二重に読まない。
       .all("/api/auth/*", (c) => deps.auth.handler(c.req.raw))
+      .route("/.well-known", createWellKnownRoutes(deps.wellKnown))
       .use("/api/*", createSessionMiddleware({ getSession: deps.auth.getSession }))
       // 管理者が代理のプロフィールに切り替えていれば、この後の c.var.user をそのプロフィールにする（ADR 0029）。
       .use("/api/*", createActingProfileMiddleware({ db: deps.db }))

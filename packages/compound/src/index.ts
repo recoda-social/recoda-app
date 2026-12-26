@@ -34,9 +34,7 @@ export type NotFunction =
  * meta（ref、ライブラリのインスタンス、固定の設定）は縛らない。
  */
 type ContextValueContract<Value extends ContextValueShape> = {
-  // 外から来る値の辞書ではなく、state の各キーに「関数でない」という制約をかけるための型なので、値が和でよい。
-  // oxlint-disable-next-line quality/no-unsafe-dictionary-type
-  state: Record<keyof Value["state"], NotFunction>;
+  state: { [Key in keyof Value["state"]]: Value["state"][Key] & NotFunction };
   actions: { [Key in keyof Value["actions"]]: (...args: never) => void };
   meta: object;
 };

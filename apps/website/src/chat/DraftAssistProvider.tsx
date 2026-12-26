@@ -1,14 +1,13 @@
-import { useCallback } from "react";
 import type { ReactNode } from "react";
 import { useChat } from "./ChatContext";
 import { DraftAssistContext } from "./DraftAssistContext";
+import { requestDraftAssistPopup } from "./draft-assist-request";
 import { useDraftAssistLifecycle } from "./use-draft-assist-lifecycle";
 import {
   MAX_ASSIST_SHOWN,
   MIN_EVAL_TEXT_LENGTH,
   useDraftAssistPopup,
 } from "./use-draft-assist-popup";
-import { useDraftAssistRequest } from "./use-draft-assist-request";
 import { useEmptyHints } from "./use-empty-hints";
 
 export function DraftAssistProvider({ children }: { children: ReactNode }) {
@@ -16,8 +15,8 @@ export function DraftAssistProvider({ children }: { children: ReactNode }) {
   const { selectedSong, draft, menuOpen, lastSubmission } = chatState;
 
   const popup = useDraftAssistPopup();
-  const { sessionRef } = popup;
-  const getSessionId = useCallback(() => sessionRef.current.id, [sessionRef]);
+  const { getSession } = popup;
+  const getSessionId = () => getSession().id;
   const emptyHints = useEmptyHints({ getSessionId, textareaRef: chatMeta.textareaRef });
 
   useDraftAssistLifecycle({
@@ -28,7 +27,7 @@ export function DraftAssistProvider({ children }: { children: ReactNode }) {
     resetEmptyHints: emptyHints.resetEmptyHints,
   });
 
-  const requestAssist = useDraftAssistRequest({ popup, selectedSong, draft, menuOpen });
+  const requestAssist = () => requestDraftAssistPopup({ popup, selectedSong, draft, menuOpen });
 
   const remainingCount = Math.max(0, MAX_ASSIST_SHOWN - popup.shownCount);
   const canRequestAssist =

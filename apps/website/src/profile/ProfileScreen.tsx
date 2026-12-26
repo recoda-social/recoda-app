@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import { chatMedia, chatTokens as t } from "#/chat/tokens.stylex";
 import type { Me } from "#/lib/auth";
+import { corner, gap, inset, space } from "#/design/layout.stylex";
 import { motion } from "#/motion.stylex";
 import { TopbarProfileSwitch } from "#/profile-switch/ProfileSwitch";
 import { AppShell } from "#/shell/AppShell";
@@ -21,6 +22,7 @@ import { ProfileHero } from "./ProfileHero";
 import { ProfilePostsPanel } from "./ProfilePostsPanel";
 import { ProfileProvider } from "./ProfileProvider";
 import { AppToasts } from "#/shell/AppToasts";
+import { textLeading, textSize } from "#/design/typography.stylex";
 
 function ProfileTab({ value, children }: { value: string; children: ReactNode }) {
   return (
@@ -134,26 +136,27 @@ const styles = create({
   },
   leftNav: {
     display: "flex",
-    gap: 12,
+    gap: gap.stack,
     alignItems: "center",
   },
   rightNav: {
     display: "flex",
-    gap: 8,
+    gap: gap.inline,
     alignItems: "center",
   },
   backBtn: {
     display: "inline-flex",
-    gap: 6,
+    gap: gap.tight,
     alignItems: "center",
     height: {
       default: 30,
       [chatMedia.compact]: 28,
     },
     paddingBlock: 0,
-    paddingInline: 10,
-    fontSize: 13,
+    paddingInline: space.px12,
+    fontSize: textSize.footnote,
     fontWeight: 500,
+    lineHeight: textLeading.footnote,
     color: t.text,
     textDecoration: "none",
     cursor: "pointer",
@@ -167,7 +170,8 @@ const styles = create({
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 8,
+    borderRadius: corner.controlSmall,
+    cornerShape: "squircle",
     transform: {
       default: null,
       ":active": {
@@ -182,7 +186,7 @@ const styles = create({
   },
   brand: {
     display: "inline-flex",
-    gap: 8,
+    gap: gap.inline,
     alignItems: "center",
     color: t.text,
     textDecoration: "none",
@@ -200,49 +204,42 @@ const styles = create({
   inner: {
     display: "flex",
     flexDirection: "column",
-    gap: 24,
+    gap: gap.section,
     width: "min(100%, 760px)",
-    paddingTop: {
-      default: 28,
-      [chatMedia.compact]: 16,
-    },
-    paddingRight: {
-      default: "max(16px, env(safe-area-inset-right, 0px))",
-      [chatMedia.compact]: "max(12px, env(safe-area-inset-right, 0px))",
-    },
+    // 画面の端の余白。上は見出しの枠（inset.hero）、左右はほかの画面と同じ inset.page にする。
+    paddingTop: inset.hero,
+    paddingRight: `max(${inset.page}, env(safe-area-inset-right, 0px))`,
     paddingBottom: {
       default: "max(48px, env(safe-area-inset-bottom, 0px))",
       [chatMedia.compact]: "max(32px, env(safe-area-inset-bottom, 0px))",
     },
-    paddingLeft: {
-      default: "max(16px, env(safe-area-inset-left, 0px))",
-      [chatMedia.compact]: "max(12px, env(safe-area-inset-left, 0px))",
-    },
+    paddingLeft: `max(${inset.page}, env(safe-area-inset-left, 0px))`,
     marginBlock: 0,
     marginInline: "auto",
   },
   errorBanner: {
-    paddingBlock: 12,
-    paddingInline: 14,
+    padding: inset.compact,
     margin: 0,
-    fontSize: 13,
+    fontSize: textSize.footnote,
+    lineHeight: textLeading.footnote,
     color: t.danger,
     backgroundColor: t.surface,
     borderColor: t.danger,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: corner.control,
+    cornerShape: "squircle",
   },
   tabs: {
     display: "flex",
     flexDirection: "column",
-    gap: 18,
+    gap: gap.group,
   },
   tabsList: {
     position: "relative",
     display: "flex",
-    gap: 4,
-    paddingBottom: 2,
+    gap: gap.tight,
+    paddingBottom: space.px2,
     borderBottomColor: t.border,
     borderBottomStyle: "solid",
     borderBottomWidth: 1,
@@ -251,15 +248,14 @@ const styles = create({
     position: "relative",
     height: 38,
     paddingBlock: 0,
+    // 高さ 38px なので左右は 16。幅 540px 以下では 3 つのタブを 1 行に収めるため 12 に詰める。
     paddingInline: {
-      default: 14,
-      [chatMedia.compact]: 10,
+      default: space.px16,
+      [chatMedia.compact]: space.px12,
     },
-    fontSize: {
-      default: 14,
-      [chatMedia.compact]: 13,
-    },
+    fontSize: textSize.footnote,
     fontWeight: 500,
+    lineHeight: textLeading.footnote,
     color: {
       default: t.muted,
       ":hover": {
@@ -271,7 +267,8 @@ const styles = create({
     backgroundColor: "transparent",
     borderStyle: "none",
     borderWidth: 0,
-    borderRadius: 8,
+    borderRadius: corner.control,
+    cornerShape: "squircle",
     transition: "color 150ms ease",
   },
   tabSelected: {

@@ -37,7 +37,7 @@ export interface DraftAssistPopupController {
   visible: boolean;
   isLoading: boolean;
   shownCount: number;
-  sessionRef: RefObject<SessionState>;
+  getSession: () => SessionState;
   abortRef: RefObject<AbortController | null>;
   setIsLoading: (isLoading: boolean) => void;
   abortInFlight: () => void;
@@ -55,8 +55,15 @@ export function useDraftAssistPopup(): DraftAssistPopupController {
   const [isLoading, setIsLoading] = useState(false);
   const [shownCount, setShownCount] = useState(0);
 
-  const sessionRef = useRef<SessionState>(createSession());
+  const sessionRef = useRef<SessionState | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+
+  const getSession = useCallback((): SessionState => {
+    if (sessionRef.current === null) {
+      sessionRef.current = createSession();
+    }
+    return sessionRef.current;
+  }, []);
 
   const abortInFlight = useCallback(() => {
     if (abortRef.current) {
@@ -79,6 +86,7 @@ export function useDraftAssistPopup(): DraftAssistPopupController {
   const flushAbandonedIfNeeded = useCallback((keepalive: boolean) => {
     const session = sessionRef.current;
     if (
+      !session ||
       session.submitted ||
       session.abandonedLogged ||
       session.shownCount === 0 ||
@@ -103,7 +111,7 @@ export function useDraftAssistPopup(): DraftAssistPopupController {
 
   const showPopup = useCallback(
     (popupId: AssistPopupId, charCountAtShown: number, modelVersion?: string) => {
-      const session = sessionRef.current;
+      const session = getSession();
       if (session.shownCount >= MAX_ASSIST_SHOWN) {
         return;
       }
@@ -134,7 +142,7 @@ export function useDraftAssistPopup(): DraftAssistPopupController {
         modelVersion,
       });
     },
-    [],
+    [getSession],
   );
 
   const dismiss = useCallback(
@@ -142,7 +150,7 @@ export function useDraftAssistPopup(): DraftAssistPopupController {
       if (activePopup) {
         sendDraftAssistEvent({
           event: "assist_dismissed",
-          draftSessionId: sessionRef.current.id,
+          draftSessionId: getSession().id,
           popupId: activePopup.id,
           messageAngle: activePopup.item.angle,
           method,
@@ -150,7 +158,7 @@ export function useDraftAssistPopup(): DraftAssistPopupController {
       }
       hideImmediately();
     },
-    [activePopup, hideImmediately],
+    [activePopup, getSession, hideImmediately],
   );
 
   return {
@@ -158,7 +166,7 @@ export function useDraftAssistPopup(): DraftAssistPopupController {
     visible,
     isLoading,
     shownCount,
-    sessionRef,
+    getSession,
     abortRef,
     setIsLoading,
     abortInFlight,

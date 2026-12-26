@@ -12,11 +12,18 @@ import {
   simulateLocalSimilarPosts,
 } from "./posts/local-similar.ts";
 
+function hasRun(value: unknown): value is { run: RunAiFn } {
+  return (
+    typeof value === "object" && value !== null && "run" in value && typeof value.run === "function"
+  );
+}
+
 // Workers AI の型定義に未登録のモデル（@cf/cloudflare/clef-flash 等）を呼ぶためのブリッジ。
-function runCustomAiModel(ai: typeof env.AI): RunAiFn {
-  const raw: unknown = ai;
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-  return (model, payload) => (raw as { run: RunAiFn }).run(model, payload);
+function runCustomAiModel(ai: unknown): RunAiFn {
+  return (model, payload) =>
+    hasRun(ai)
+      ? ai.run(model, payload)
+      : Promise.reject(new Error("Workers AI のバインディングに run がありません"));
 }
 
 // 機能ごとのルート・ランタイムをここで 1 回だけ組み立て、同じ isolate のリクエストで使い回す（ADR 0003 / 0011）。
@@ -47,6 +54,13 @@ const app = createApp({
     simulate: simulateLocalSimilarPosts,
   },
   assets: env.ASSETS,
+  wellKnown: {
+    appleTeamId: process.env.APPLE_TEAM_ID,
+    androidSha256Fingerprints: (process.env.ANDROID_SHA256_CERT_FINGERPRINTS ?? "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean),
+  },
 });
 
 const runScheduled = createScheduledHandler({ db });
