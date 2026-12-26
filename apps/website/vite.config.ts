@@ -110,6 +110,12 @@ const config = defineConfig(({ mode }) => {
         trace: "retain-on-failure",
       },
     },
+    optimizeDeps: {
+      // @stylexjs/unplugin は dev で、変換したファイルの import を ctx.load で読み込む。@stylexjs/stylex を事前バンドルすると、
+      // その読み込みは事前バンドルの完了を待ち、事前バンドルはクロール（全ファイルの変換）の完了を待つので、互いに待って止まる。
+      // キャッシュが無い起動（lockfile の変更後など）でだけ起き、ページがずっと読み込み中になる。事前バンドルから外して避ける。
+      exclude: ["@stylexjs/stylex"],
+    },
     server: {
       // 起動直後に入口とルートを変換しておき、最初にページを開いたときの待ち時間を減らす。
       warmup: { clientFiles: ["./src/main.tsx", "./src/routes/*.tsx"] },

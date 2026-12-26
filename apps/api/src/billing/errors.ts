@@ -9,3 +9,8 @@ export class SubscriptionCancelError extends createTaggedError({
   name: "SubscriptionCancelError",
   message: "Stripe のサブスクリプション $stripeSubscriptionId を解約できませんでした",
 }) {}
+
+export class IapWebhookError extends createTaggedError({
+  name: "IapWebhookError",
+  message: "IAP サブスクリプションの同期に失敗しました",
+}) {}

@@ -1,10 +1,11 @@
 import { create, keyframes, props } from "@stylexjs/stylex";
-import { useEffect, useEffectEvent, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useEffectEvent, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { BudouxText } from "#/landing/BudouxText";
 import { artworkUrl } from "#/lib/musickit";
 import { chatTokens as t } from "#/chat/tokens.stylex";
 import { defineCompound } from "compound";
+import { radius, space } from "#/design/layout.stylex";
 import { motion } from "#/motion.stylex";
 import { FALLBACK_COLORS } from "./reel-posts";
 import type { ReelPost, ReelSession } from "./reel-posts";
@@ -13,6 +14,7 @@ import { ReelViewContext, useReelView } from "./ReelViewContext";
 import { useReelLike } from "./use-reel-like";
 import { useActiveSlide, usePagedScroll } from "./use-reel-scroll";
 import { useReducedMotion } from "./use-reduced-motion";
+import { textLeading, textSize } from "#/design/typography.stylex";
 
 const REDUCED = "@media (prefers-reduced-motion: reduce)";
 
@@ -128,12 +130,13 @@ function PosterReelCount() {
   return <span {...props(styles.count)}>{`${active + 1} / ${posts.length}`}</span>;
 }
 
+const getServerAudioMuted = () => false;
+
 function PosterReelMuteButton() {
   const { audio } = useReel().meta;
-  const muted = useSyncExternalStore(
-    (fn) => audio.subscribe(fn),
-    () => audio.isMuted(),
-  );
+  const subscribe = useCallback((fn: () => void) => audio.subscribe(fn), [audio]);
+  const getSnapshot = useCallback(() => audio.isMuted(), [audio]);
+  const muted = useSyncExternalStore(subscribe, getSnapshot, getServerAudioMuted);
   return (
     <button
       type="button"
@@ -352,8 +355,9 @@ const styles = create({
   chrome: {
     position: "absolute",
     top: "calc(env(safe-area-inset-top) + 12px)",
-    right: 12,
-    left: 12,
+    // 発見の画面の上のボタンと同じく、左右の端から 16px に置く。
+    right: space.px16,
+    left: space.px16,
     zIndex: 5,
     display: "grid",
     gridTemplateColumns: "40px 1fr 40px",
@@ -372,21 +376,22 @@ const styles = create({
     cursor: "pointer",
     backgroundColor: "color-mix(in srgb, currentColor 12%, transparent)",
     borderStyle: "none",
-    borderRadius: 9999,
+    borderRadius: radius.full,
     transform: { default: null, ":active": "scale(0.94)" },
     transition: `transform 160ms ${motion.easeOut}`,
   },
   count: {
-    fontSize: 13,
+    fontSize: textSize.footnote,
     fontWeight: 600,
     fontVariantNumeric: "tabular-nums",
+    lineHeight: textLeading.footnote,
     textAlign: "center",
     opacity: 0.85,
   },
   body: {
     display: "flex",
     flexDirection: "column",
-    gap: 20,
+    gap: space.px20,
     width: "min(100% - 48px, 560px)",
   },
   sticker: {
@@ -395,7 +400,8 @@ const styles = create({
     borderColor: "currentColor",
     borderStyle: "solid",
     borderWidth: 4,
-    borderRadius: 4,
+    borderRadius: radius.r4,
+    cornerShape: "squircle",
     boxShadow: "6px 6px 0 currentColor",
     rotate: "-4deg",
   },
@@ -437,12 +443,12 @@ const styles = create({
   },
   foot: {
     display: "flex",
-    gap: 12,
+    gap: space.px12,
     alignItems: "end",
     justifyContent: "space-between",
-    paddingTop: 14,
+    paddingTop: space.px12,
     // 右下のいいねの列と重ならないよう、右で止める。
-    marginRight: 44,
+    marginRight: space.px40,
     borderTopColor: "currentColor",
     borderTopStyle: "solid",
     borderTopWidth: 3,
@@ -455,22 +461,26 @@ const styles = create({
   songTitle: {
     overflow: "hidden",
     textOverflow: "ellipsis",
-    fontSize: 15,
+    fontSize: textSize.subheadline,
+    lineHeight: textLeading.subheadline,
     whiteSpace: "nowrap",
   },
   songArtist: {
-    fontSize: 12,
+    fontSize: textSize.caption1,
     fontWeight: 600,
+    lineHeight: textLeading.caption1,
     opacity: 0.75,
   },
   author: {
     flexShrink: 0,
-    fontSize: 13,
+    fontSize: textSize.footnote,
     fontWeight: 800,
+    lineHeight: textLeading.footnote,
   },
   actions: {
     position: "absolute",
-    right: 4,
+    // いいねの列の中心を、右上のミュートのボタンの中心（端から 36px）にそろえる。
+    right: space.px12,
     bottom: "calc(env(safe-area-inset-bottom) + 24px)",
     display: "flex",
     flexDirection: "column",
@@ -486,24 +496,27 @@ const styles = create({
     cursor: "pointer",
     backgroundColor: "transparent",
     borderStyle: "none",
-    borderRadius: 9999,
+    borderRadius: radius.full,
     transform: { default: null, ":active": "scale(0.9)" },
     transition: `transform 160ms ${motion.easeOut}`,
   },
   actionCount: {
-    marginTop: -6,
-    fontSize: 11,
+    // アイコンの下の余白を詰め、数とアイコンのすき間を 4px にする。
+    marginTop: -8,
+    fontSize: textSize.caption2,
     fontWeight: 700,
     fontVariantNumeric: "tabular-nums",
+    lineHeight: textLeading.caption2,
   },
   hint: {
     position: "absolute",
     right: 0,
-    bottom: "calc(env(safe-area-inset-bottom) + 20px)",
+    bottom: "calc(env(safe-area-inset-bottom) + 24px)",
     left: 0,
     margin: 0,
-    fontSize: 13,
+    fontSize: textSize.footnote,
     fontWeight: 600,
+    lineHeight: textLeading.footnote,
     textAlign: "center",
     pointerEvents: "none",
     opacity: 0.8,
@@ -517,7 +530,7 @@ const styles = create({
     width: 10,
     height: 10,
     marginInline: "auto",
-    marginTop: 8,
+    marginTop: space.px8,
     borderRightColor: "currentColor",
     borderRightStyle: "solid",
     borderRightWidth: 2,

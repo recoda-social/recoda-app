@@ -24,9 +24,13 @@ export default defineConfig({
     ignorePatterns: [
       ".agents/**",
       ".claude/**",
+      ".goose/**",
+      ".zencoder/**",
       "**/migrations/**/snapshot.json",
       "**/routeTree.gen.ts",
-      "apps/website/src/discover/blindCd/**",
+      "apps/mobile/.expo/**",
+      "apps/mobile/ios/**",
+      "apps/mobile/android/**",
     ],
   },
   // run.cache は設定せず、Vite+ の既定（package.json のスクリプトはキャッシュしない）にしている。
@@ -48,8 +52,12 @@ export default defineConfig({
       ...(cloudflare.ignorePatterns ?? []),
       ".agents/**",
       ".claude/**",
+      ".goose/**",
+      ".zencoder/**",
       "**/routeTree.gen.ts",
-      "apps/website/src/discover/blindCd/**",
+      "apps/mobile/.expo/**",
+      "apps/mobile/ios/**",
+      "apps/mobile/android/**",
     ],
     jsPlugins: [
       ...(cloudflare.jsPlugins ?? []),
@@ -61,8 +69,43 @@ export default defineConfig({
       ...(cloudflare.overrides ?? []),
       ...compoundPackageOverrides,
       ...reactAppOverrides({ src: "apps/website/src", entryFiles: ["apps/website/src/main.tsx"] }),
+      ...reactAppOverrides({
+        src: "apps/mobile/src",
+        entryFiles: ["apps/mobile/src/app/_layout.tsx"],
+      }),
+      ...reactAppOverrides({
+        src: "packages/app-core/src",
+        entryFiles: ["packages/app-core/src/query.ts"],
+      }),
       {
-        files: ["**/scripts/**", "apps/api/src/lib/log.ts"],
+        files: ["packages/app-core/src/query.ts"],
+        rules: {
+          "errore/no-exceptions": "off",
+          "errore/wrap-query-fn": "off",
+          "errore/wrap-api-call": "off",
+          "errore/wrap-mutate-async": "off",
+        },
+      },
+      {
+        files: ["apps/mobile/**/*.{ts,tsx,js}", "packages/**/*.{ts,tsx,js}"],
+        rules: {
+          "@stylexjs/valid-styles": "off",
+          "@stylexjs/no-unused": "off",
+          "@stylexjs/no-legacy-contextual-styles": "off",
+          "@stylexjs/enforce-extension": "off",
+          "@stylexjs/valid-shorthands": "off",
+          "@stylexjs/sort-keys": "off",
+        },
+      },
+      {
+        files: ["apps/mobile/babel.config.js", "apps/mobile/metro.config.js"],
+        rules: {
+          "typescript/no-require-imports": "off",
+          "no-undef": "off",
+        },
+      },
+      {
+        files: ["**/scripts/**", "apps/api/src/lib/log.ts", "apps/mobile/src/lib/log.ts"],
         rules: {
           "no-console": "off",
         },
@@ -73,6 +116,7 @@ export default defineConfig({
       "@nkzw/no-instanceof": "off",
       ...reactRules,
       "vite-plus/prefer-vite-plus-imports": "error",
+      "directives/no-console-disable": "error",
       // StyleX の公式の例（examples/example-vite-react の eslint.config.js）と同じルール。
       "@stylexjs/valid-styles": "error",
       "@stylexjs/no-unused": "error",

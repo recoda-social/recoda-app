@@ -132,6 +132,13 @@ function subscribeMusicKitEvents(
   music.addEventListener("playbackStateDidChange", onStateChange);
   music.addEventListener("playbackTimeDidChange", onTimeChange);
   music.addEventListener("mediaPlaybackError", onPlaybackError);
+
+  return () => {
+    music.removeEventListener("authorizationStatusDidChange", onAuthChange);
+    music.removeEventListener("playbackStateDidChange", onStateChange);
+    music.removeEventListener("playbackTimeDidChange", onTimeChange);
+    music.removeEventListener("mediaPlaybackError", onPlaybackError);
+  };
 }
 
 /**
@@ -146,6 +153,7 @@ export function useAppleMusicConnection({
   setters: PlaybackSetters;
 }) {
   const boundMusicRef = useRef<MusicKitInstance | null>(null);
+  const unsubscribeRef = useRef<(() => void) | null>(null);
   const [isAppleMusicAuthorized, setIsAppleMusicAuthorized] = useState(false);
   const [isAuthorizingAppleMusic, setIsAuthorizingAppleMusic] = useState(false);
   const { setError, resetPlayback } = setters;
@@ -157,17 +165,25 @@ export function useAppleMusicConnection({
       if (boundMusicRef.current === music) {
         return;
       }
+      unsubscribeRef.current?.();
       boundMusicRef.current = music;
       setIsAppleMusicAuthorized(Boolean(music.isAuthorized));
-      subscribeMusicKitEvents(music, { modeRef, setters, setIsAppleMusicAuthorized });
+      unsubscribeRef.current = subscribeMusicKitEvents(music, {
+        modeRef,
+        setters,
+        setIsAppleMusicAuthorized,
+      });
     },
     [modeRef, setters],
   );
 
   useEffect(() => {
     return () => {
+      unsubscribeRef.current?.();
+      unsubscribeRef.current = null;
       // MusicKit が未再生のまま stop() で例外を出すことがあるため、失敗は無視する
       tryFn(() => boundMusicRef.current?.stop());
+      boundMusicRef.current = null;
     };
   }, []);
 

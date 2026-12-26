@@ -3,32 +3,43 @@ import { tryFn } from "errore";
 import { useEffect, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent, RefObject } from "react";
 import {
+  BLIND_CD_CAMERA_FOV,
+  BLIND_CD_PEEL_COMMIT_THRESHOLD,
+  BLIND_CD_TONE_MAPPING_EXPOSURE,
+  addBlindCdStudioLights,
+  computeBlindCdCameraPlacement,
+  computeBlindCdSealPeel,
+  createBlindCDAsset,
+  createBlindCdTiltState,
+  hitTestBlindCdSealArea,
+  hitTestBlindCdSurface,
+  setBlindCdDeviceAngles,
+  stepBlindCdTilt,
+} from "app-core/blind-cd-asset";
+import type {
+  BlindCDAssetInstance,
+  BlindCdPointerRatio,
+  BlindCdTiltState,
+} from "app-core/blind-cd-asset";
+import { createGlslCaseMaterials } from "app-core/blind-cd-asset-glsl";
+import {
   ACESFilmicToneMapping,
-  DirectionalLight,
-  HemisphereLight,
   PerspectiveCamera,
-  PointLight,
-  Raycaster,
   Scene,
   SRGBColorSpace,
-  Vector2,
   WebGLRenderer,
 } from "three";
 import { artworkUrl } from "#/lib/musickit";
 import type { PostView } from "#/lib/posts";
 import { useReducedMotion } from "#/reel/use-reduced-motion";
+import { domBlindCdTextures, loadImage } from "./blind-cd-dom-textures";
 import { postToBlindCDProps } from "./blind-cd-props";
+import { requestDeviceTiltPermission, subscribeDeviceTilt } from "./blind-cd-device-tilt";
 import { blindCdSfx } from "./blind-cd-sfx";
 import type { BlindCdSurface } from "./blind-cd-sfx";
-import { createBlindCDAsset, loadImage } from "./blindCd/createBlindCDAsset";
-import type { BlindCDAssetInstance } from "./blindCd/createBlindCDAsset";
 import { useDiscover } from "./DiscoverContext";
 
 const ENVELOPE_BASE_URL = "/assets/envelope_blank_sticker.jpg";
-const CAMERA_FOV = 36;
-const TAN_HALF_FOV = Math.tan(((CAMERA_FOV / 2) * Math.PI) / 180);
-const PEEL_DRAG_DISTANCE_PX = 140;
-const PEEL_COMMIT_THRESHOLD = 0.42;
 
 let envelopeBaseImgPromise: Promise<HTMLImageElement | null> | null = null;
 
@@ -41,135 +52,18 @@ type StageAnimState = {
   unsealed: boolean;
   playing: boolean;
   reducedMotion: boolean;
-  pointerX: number;
-  pointerY: number;
-  velX: number;
-  velY: number;
-  targetPointerX: number;
-  targetPointerY: number;
-  touching: boolean;
+  tilt: BlindCdTiltState;
 };
 
 type StageStatus = "loading" | "ready" | "error";
 
 type SceneHandle = {
-  asset: BlindCDAssetInstance;
+  asset: BlindCDAssetInstance<HTMLImageElement>;
   camera: PerspectiveCamera;
 };
 
-const SNAPSHOT_CAMERA_Z = 5.8;
-
-/**
- * フォーカス時の縦長キャンバスでも、未開封時はリストのスナップショット（正方形・FOV 36°・z=5.8）と
- * 遠近感・端の膨らみまで 100% 同一の投影になるよう FOV とカメラ位置を計算する。
- */
-function computeCameraPlacement(width: number, height: number, unsealed: boolean) {
-  const safeW = Math.max(1, width);
-  const safeH = Math.max(1, height);
-  const aspect = Math.max(0.35, safeW / safeH);
-  const listSize = Math.max(1, Math.min(safeW * 0.98, 460));
-  const tanHalfFov = TAN_HALF_FOV * (safeH / listSize);
-  const fov = (2 * Math.atan(tanHalfFov) * 180) / Math.PI;
-
-  if (!unsealed) {
-    return {
-      fov,
-      y: 0.06,
-      z: SNAPSHOT_CAMERA_Z,
-    };
-  }
-  // 開封後は CD カバー（上）と封筒の感想全体（下）が一回り大きく収まる距離にする
-  const requiredHeight = 6.55;
-  const requiredWidth = 3.72;
-  const zForHeight = requiredHeight / (2 * tanHalfFov);
-  const zForWidth = requiredWidth / (2 * tanHalfFov * aspect);
-  return {
-    fov,
-    y: -0.14,
-    z: Math.min(18, Math.max(zForHeight, zForWidth)),
-  };
-}
-
-/**
- * 3D レイキャストで可視メッシュ（非表示の再生機などを除外）から触れている面と素材を判別する。
- */
-function hitTestCdSurface(
-  clientX: number,
-  clientY: number,
-  rect: DOMRect,
-  handle: SceneHandle | null,
-  unsealed: boolean,
-): BlindCdSurface | null {
-  if (!handle) {
-    return null;
-  }
-  const ndcX = ((clientX - rect.left) / rect.width) * 2 - 1;
-  const ndcY = -((clientY - rect.top) / rect.height) * 2 + 1;
-  const raycaster = new Raycaster();
-  raycaster.setFromCamera(new Vector2(ndcX, ndcY), handle.camera);
-  // Three.js の Raycaster は visible=false のオブジェクトにも当たるため、可視の封筒・ケースのみ対象にする
-  const targets = unsealed
-    ? [handle.asset.envelopeGroup, handle.asset.jewelCaseGroup]
-    : [handle.asset.envelopeGroup];
-  const hits = raycaster.intersectObjects(targets, true).filter((hit) => {
-    let cur = hit.object;
-    while (cur) {
-      if (!cur.visible) {
-        return false;
-      }
-      if (!cur.parent) {
-        break;
-      }
-      cur = cur.parent;
-    }
-    return true;
-  });
-  const first = hits[0];
-  if (!first) {
-    return null;
-  }
-  const name = first.object.name;
-  if (name === "EnvelopeFront" && first.uv) {
-    // 封筒前面の中央に貼られた感想シート領域（滑らかなマット紙）と周囲のクラフト紙を UV で判別
-    if (first.uv.x >= 0.16 && first.uv.x <= 0.84 && first.uv.y >= 0.1 && first.uv.y <= 0.74) {
-      return "sheet";
-    }
-    return "kraft";
-  }
-  if (name === "EnvelopeBack" || name === "SealStickerFront" || name === "SealStickerGlue") {
-    return "kraft";
-  }
-  return "plastic";
-}
-
-function hitTestSealArea(
-  clientX: number,
-  clientY: number,
-  rect: DOMRect,
-  handle: SceneHandle | null,
-): boolean {
-  if (!handle) {
-    return false;
-  }
-  const ndcX = ((clientX - rect.left) / rect.width) * 2 - 1;
-  const ndcY = -((clientY - rect.top) / rect.height) * 2 + 1;
-  const raycaster = new Raycaster();
-  raycaster.setFromCamera(new Vector2(ndcX, ndcY), handle.camera);
-
-  // 1. 封緘シール自体への直接ヒット
-  if (raycaster.intersectObjects(handle.asset.sealGroup.children, true).length > 0) {
-    return true;
-  }
-  // 2. 指で掴みやすいよう、封筒上端中央のシール周辺もヒット対象にする
-  const envHits = raycaster.intersectObjects(handle.asset.envelopeGroup.children, true);
-  const first = envHits[0];
-  if (first) {
-    const localPt = handle.asset.envelopeGroup.worldToLocal(first.point.clone());
-    if (Math.abs(localPt.x) <= 0.72 && localPt.y >= 0.85) {
-      return true;
-    }
-  }
-  return false;
+function pointerRatio(clientX: number, clientY: number, rect: DOMRect): BlindCdPointerRatio {
+  return { x: (clientX - rect.left) / rect.width, y: (clientY - rect.top) / rect.height };
 }
 
 function mountBlindCdScene({
@@ -187,7 +81,7 @@ function mountBlindCdScene({
 }) {
   let cancelled = false;
   let rafId = 0;
-  let asset: BlindCDAssetInstance | null = null;
+  let asset: BlindCDAssetInstance<HTMLImageElement> | null = null;
   let renderer: WebGLRenderer | null = null;
   let resizeObserver: ResizeObserver | null = null;
   let canvas: HTMLCanvasElement | null = null;
@@ -215,7 +109,14 @@ function mountBlindCdScene({
     }
 
     const cdProps = postToBlindCDProps(post, null);
-    const createdAsset = tryFn(() => createBlindCDAsset(envBaseImg, cdProps));
+    const createdAsset = tryFn(() =>
+      createBlindCDAsset({
+        textures: domBlindCdTextures,
+        envelopeBaseImage: envBaseImg,
+        props: cdProps,
+        createCaseMaterials: createGlslCaseMaterials,
+      }),
+    );
     if (createdAsset instanceof Error) {
       createdRenderer.dispose();
       onStatus("error");
@@ -231,27 +132,13 @@ function mountBlindCdScene({
 
     renderer.outputColorSpace = SRGBColorSpace;
     renderer.toneMapping = ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.18;
+    renderer.toneMappingExposure = BLIND_CD_TONE_MAPPING_EXPOSURE;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 
     const scene = new Scene();
-    const camera = new PerspectiveCamera(CAMERA_FOV, 1, 0.5, 60);
+    const camera = new PerspectiveCamera(BLIND_CD_CAMERA_FOV, 1, 0.5, 60);
     handleRef.current = { asset, camera };
-
-    // 柔らかなギャラリー調のスタジオ照明（温かな光で全体を均一に包む）
-    scene.add(new HemisphereLight(0xff_fa_f2, 0x5c_4a_46, 1.55));
-    const keyLight = new DirectionalLight(0xff_f6_e8, 1.45);
-    keyLight.position.set(2.8, 4.8, 7.2);
-    scene.add(keyLight);
-    const fillLight = new DirectionalLight(0xf6_ef_e6, 0.95);
-    fillLight.position.set(-4.5, 1.8, 5.5);
-    scene.add(fillLight);
-    const rimLight = new DirectionalLight(0xff_e4_c4, 0.7);
-    rimLight.position.set(1.5, 3.2, -5.0);
-    scene.add(rimLight);
-    const lampLight = new PointLight(0xff_f2_df, 1.0, 18, 1.5);
-    lampLight.position.set(0, 1.6, 5.2);
-    scene.add(lampLight);
+    addBlindCdStudioLights(scene);
 
     scene.add(asset.root);
 
@@ -271,20 +158,23 @@ function mountBlindCdScene({
       const w = Math.max(1, container.clientWidth);
       const h = Math.max(1, container.clientHeight);
       camera.aspect = w / h;
-      const placement = computeCameraPlacement(w, h, stateRef.current.unsealed);
+      const placement = computeBlindCdCameraPlacement(w, h, stateRef.current.unsealed);
       camera.fov = placement.fov;
       camTargetY = placement.y;
       camTargetZ = placement.z;
       camera.position.set(0, camTargetY, camTargetZ);
       camera.updateProjectionMatrix();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      renderer.setPixelRatio(dpr);
       renderer.setSize(w, h, false);
+      asset?.setRefractionSize(w, h, dpr);
     };
     updateSize();
 
     // 初回の 3D フレームを正面 (0,0,0) で描画し終えてから ready を通知し、ゴースト画像からの切替グリッチを防ぐ
     asset.root.rotation.set(0, 0, 0);
     asset.update(0);
-    renderer.render(scene, camera);
+    asset.renderWithRefraction(renderer, scene, camera);
 
     resizeObserver = new ResizeObserver(updateSize);
     resizeObserver.observe(container);
@@ -299,11 +189,16 @@ function mountBlindCdScene({
       });
     }
 
+    let warmedUp = stateRef.current.unsealed;
     const mountStart = performance.now();
     let lastTime = mountStart;
     const tick = (now: number) => {
       if (cancelled || !renderer || !asset) {
         return;
+      }
+      if (!warmedUp && now - mountStart > 120) {
+        warmedUp = true;
+        asset.warmupRefraction(renderer, scene, camera);
       }
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
@@ -312,33 +207,17 @@ function mountBlindCdScene({
       // 開封時にカメラを滑らかに引いて CD カバーと封筒全体が収まる構図へ移す
       const w = Math.max(1, container.clientWidth);
       const h = Math.max(1, container.clientHeight);
-      const placement = computeCameraPlacement(w, h, st.unsealed);
+      const placement = computeBlindCdCameraPlacement(w, h, st.unsealed);
       camTargetY = placement.y;
       camTargetZ = placement.z;
       const camLerp = 1 - Math.exp(-dt * 6);
       camera.position.y += (camTargetY - camera.position.y) * camLerp;
       camera.position.z += (camTargetZ - camera.position.z) * camLerp;
 
-      // 2 次のバネ物理（接触中は追従性高く、指を離すと滑らかに減衰して正面へ収束）
-      const stiffness = st.touching ? 120 : 68;
-      const damping = st.touching ? 18 : 13.5;
-      const ax = (st.targetPointerX - st.pointerX) * stiffness - st.velX * damping;
-      const ay = (st.targetPointerY - st.pointerY) * stiffness - st.velY * damping;
-      st.velX += ax * dt;
-      st.velY += ay * dt;
-      st.pointerX += st.velX * dt;
-      st.pointerY += st.velY * dt;
-
-      // 切替直後はスナップショットと同じ正面 (0,0,0) から始め、450ms かけて穏やかな揺れへ自然に移行する
-      const elapsedSec = (now - mountStart) / 1000;
-      const idleBlend = Math.min(1, elapsedSec / 0.45);
-      const idleY = st.reducedMotion ? 0 : Math.sin(elapsedSec * 1.1) * 0.045 * idleBlend;
-      const idleX = st.reducedMotion ? 0 : Math.sin(elapsedSec * 0.85) * 0.022 * idleBlend;
-      asset.root.rotation.y = idleY + st.pointerX * 0.34;
-      asset.root.rotation.x = idleX + st.pointerY * 0.24;
+      stepBlindCdTilt(asset.root, st.tilt, dt, st.reducedMotion);
 
       asset.update(dt);
-      renderer.render(scene, camera);
+      asset.renderWithRefraction(renderer, scene, camera);
       rafId = window.requestAnimationFrame(tick);
     };
 
@@ -367,11 +246,11 @@ type BlindCdStageProps = {
 };
 
 /**
- * フォーカス中の 1 枚のブラインド CD を blind_cd_vite_asset（createBlindCDAsset）で実時間 3D 描画するステージ。
+ * フォーカス中の 1 枚のブラインド CD を app-core の共有アセット（createBlindCDAsset）で実時間 3D 描画するステージ。
  * タップまたはシールのドラッグ剥がしで開封し、CD カバー（上）と封筒の感想全体（下）が同時に収まる構図へ滑らかに移る。
  */
 export function BlindCdStage({ post, onReady, onPeelingChange }: BlindCdStageProps) {
-  const { focusedUnsealed: unsealed, focusedPlaying: playing, focusedGate } = useDiscover().state;
+  const { focusedUnsealed: unsealed, focusedPlaying: playing, focusedLocked } = useDiscover().state;
   const { unsealFocused, toggleFocusedPlay } = useDiscover().actions;
   const containerRef = useRef<HTMLDivElement | null>(null);
   const handleRef = useRef<SceneHandle | null>(null);
@@ -382,13 +261,7 @@ export function BlindCdStage({ post, onReady, onPeelingChange }: BlindCdStagePro
     unsealed,
     playing,
     reducedMotion,
-    pointerX: 0,
-    pointerY: 0,
-    velX: 0,
-    velY: 0,
-    targetPointerX: 0,
-    targetPointerY: 0,
-    touching: false,
+    tilt: createBlindCdTiltState(),
   });
 
   const peelDragRef = useRef<{
@@ -414,6 +287,14 @@ export function BlindCdStage({ post, onReady, onPeelingChange }: BlindCdStagePro
       blindCdSfx.stopSealPeel();
     };
   }, []);
+
+  useEffect(
+    () =>
+      subscribeDeviceTilt((angles) => {
+        setBlindCdDeviceAngles(stateRef.current.tilt, angles);
+      }),
+    [],
+  );
 
   useEffect(() => {
     stateRef.current.unsealed = unsealed;
@@ -453,9 +334,10 @@ export function BlindCdStage({ post, onReady, onPeelingChange }: BlindCdStagePro
     const rect = e.currentTarget.getBoundingClientRect();
     const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
-    stateRef.current.touching = true;
-    stateRef.current.targetPointerX = Math.max(-1, Math.min(1, nx));
-    stateRef.current.targetPointerY = Math.max(-1, Math.min(1, ny));
+    const { tilt } = stateRef.current;
+    tilt.touching = true;
+    tilt.targetPointerX = Math.max(-1, Math.min(1, nx));
+    tilt.targetPointerY = Math.max(-1, Math.min(1, ny));
   };
 
   const handlePointerDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
@@ -467,7 +349,11 @@ export function BlindCdStage({ post, onReady, onPeelingChange }: BlindCdStagePro
     suppressClickRef.current = false;
     const rect = e.currentTarget.getBoundingClientRect();
     // 3D CD 本体を触っている間はチルト／シール剥がし操作とみなし、親のスワイプ戻しを抑止する
-    const surface = hitTestCdSurface(e.clientX, e.clientY, rect, handleRef.current, unsealed);
+    const handle = handleRef.current;
+    const pointer = pointerRatio(e.clientX, e.clientY, rect);
+    const surface = handle
+      ? hitTestBlindCdSurface(pointer, handle.asset, handle.camera, unsealed)
+      : null;
     hitSurfaceRef.current = surface;
     if (surface) {
       onPeelingChange?.(true);
@@ -475,7 +361,7 @@ export function BlindCdStage({ post, onReady, onPeelingChange }: BlindCdStagePro
     if (unsealed) {
       return;
     }
-    if (!hitTestSealArea(e.clientX, e.clientY, rect, handleRef.current)) {
+    if (!handle || !hitTestBlindCdSealArea(pointer, handle.asset, handle.camera)) {
       return;
     }
     peelDragRef.current = {
@@ -516,23 +402,22 @@ export function BlindCdStage({ post, onReady, onPeelingChange }: BlindCdStagePro
       drag.lastT = e.timeStamp;
 
       // 斜め方向への引っ張りも含めて剥がし距離と角度バイアスを算出
-      const pullDist = dy > 0 ? Math.hypot(dx * 0.72, dy) : 0;
-      if (!drag.active && pullDist > 6) {
+      const peel = computeBlindCdSealPeel(dx, dy);
+      if (!drag.active && peel.pullDistance > 6) {
         drag.active = true;
         suppressClickRef.current = true;
       }
       if (drag.active) {
         const prevProgress = drag.progress;
-        const nextProgress = Math.max(0, Math.min(1, pullDist / PEEL_DRAG_DISTANCE_PX));
+        const nextProgress = peel.progress;
         const deltaProgress = nextProgress - prevProgress;
-        const bias = Math.max(-1, Math.min(1, dx / Math.max(52, Math.abs(dy) + 32)));
         drag.progress = nextProgress;
-        handleRef.current?.asset.setManualSealPeel(nextProgress, bias);
+        handleRef.current?.asset.setManualSealPeel(nextProgress, peel.bias);
         if (deltaProgress > 0) {
           const stepSpeed = Math.hypot(stepDx, stepDy) / dt;
           blindCdSfx.updateSealPeel(deltaProgress, Math.min(1, stepSpeed / 1.1));
         }
-        if (!drag.hapticFired && nextProgress >= PEEL_COMMIT_THRESHOLD) {
+        if (!drag.hapticFired && nextProgress >= BLIND_CD_PEEL_COMMIT_THRESHOLD) {
           drag.hapticFired = true;
           if ("vibrate" in navigator) {
             navigator.vibrate(8);
@@ -548,13 +433,15 @@ export function BlindCdStage({ post, onReady, onPeelingChange }: BlindCdStagePro
       (e.pointerType !== "mouse" || (e.buttons & 1) !== 0);
     if (isActivelyDragging && lastRubPointRef.current) {
       const rect = e.currentTarget.getBoundingClientRect();
-      const currentSurface = hitTestCdSurface(
-        e.clientX,
-        e.clientY,
-        rect,
-        handleRef.current,
-        unsealed,
-      );
+      const handle = handleRef.current;
+      const currentSurface = handle
+        ? hitTestBlindCdSurface(
+            pointerRatio(e.clientX, e.clientY, rect),
+            handle.asset,
+            handle.camera,
+            unsealed,
+          )
+        : null;
       hitSurfaceRef.current = currentSurface;
       if (!currentSurface) {
         blindCdSfx.stopCoverRub();
@@ -580,9 +467,9 @@ export function BlindCdStage({ post, onReady, onPeelingChange }: BlindCdStagePro
     lastRubPointRef.current = null;
     hitSurfaceRef.current = null;
     blindCdSfx.stopCoverRub();
-    stateRef.current.touching = false;
-    stateRef.current.targetPointerX = 0;
-    stateRef.current.targetPointerY = 0;
+    stateRef.current.tilt.touching = false;
+    stateRef.current.tilt.targetPointerX = 0;
+    stateRef.current.tilt.targetPointerY = 0;
     onPeelingChange?.(false);
     const drag = peelDragRef.current;
     if (!drag || drag.pointerId !== e.pointerId) {
@@ -595,13 +482,13 @@ export function BlindCdStage({ post, onReady, onPeelingChange }: BlindCdStagePro
     const asset = handleRef.current?.asset;
     asset?.setManualSealPeel(null);
 
-    if (!cancelled && drag.active && drag.progress >= PEEL_COMMIT_THRESHOLD) {
-      if (!focusedGate) {
+    if (!cancelled && drag.active && drag.progress >= BLIND_CD_PEEL_COMMIT_THRESHOLD) {
+      if (!focusedLocked) {
         blindCdSfx.playSealPeelDetach();
       } else {
         blindCdSfx.stopSealPeel();
       }
-      unsealFocused("peel");
+      unsealFocused();
     } else {
       blindCdSfx.stopSealPeel();
     }
@@ -611,12 +498,13 @@ export function BlindCdStage({ post, onReady, onPeelingChange }: BlindCdStagePro
     activePointerIdRef.current = null;
     lastRubPointRef.current = null;
     blindCdSfx.stopCoverRub();
-    stateRef.current.touching = false;
-    stateRef.current.targetPointerX = 0;
-    stateRef.current.targetPointerY = 0;
+    stateRef.current.tilt.touching = false;
+    stateRef.current.tilt.targetPointerX = 0;
+    stateRef.current.tilt.targetPointerY = 0;
   };
 
   const handleClick = () => {
+    requestDeviceTiltPermission();
     if (suppressClickRef.current) {
       suppressClickRef.current = false;
       return;
@@ -624,7 +512,7 @@ export function BlindCdStage({ post, onReady, onPeelingChange }: BlindCdStagePro
     if (unsealed) {
       toggleFocusedPlay();
     } else {
-      unsealFocused("tap");
+      unsealFocused();
     }
   };
 
@@ -639,7 +527,10 @@ export function BlindCdStage({ post, onReady, onPeelingChange }: BlindCdStagePro
       type="button"
       onClick={handleClick}
       onTouchStart={() => blindCdSfx.unlock()}
-      onTouchEnd={() => blindCdSfx.unlock()}
+      onTouchEnd={() => {
+        blindCdSfx.unlock();
+        requestDeviceTiltPermission();
+      }}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={(e) => finishPeelDrag(e, false)}

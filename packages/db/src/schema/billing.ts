@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { index, integer, snakeCase, text } from "drizzle-orm/sqlite-core";
+import { index, integer, snakeCase, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { users } from "./auth.ts";
 
 // @better-auth/stripe（1.7.30）の subscription モデル。列と型はプラグインの getSchema に合わせている。
@@ -40,3 +40,38 @@ export const subscriptions = snakeCase.table(
     index("subscriptions_stripe_subscription_id_idx").on(t.stripeSubscriptionId), // Webhook の照合用
   ],
 );
+
+/**
+ * モバイルアプリ（App Store / Google Play）の IAP 契約（RevenueCat Webhook で同期）。
+ * Stripe の subscriptions とは別テーブルで保持し、hasActivePremium で OR 判定する。
+ */
+export const iapSubscriptions = snakeCase.table(
+  "iap_subscriptions",
+  {
+    id: text().primaryKey(),
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** "app_store" | "play_store" */
+    store: text().notNull(),
+    productId: text().notNull(),
+    entitlementId: text().notNull(),
+    /** "active" | "grace_period" | "billing_retry" | "expired" | "revoked" */
+    status: text().notNull(),
+    expiresAt: timestamp(),
+    originalTransactionId: text().notNull(),
+    lastEventId: text(),
+    createdAt: timestamp().default(nowMs).notNull(),
+    updatedAt: timestamp().default(nowMs).notNull(),
+  },
+  (t) => [
+    index("iap_subscriptions_user_id_idx").on(t.userId),
+    uniqueIndex("iap_subscriptions_original_tx_uidx").on(t.originalTransactionId),
+  ],
+);
+
+/** RevenueCat Webhook の冪等性管理用。処理済み event.id を記録する。 */
+export const revenuecatWebhookEvents = snakeCase.table("revenuecat_webhook_events", {
+  eventId: text().primaryKey(),
+  receivedAt: timestamp().default(nowMs).notNull(),
+});

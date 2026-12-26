@@ -10,7 +10,7 @@ import { toQueryFn } from "#/lib/query";
 type CatalogResource<Attributes> = { id: string; attributes: Attributes };
 
 /** Apple Music API のジャケット画像と代表色（# なしの 6 桁 16 進数）。 */
-export type AppleArtwork = {
+type AppleArtwork = {
   url: string;
   bgColor?: string;
   textColor1?: string;

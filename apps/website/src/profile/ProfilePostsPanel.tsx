@@ -16,12 +16,14 @@ import { chatMedia, chatTokens as t } from "#/chat/tokens.stylex";
 import { artworkUrl } from "#/lib/musickit";
 import type { AppleSong } from "#/lib/musickit";
 import type { PostView } from "#/lib/posts";
+import { corner, gap, inset, space } from "#/design/layout.stylex";
 import { motion } from "#/motion.stylex";
 import { ShareButton } from "#/posts/ShareButton";
 import { PreviewToggle } from "#/songs/PreviewToggle";
 import { HeartFilledIcon, HeartIcon, TrashIcon } from "./icons";
 import { useProfile } from "./ProfileContext";
 import { orThrow } from "#/lib/query";
+import { textLeading, textSize } from "#/design/typography.stylex";
 
 const dateFormatter = new Intl.DateTimeFormat("ja-JP", {
   year: "numeric",
@@ -116,12 +118,14 @@ function PostCard({ post, catalogSong }: { post: PostView; catalogSong?: AppleSo
             </AlertDialogTrigger>
             <AlertDialogBackdrop {...props(styles.backdrop)} />
             <AlertDialogContent {...props(styles.dialog)}>
-              <AlertDialogTitle {...props(styles.dialogTitle)}>
-                この投稿を削除しますか？
-              </AlertDialogTitle>
-              <AlertDialogDescription {...props(styles.dialogDesc)}>
-                「{songTitle}」への感想を削除します。削除した投稿は元に戻せません。
-              </AlertDialogDescription>
+              <div {...props(styles.dialogHeading)}>
+                <AlertDialogTitle {...props(styles.dialogTitle)}>
+                  この投稿を削除しますか？
+                </AlertDialogTitle>
+                <AlertDialogDescription {...props(styles.dialogDesc)}>
+                  「{songTitle}」への感想を削除します。削除した投稿は元に戻せません。
+                </AlertDialogDescription>
+              </div>
               <div {...props(styles.dialogFooter)}>
                 <AlertDialogClose {...props(styles.secondaryBtn)}>キャンセル</AlertDialogClose>
                 <AlertDialogClose
@@ -207,37 +211,40 @@ const styles = create({
   list: {
     display: "flex",
     flexDirection: "column",
-    gap: 12,
+    gap: gap.stack,
   },
   card: {
     display: "flex",
     flexDirection: "column",
-    gap: 12,
-    padding: 16,
+    gap: gap.stack,
+    padding: inset.card,
     backgroundColor: t.surface,
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 16,
+    borderRadius: corner.card,
+    cornerShape: "squircle",
   },
+  // 44px のジャケット（corner.art）を inset.snug で囲むので、角丸は corner.row にする。
   songRow: {
     display: "flex",
-    gap: 10,
+    gap: gap.inline,
     alignItems: "center",
-    paddingBlock: 8,
-    paddingInline: 10,
+    padding: inset.snug,
     backgroundColor: t.surfaceElevated,
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: corner.row,
+    cornerShape: "squircle",
   },
   artWrap: {
     flexShrink: 0,
     width: 44,
     height: 44,
     overflow: "hidden",
-    borderRadius: 8,
+    borderRadius: corner.art,
+    cornerShape: "squircle",
   },
   art: {
     display: "block",
@@ -255,21 +262,23 @@ const styles = create({
     display: "flex",
     flex: "1",
     flexDirection: "column",
-    gap: 2,
+    gap: space.px2,
     minWidth: 0,
   },
   songTitle: {
     overflow: "hidden",
     textOverflow: "ellipsis",
-    fontSize: 14,
+    fontSize: textSize.subheadline,
     fontWeight: 600,
+    lineHeight: textLeading.subheadline,
     color: t.text,
     whiteSpace: "nowrap",
   },
   songArtist: {
     overflow: "hidden",
     textOverflow: "ellipsis",
-    fontSize: 12,
+    fontSize: textSize.caption1,
+    lineHeight: textLeading.caption1,
     color: t.muted,
     whiteSpace: "nowrap",
   },
@@ -297,7 +306,7 @@ const styles = create({
     },
     borderStyle: "none",
     borderWidth: 0,
-    borderRadius: 9999,
+    borderRadius: corner.full,
     transform: {
       default: null,
       ":active": {
@@ -312,61 +321,65 @@ const styles = create({
   },
   content: {
     margin: 0,
-    fontSize: 15,
-    lineHeight: 1.65,
+    fontSize: textSize.subheadline,
+    lineHeight: textLeading.subheadline,
     color: t.text,
     wordBreak: "break-word",
     whiteSpace: "pre-wrap",
   },
   footer: {
     display: "flex",
-    gap: 10,
+    gap: gap.inline,
     alignItems: "center",
     justifyContent: "space-between",
-    paddingTop: 8,
+    // 区切り線の上（card の gap.stack）と下を同じ間隔にする。
+    paddingTop: gap.stack,
     borderTopColor: t.border,
     borderTopStyle: "solid",
     borderTopWidth: 1,
   },
   meta: {
     display: "flex",
-    gap: 8,
+    gap: gap.inline,
     alignItems: "center",
     minWidth: 0,
   },
   privateMark: {
     display: "inline-flex",
-    gap: 4,
+    gap: gap.tight,
     alignItems: "center",
     height: 22,
     paddingBlock: 0,
-    paddingInline: 8,
-    fontSize: 11,
+    paddingInline: space.px8,
+    fontSize: textSize.caption2,
     fontWeight: 600,
+    lineHeight: textLeading.caption2,
     color: t.text,
     whiteSpace: "nowrap",
     backgroundColor: t.hover,
-    borderRadius: 9999,
+    borderRadius: corner.full,
   },
   date: {
-    fontSize: 12,
+    fontSize: textSize.caption1,
     fontVariantNumeric: "tabular-nums",
+    lineHeight: textLeading.caption1,
     color: t.muted,
   },
   actions: {
     display: "flex",
-    gap: 6,
+    gap: gap.tight,
     alignItems: "center",
   },
   likeToggle: {
     display: "inline-flex",
-    gap: 5,
+    gap: gap.tight,
     alignItems: "center",
     height: 28,
     paddingBlock: 0,
-    paddingInline: 9,
-    fontSize: 12,
+    paddingInline: space.px8,
+    fontSize: textSize.caption1,
     fontWeight: 500,
+    lineHeight: textLeading.caption1,
     color: t.muted,
     cursor: "pointer",
     backgroundColor: {
@@ -379,7 +392,7 @@ const styles = create({
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 9999,
+    borderRadius: corner.full,
     transform: {
       default: null,
       ":active": {
@@ -423,7 +436,8 @@ const styles = create({
     },
     borderStyle: "none",
     borderWidth: 0,
-    borderRadius: 8,
+    borderRadius: corner.controlSmall,
+    cornerShape: "squircle",
     transform: {
       default: null,
       ":active": {
@@ -451,14 +465,18 @@ const styles = create({
     },
   },
   dialog: {
+    display: "flex",
+    flexDirection: "column",
+    gap: gap.group,
     width: "min(420px, calc(100vw - 24px))",
-    padding: 20,
+    padding: inset.dialog,
     color: t.text,
     backgroundColor: t.surfaceElevated,
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 18,
+    borderRadius: corner.dialog,
+    cornerShape: "squircle",
     boxShadow: t.shadow,
     opacity: {
       "@starting-style": 0,
@@ -477,37 +495,43 @@ const styles = create({
       [chatMedia.reducedMotion]: "opacity 150ms ease",
     },
   },
+  dialogHeading: {
+    display: "flex",
+    flexDirection: "column",
+    gap: gap.tight,
+  },
   dialogTitle: {
     margin: 0,
-    marginBottom: 8,
-    fontSize: 17,
+    fontSize: textSize.headline,
     fontWeight: 600,
+    lineHeight: textLeading.headline,
   },
   dialogDesc: {
     margin: 0,
-    marginBottom: 18,
-    fontSize: 14,
-    lineHeight: 1.6,
+    fontSize: textSize.footnote,
+    lineHeight: textLeading.footnote,
     color: t.muted,
   },
   dialogFooter: {
     display: "flex",
-    gap: 8,
+    gap: gap.inline,
     justifyContent: "flex-end",
   },
   secondaryBtn: {
     height: 36,
     paddingBlock: 0,
-    paddingInline: 14,
-    fontSize: 13,
+    paddingInline: space.px12,
+    fontSize: textSize.footnote,
     fontWeight: 500,
+    lineHeight: textLeading.footnote,
     color: t.text,
     cursor: "pointer",
     backgroundColor: "transparent",
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: corner.control,
+    cornerShape: "squircle",
     transform: {
       default: null,
       ":active": {
@@ -523,15 +547,17 @@ const styles = create({
   dangerBtn: {
     height: 36,
     paddingBlock: 0,
-    paddingInline: 14,
-    fontSize: 13,
+    paddingInline: space.px12,
+    fontSize: textSize.footnote,
     fontWeight: 600,
+    lineHeight: textLeading.footnote,
     color: "#ffffff",
     cursor: "pointer",
     backgroundColor: t.danger,
     borderStyle: "none",
     borderWidth: 0,
-    borderRadius: 10,
+    borderRadius: corner.control,
+    cornerShape: "squircle",
     transform: {
       default: null,
       ":active": {
@@ -545,35 +571,39 @@ const styles = create({
     },
   },
   stateBox: {
-    paddingBlock: 40,
-    paddingInline: 16,
-    fontSize: 14,
+    paddingBlock: space.px40,
+    paddingInline: space.px16,
+    fontSize: textSize.footnote,
+    lineHeight: textLeading.footnote,
     color: t.muted,
     textAlign: "center",
   },
   errorBox: {
-    padding: 16,
-    fontSize: 14,
+    padding: inset.compact,
+    fontSize: textSize.subheadline,
+    lineHeight: textLeading.subheadline,
     color: t.danger,
     backgroundColor: t.surface,
     borderColor: t.danger,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 14,
+    borderRadius: corner.control,
+    cornerShape: "squircle",
   },
   emptyBox: {
     display: "flex",
     flexDirection: "column",
-    gap: 10,
+    gap: gap.inline,
     alignItems: "center",
-    paddingBlock: 48,
-    paddingInline: 20,
+    // 中身が少ない空の状態なので、カードの inset より広く取る。
+    padding: space.px32,
     textAlign: "center",
     backgroundColor: t.surface,
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 18,
+    borderRadius: corner.card,
+    cornerShape: "squircle",
   },
   emptyIcon: {
     display: "grid",
@@ -585,18 +615,20 @@ const styles = create({
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: corner.art,
+    cornerShape: "squircle",
   },
   emptyTitle: {
     margin: 0,
-    fontSize: 16,
+    fontSize: textSize.callout,
     fontWeight: 600,
+    lineHeight: textLeading.callout,
   },
   emptyDesc: {
     maxWidth: 360,
     margin: 0,
-    fontSize: 13,
-    lineHeight: 1.6,
+    fontSize: textSize.footnote,
+    lineHeight: textLeading.footnote,
     color: t.muted,
   },
   emptyCta: {
@@ -604,14 +636,17 @@ const styles = create({
     alignItems: "center",
     height: 36,
     paddingBlock: 0,
-    paddingInline: 16,
-    marginTop: 6,
-    fontSize: 13,
+    paddingInline: space.px12,
+    // 説明の文とボタンを別のまとまりに見せるため、gap.inline に足して 16 空ける。
+    marginTop: space.px8,
+    fontSize: textSize.footnote,
     fontWeight: 600,
+    lineHeight: textLeading.footnote,
     color: t.primaryFg,
     textDecoration: "none",
     backgroundColor: t.primary,
-    borderRadius: 10,
+    borderRadius: corner.control,
+    cornerShape: "squircle",
     transform: {
       default: null,
       ":active": {
@@ -627,14 +662,16 @@ const styles = create({
   moreWrap: {
     display: "flex",
     justifyContent: "center",
-    paddingTop: 4,
+    paddingTop: space.px4,
   },
   moreBtn: {
     height: 36,
     paddingBlock: 0,
-    paddingInline: 18,
-    fontSize: 13,
+    // 一覧の下に 1 つだけ置くボタンなので、押しやすいように左右を広く取る。
+    paddingInline: space.px16,
+    fontSize: textSize.footnote,
     fontWeight: 500,
+    lineHeight: textLeading.footnote,
     color: t.text,
     cursor: "pointer",
     backgroundColor: {
@@ -648,7 +685,8 @@ const styles = create({
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: corner.control,
+    cornerShape: "squircle",
     transform: {
       default: null,
       ":active": {

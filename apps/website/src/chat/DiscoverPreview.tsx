@@ -2,11 +2,13 @@ import { create, props } from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import type { PostView } from "#/lib/posts";
+import { corner, gap, inset } from "#/design/layout.stylex";
 import { motion } from "#/motion.stylex";
 import { createCompoundContext, defineCompound } from "compound";
 import type { CompoundContextValue } from "compound";
 import { chatMedia, chatTokens as t } from "./tokens.stylex";
 import { useDiscoverPreview, useEnvelopeCovers } from "./use-discover-preview";
+import { textLeading, textSize } from "#/design/typography.stylex";
 
 const PREVIEW_COUNT = 3;
 // 文字のない封をした封筒。感想の封筒と同じ撮り方（blind-cd-snapshot.ts）で描いた 512 × 512 の画像なので、
@@ -136,15 +138,9 @@ const styles = create({
   shelf: {
     display: "flex",
     flexDirection: "column",
-    gap: 10,
-    padding: {
-      default: 14,
-      [chatMedia.compact]: 12,
-    },
-    marginBottom: {
-      default: 18,
-      [chatMedia.compact]: 12,
-    },
+    gap: gap.stack,
+    padding: inset.card,
+    marginBottom: gap.group,
     color: t.text,
     textDecoration: "none",
     backgroundColor: {
@@ -158,7 +154,8 @@ const styles = create({
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 16,
+    borderRadius: corner.card,
+    cornerShape: "squircle",
     transform: {
       default: null,
       ":active": {
@@ -173,25 +170,28 @@ const styles = create({
   },
   header: {
     display: "flex",
-    gap: 8,
+    gap: gap.inline,
     alignItems: "center",
     justifyContent: "space-between",
   },
   title: {
-    fontSize: 13.5,
+    fontSize: textSize.footnote,
     fontWeight: 600,
+    lineHeight: textLeading.footnote,
   },
   more: {
-    fontSize: 12,
+    fontSize: textSize.caption1,
     fontWeight: 500,
+    lineHeight: textLeading.caption1,
     color: t.muted,
   },
   row: {
     display: "grid",
     gridTemplateColumns: `repeat(${PREVIEW_COUNT}, minmax(0, 1fr))`,
     gap: {
-      default: 12,
-      [chatMedia.compact]: 6,
+      default: gap.stack,
+      // 狭い画面では封筒を大きく見せるため、間隔を詰める。
+      [chatMedia.compact]: gap.tight,
     },
     width: "100%",
     maxWidth: 520,

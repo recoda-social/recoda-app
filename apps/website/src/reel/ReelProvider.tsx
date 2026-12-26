@@ -21,7 +21,7 @@ export function ReelProvider({ children }: { children: ReactNode }) {
   const [audio] = useState(() => new ReelAudio());
   const [session, setSession] = useState<ReelSession | null>(null);
   const [visited, setVisited] = useState<ReadonlySet<string>>(() => new Set());
-  const decks = useRef(new Map<string, HTMLElement>());
+  const decksRef = useRef<Map<string, HTMLElement> | null>(null);
   const reduce = useReducedMotion();
   const player = usePreviewPlayer();
   const playerStatus = player.state.status;
@@ -58,7 +58,7 @@ export function ReelProvider({ children }: { children: ReactNode }) {
       swapScreens({
         kind: "close",
         from: stickerAt(Math.max(0, activeIndex)),
-        to: () => decks.current.get(postId) ?? null,
+        to: () => decksRef.current?.get(postId) ?? null,
         update: () => setSession(null),
         animate: !reduce && activeIndex >= 0,
       });
@@ -68,9 +68,12 @@ export function ReelProvider({ children }: { children: ReactNode }) {
 
   const registerDeck = useCallback((postId: string, el: HTMLElement | null) => {
     if (el) {
-      decks.current.set(postId, el);
+      if (decksRef.current === null) {
+        decksRef.current = new Map();
+      }
+      decksRef.current.set(postId, el);
     } else {
-      decks.current.delete(postId);
+      decksRef.current?.delete(postId);
     }
   }, []);
 

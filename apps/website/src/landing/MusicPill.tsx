@@ -2,24 +2,25 @@ import { create, props } from "@stylexjs/stylex";
 import { fontTokens } from "./tokens.stylex";
 import { TrackArt } from "./TrackArt";
 import type { ArtVariant } from "./TrackArt";
+import { textLeading, textSize } from "#/design/typography.stylex";
 
 const styles = create({
   pill: {
     display: "grid",
     gridTemplateColumns: "auto 1fr",
-    gap: "0.72rem",
+    gap: "0.75rem",
     alignItems: "center",
     fontFamily: fontTokens.body,
   },
   title: {
     display: "block",
-    fontSize: "0.78rem",
-    lineHeight: 1.35,
+    fontSize: textSize.caption1,
+    lineHeight: textLeading.caption1,
   },
   subtitle: {
     display: "block",
-    fontSize: "0.72rem",
-    lineHeight: 1.35,
+    fontSize: textSize.caption1,
+    lineHeight: textLeading.caption1,
     color: "#5d6470",
   },
 });

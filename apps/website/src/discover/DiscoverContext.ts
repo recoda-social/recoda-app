@@ -1,7 +1,6 @@
 import type { RefObject } from "react";
 import { createCompoundContext } from "compound";
 import type { PostView } from "#/lib/posts";
-import type { BlindGateKind } from "./use-blind-quota";
 
 export type FocusTarget = {
   post: PostView;
@@ -16,15 +15,15 @@ type DiscoverState = {
   hasMore: boolean;
   errorMessage: string | null;
   authenticated: boolean;
-  remaining: number | null;
-  /** 月額プランを契約中か（ADR 0030）。 */
-  premium: boolean;
+  /** 未ログインで開封できる残りの枚数。ログインしているか、認証の確認中は null。 */
+  guestRemaining: number | null;
   muted: boolean;
   focusedTarget: FocusTarget | null;
   focusedUnsealed: boolean;
   focusedPlaying: boolean;
-  focusedGate: BlindGateKind | null;
-  activeGate: BlindGateKind | null;
+  /** フォーカス中の CD の開封に、アカウント登録が必要か。 */
+  focusedLocked: boolean;
+  signupGateOpen: boolean;
 };
 
 type DiscoverActions = {
@@ -33,10 +32,10 @@ type DiscoverActions = {
   shuffle: () => void;
   toggleMute: () => void;
   selectPost: (target: FocusTarget) => void;
-  unsealFocused: (source: "tap" | "peel") => void;
+  unsealFocused: () => void;
   toggleFocusedPlay: () => void;
   closeFocus: () => void;
-  openQuotaGate: () => void;
+  openSignupGate: () => void;
   closeGate: () => void;
   signInFromGate: () => void;
 };

@@ -10,16 +10,21 @@ export function useReelLike(post: ReelPost) {
   const { actions: toaster } = useAppToast();
   const mutation = useMutation({
     ...setPostLikeMutation,
+    onMutate: ({ liked }) => {
+      const previous = like;
+      setLike((prev) => ({ liked, count: Math.max(0, prev.count + (liked ? 1 : -1)) }));
+      return previous;
+    },
     onSuccess: (result) => setLike({ liked: result.likedByMe, count: result.likeCount }),
-    onError: (error) => {
-      setLike({ liked: post.likedByMe, count: post.likeCount });
+    onError: (error, _variables, previous) => {
+      if (previous) {
+        setLike(previous);
+      }
       toaster.error(error.message);
     },
   });
   const toggle = () => {
-    const liked = !like.liked;
-    setLike((prev) => ({ liked, count: Math.max(0, prev.count + (liked ? 1 : -1)) }));
-    mutation.mutate({ postId: post.id, liked });
+    mutation.mutate({ postId: post.id, liked: !like.liked });
   };
   return { ...like, toggle };
 }

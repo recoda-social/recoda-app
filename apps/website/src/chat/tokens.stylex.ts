@@ -21,7 +21,7 @@ export const chatMedia = defineConsts({
 export const chatPopover = defineConsts({
   maxHeight: 420,
   minHeight: 120,
-  sideOffset: 10,
+  sideOffset: 8,
   collisionPadding: 16,
   collisionPaddingCompact: 8,
 });

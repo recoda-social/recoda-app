@@ -11,9 +11,12 @@ import {
   CalendarWeekdays,
   CalendarWeeks,
 } from "@ui-sdk/react/calendar";
+import { defineCompound } from "compound";
 import { useMemo } from "react";
+import type { ReactNode } from "react";
 import type { ListeningLogView } from "#/lib/listening-logs";
 import { artworkUrl } from "#/lib/musickit";
+import { corner, gap, inset, radius, space } from "#/design/layout.stylex";
 import { motion } from "#/motion.stylex";
 import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon, MusicNoteIcon } from "../icons";
 import { chatMedia, chatTokens as t } from "../tokens.stylex";
@@ -24,16 +27,9 @@ import {
   WEEKDAY_LABELS,
 } from "./calendar-utils";
 import { useListeningLog } from "./ListeningLogContext";
+import { textLeading, textSize } from "#/design/typography.stylex";
 
-function CoverTile({
-  song,
-  size,
-  radius,
-}: {
-  song: ListeningLogView["song"];
-  size: number;
-  radius: number;
-}) {
+function CoverTile({ song, size }: { song: ListeningLogView["song"]; size: number }) {
   if (song.artworkUrl) {
     return (
       <img
@@ -43,16 +39,12 @@ function CoverTile({
         height={size}
         loading="lazy"
         {...props(styles.coverImg)}
-        style={{ width: size, height: size, borderRadius: radius }}
+        style={{ width: size, height: size }}
       />
     );
   }
   return (
-    <span
-      aria-hidden="true"
-      {...props(styles.coverFallback)}
-      style={{ width: size, height: size, borderRadius: radius }}
-    >
+    <span aria-hidden="true" {...props(styles.coverFallback)} style={{ width: size, height: size }}>
       <MusicNoteIcon />
     </span>
   );
@@ -63,88 +55,69 @@ function CompactCovers({ entries }: { entries: ReadonlyArray<ListeningLogView> }
     return null;
   }
   if (entries.length === 1) {
-    return <CoverTile song={entries[0].song} size={16} radius={4} />;
+    return <CoverTile song={entries[0].song} size={16} />;
   }
   if (entries.length === 2) {
     return (
       <>
-        <CoverTile song={entries[0].song} size={15} radius={4} />
+        <CoverTile song={entries[0].song} size={15} />
         <span {...props(styles.compactOverlap)}>
-          <CoverTile song={entries[1].song} size={15} radius={4} />
+          <CoverTile song={entries[1].song} size={15} />
         </span>
       </>
     );
   }
   return (
     <>
-      <CoverTile song={entries[0].song} size={15} radius={4} />
+      <CoverTile song={entries[0].song} size={15} />
       <span {...props(styles.extraCompact)}>+{entries.length - 1}</span>
     </>
   );
 }
 
-function CalendarTopBar({
-  prevLabel,
-  nextLabel,
-  onPrev,
-  onNext,
-  toggleLabel,
-  onToggleExpand,
-}: {
-  prevLabel: string;
-  nextLabel: string;
-  onPrev: () => void;
-  onNext: () => void;
-  toggleLabel: string;
-  onToggleExpand: () => void;
-}) {
-  const { state, actions } = useListeningLog();
-  const { todayKey, selectedDate, visibleYear, visibleMonthIndex } = state;
+function CalendarTopBarRoot({ children }: { children: ReactNode }) {
+  return <div {...props(styles.topRow)}>{children}</div>;
+}
 
+function CalendarTopBarHeading({ children }: { children: ReactNode }) {
   return (
-    <div {...props(styles.topRow)}>
-      <div {...props(styles.headingGroup)}>
-        <CalendarIcon />
-        <span {...props(styles.monthText)}>
-          {formatMonthHeading(visibleYear, visibleMonthIndex)}
-        </span>
-        <div {...props(styles.navGroup)}>
-          <Button
-            type="button"
-            aria-label={prevLabel}
-            onClick={onPrev}
-            {...props(styles.navIconBtn)}
-          >
-            <ChevronLeftIcon />
-          </Button>
-          <Button
-            type="button"
-            aria-label={nextLabel}
-            onClick={onNext}
-            {...props(styles.navIconBtn)}
-          >
-            <ChevronRightIcon />
-          </Button>
-        </div>
-      </div>
-
-      <div {...props(styles.rightActions)}>
-        {selectedDate !== todayKey ? (
-          <Button
-            type="button"
-            onClick={() => actions.selectDate(todayKey)}
-            {...props(styles.actionBtn)}
-          >
-            今日
-          </Button>
-        ) : null}
-        <Button type="button" onClick={onToggleExpand} {...props(styles.actionBtn)}>
-          {toggleLabel}
-        </Button>
-      </div>
+    <div {...props(styles.headingGroup)}>
+      <CalendarIcon />
+      {children}
     </div>
   );
 }
+
+function CalendarTopBarNav({ children }: { children: ReactNode }) {
+  return <div {...props(styles.navGroup)}>{children}</div>;
+}
+
+function CalendarTopBarActions({ children }: { children: ReactNode }) {
+  const { state, actions } = useListeningLog();
+  const { todayKey, selectedDate } = state;
+
+  return (
+    <div {...props(styles.rightActions)}>
+      {selectedDate !== todayKey ? (
+        <Button
+          type="button"
+          onClick={() => actions.selectDate(todayKey)}
+          {...props(styles.actionBtn)}
+        >
+          今日
+        </Button>
+      ) : null}
+      {children}
+    </div>
+  );
+}
+
+const CalendarTopBar = defineCompound({
+  Root: CalendarTopBarRoot,
+  Heading: CalendarTopBarHeading,
+  Nav: CalendarTopBarNav,
+  Actions: CalendarTopBarActions,
+});
 
 /** 月表示の 1 日分のマスに並べるジャケット。広い画面では 2 枚と残りの数、狭い画面では重ねた小さなジャケットを出す。 */
 function MonthDayCovers({ entries }: { entries: ReadonlyArray<ListeningLogView> }) {
@@ -153,7 +126,7 @@ function MonthDayCovers({ entries }: { entries: ReadonlyArray<ListeningLogView> 
       <span {...props(styles.visualDesktop)}>
         {entries.slice(0, 2).map((item, idx) => (
           <span key={item.id} {...props(idx > 0 && styles.miniOverlap)}>
-            <CoverTile song={item.song} size={18} radius={4} />
+            <CoverTile song={item.song} size={18} />
           </span>
         ))}
         {entries.length > 2 ? (
@@ -197,30 +170,20 @@ function MonthCalendarView() {
       }}
       {...props(styles.monthCalendar)}
     >
-      <div {...props(styles.topRow)}>
-        <div {...props(styles.headingGroup)}>
-          <CalendarIcon />
+      <CalendarTopBar.Root>
+        <CalendarTopBar.Heading>
           <CalendarHeading {...props(styles.monthText)} />
-          <div {...props(styles.navGroup)}>
+          <CalendarTopBar.Nav>
             <CalendarPrevious aria-label="前の月" {...props(styles.navIconBtn)}>
               <ChevronLeftIcon />
             </CalendarPrevious>
             <CalendarNext aria-label="次の月" {...props(styles.navIconBtn)}>
               <ChevronRightIcon />
             </CalendarNext>
-          </div>
-        </div>
+          </CalendarTopBar.Nav>
+        </CalendarTopBar.Heading>
 
-        <div {...props(styles.rightActions)}>
-          {selectedDate !== todayKey ? (
-            <Button
-              type="button"
-              onClick={() => actions.selectDate(todayKey)}
-              {...props(styles.actionBtn)}
-            >
-              今日
-            </Button>
-          ) : null}
+        <CalendarTopBar.Actions>
           <Button
             type="button"
             onClick={() => actions.setCalendarExpanded(false)}
@@ -228,8 +191,8 @@ function MonthCalendarView() {
           >
             週表示
           </Button>
-        </div>
-      </div>
+        </CalendarTopBar.Actions>
+      </CalendarTopBar.Root>
 
       <CalendarGrid {...props(styles.monthMatrix)}>
         <CalendarWeekdays>
@@ -270,7 +233,7 @@ function MonthCalendarView() {
 
 function WeekCalendarView() {
   const { state, actions } = useListeningLog();
-  const { todayKey, selectedDate, logsByDate } = state;
+  const { todayKey, selectedDate, visibleYear, visibleMonthIndex, logsByDate } = state;
 
   const weekCells = useMemo(
     () => getWeekContaining(selectedDate, todayKey),
@@ -279,14 +242,41 @@ function WeekCalendarView() {
 
   return (
     <>
-      <CalendarTopBar
-        prevLabel="前の週"
-        nextLabel="次の週"
-        onPrev={() => actions.shiftWeek(-1)}
-        onNext={() => actions.shiftWeek(1)}
-        toggleLabel="月全体"
-        onToggleExpand={() => actions.setCalendarExpanded(true)}
-      />
+      <CalendarTopBar.Root>
+        <CalendarTopBar.Heading>
+          <span {...props(styles.monthText)}>
+            {formatMonthHeading(visibleYear, visibleMonthIndex)}
+          </span>
+          <CalendarTopBar.Nav>
+            <Button
+              type="button"
+              aria-label="前の週"
+              onClick={() => actions.shiftWeek(-1)}
+              {...props(styles.navIconBtn)}
+            >
+              <ChevronLeftIcon />
+            </Button>
+            <Button
+              type="button"
+              aria-label="次の週"
+              onClick={() => actions.shiftWeek(1)}
+              {...props(styles.navIconBtn)}
+            >
+              <ChevronRightIcon />
+            </Button>
+          </CalendarTopBar.Nav>
+        </CalendarTopBar.Heading>
+
+        <CalendarTopBar.Actions>
+          <Button
+            type="button"
+            onClick={() => actions.setCalendarExpanded(true)}
+            {...props(styles.actionBtn)}
+          >
+            月全体
+          </Button>
+        </CalendarTopBar.Actions>
+      </CalendarTopBar.Root>
       <div {...props(styles.weekRow)}>
         {weekCells.map((cell) => {
           const entries = logsByDate.get(cell.dateKey) ?? [];
@@ -308,7 +298,7 @@ function WeekCalendarView() {
                 <span {...props(styles.visualDesktop)}>
                   {entries.slice(0, 3).map((item, idx) => (
                     <span key={item.id} {...props(idx > 0 && styles.miniOverlap)}>
-                      <CoverTile song={item.song} size={20} radius={5} />
+                      <CoverTile song={item.song} size={20} />
                     </span>
                   ))}
                   {entries.length > 3 ? (
@@ -354,48 +344,35 @@ const styles = create({
     borderBottomStyle: "solid",
     borderBottomWidth: 1,
   },
+  // 画面上部の帯で、入力欄が伸びたときに縮む側なので、上下は詰めて inset.snug にする。
+  // 左右は画面の端からの余白なので、ComposerDock や会話の列と同じ inset.page にそろえる。
   inner: {
     display: "flex",
     flexDirection: "column",
-    gap: {
-      default: 8,
-      [chatMedia.compact]: 6,
-    },
+    gap: gap.inline,
     width: "min(100%, 760px)",
-    paddingBlock: {
-      default: 8,
-      [chatMedia.compact]: 6,
-    },
-    paddingRight: {
-      default: "max(16px, env(safe-area-inset-right, 0px))",
-      [chatMedia.compact]: "max(10px, env(safe-area-inset-right, 0px))",
-    },
-    paddingLeft: {
-      default: "max(16px, env(safe-area-inset-left, 0px))",
-      [chatMedia.compact]: "max(10px, env(safe-area-inset-left, 0px))",
-    },
+    paddingBlock: inset.snug,
+    paddingRight: `max(${inset.page}, env(safe-area-inset-right, 0px))`,
+    paddingLeft: `max(${inset.page}, env(safe-area-inset-left, 0px))`,
     marginBlock: 0,
     marginInline: "auto",
   },
   topRow: {
     display: "flex",
-    gap: 8,
+    gap: gap.inline,
     alignItems: "center",
     justifyContent: "space-between",
   },
   headingGroup: {
     display: "flex",
-    gap: 7,
+    gap: gap.inline,
     alignItems: "center",
     minWidth: 0,
   },
   monthCalendar: {
     display: "flex",
     flexDirection: "column",
-    gap: {
-      default: 8,
-      [chatMedia.compact]: 6,
-    },
+    gap: gap.inline,
     // ui-sdk の calendar ルートは align-items: center なので、上段の行が中身の幅に縮んで中央に寄り、
     // 週表示と月表示でボタンの位置がずれる。stretch で週表示と同じ全幅にそろえる。
     alignItems: "stretch",
@@ -408,13 +385,14 @@ const styles = create({
   },
   monthText: {
     margin: 0,
-    fontSize: 13.5,
+    fontSize: textSize.footnote,
     fontWeight: 600,
     fontVariantNumeric: "tabular-nums",
+    lineHeight: textLeading.footnote,
   },
   navGroup: {
     display: "inline-flex",
-    gap: 2,
+    gap: space.px2,
     alignItems: "center",
   },
   navIconBtn: {
@@ -435,7 +413,8 @@ const styles = create({
     },
     borderStyle: "none",
     borderWidth: 0,
-    borderRadius: 7,
+    borderRadius: corner.controlSmall,
+    cornerShape: "squircle",
     transform: {
       default: null,
       ":active": {
@@ -450,15 +429,16 @@ const styles = create({
   },
   rightActions: {
     display: "inline-flex",
-    gap: 6,
+    gap: gap.inline,
     alignItems: "center",
   },
   actionBtn: {
     height: 26,
     paddingBlock: 0,
-    paddingInline: 9,
-    fontSize: 12,
+    paddingInline: space.px8,
+    fontSize: textSize.caption1,
     fontWeight: 500,
+    lineHeight: textLeading.caption1,
     color: t.text,
     cursor: "pointer",
     backgroundColor: {
@@ -472,7 +452,8 @@ const styles = create({
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 7,
+    borderRadius: corner.controlSmall,
+    cornerShape: "squircle",
     transform: {
       default: null,
       ":active": {
@@ -488,10 +469,8 @@ const styles = create({
   weekRow: {
     display: "grid",
     gridTemplateColumns: "repeat(7, minmax(0, 1fr))",
-    gap: {
-      default: 6,
-      [chatMedia.compact]: 4,
-    },
+    // 月表示のマスどうしの間隔（monthMatrix の borderSpacing）と同じにする。
+    gap: gap.tight,
   },
   weekCell: {
     display: "flex",
@@ -505,23 +484,11 @@ const styles = create({
       default: 50,
       [chatMedia.compact]: 44,
     },
-    // 曜日の文字は左端に余白なしで置かれるので、上は行ボックス内の余白(約4px)の分だけ小さくして
-    // 見た目の上・左の余白をそろえる。
-    paddingTop: {
-      default: 3,
-      [chatMedia.compact]: 2,
-    },
-    paddingRight: {
-      default: 7,
-      [chatMedia.compact]: 6,
-    },
-    paddingBottom: {
-      default: 6,
-      [chatMedia.compact]: 5,
-    },
-    paddingLeft: {
-      default: 7,
-      [chatMedia.compact]: 6,
+    // 枠から中身までの余白は上下左右で同じにする。狭い画面では 7 列のマスが 48px ほどの幅になり、
+    // inset.snug では中身が入らないため space.px4 に絞る。
+    padding: {
+      default: space.px8,
+      [chatMedia.compact]: space.px4,
     },
     overflow: "hidden",
     fontFamily: "inherit",
@@ -539,25 +506,24 @@ const styles = create({
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
+    // ジャケット（corner.artSmall）と同心になるよう、角丸はジャケットの角丸 + padding にする。
     borderRadius: {
-      default: 10,
-      [chatMedia.compact]: 9,
+      default: radius.r12,
+      [chatMedia.compact]: radius.r8,
     },
+    cornerShape: "squircle",
     transition: "background-color 150ms ease, border-color 150ms ease",
   },
   weekCellTop: {
     display: "flex",
-    gap: {
-      default: 4,
-      [chatMedia.compact]: 3,
-    },
+    gap: gap.tight,
     alignItems: "center",
     justifyContent: "flex-start",
     height: 16,
   },
   weekDayLabel: {
-    fontSize: 11,
-    lineHeight: 1,
+    fontSize: textSize.caption2,
+    lineHeight: textLeading.caption2,
     color: t.muted,
   },
   weekVisual: {
@@ -569,25 +535,23 @@ const styles = create({
     },
     minWidth: 0,
     minHeight: 20,
-    marginTop: 2,
+    marginTop: space.px2,
     overflow: "hidden",
   },
   monthMatrix: {
     width: "100%",
     tableLayout: "fixed",
-    borderSpacing: {
-      default: 4,
-      [chatMedia.compact]: 3,
-    },
+    borderSpacing: gap.tight,
     borderCollapse: "separate",
   },
   matrixWeekday: {
     width: "auto",
     height: "auto",
-    paddingBlock: 2,
-    paddingInline: 4,
-    fontSize: 10.5,
+    paddingBlock: space.px2,
+    paddingInline: space.px4,
+    fontSize: textSize.caption2,
     fontWeight: 600,
+    lineHeight: textLeading.caption2,
     color: t.muted,
     textAlign: {
       default: "left",
@@ -605,7 +569,7 @@ const styles = create({
   matrixCell: {
     display: "flex",
     flexDirection: "column",
-    gap: 2,
+    gap: space.px2,
     alignItems: {
       default: "flex-start",
       [chatMedia.compact]: "center",
@@ -616,9 +580,10 @@ const styles = create({
       default: 42,
       [chatMedia.compact]: 38,
     },
+    // 6 週分の行が縦に並ぶので、狭い画面では余白を space.px2 に絞って月表示の高さを抑える。
     padding: {
-      default: 3,
-      [chatMedia.compact]: 2,
+      default: space.px4,
+      [chatMedia.compact]: space.px2,
     },
     overflow: "hidden",
     fontFamily: "inherit",
@@ -636,7 +601,9 @@ const styles = create({
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 9,
+    // ジャケット（corner.artSmall）+ padding（space.px4）で同心にする。
+    borderRadius: radius.r8,
+    cornerShape: "squircle",
     transition: "background-color 150ms ease, border-color 150ms ease",
   },
   cellMuted: {
@@ -651,12 +618,12 @@ const styles = create({
     placeItems: "center",
     minWidth: 16,
     height: 16,
-    paddingInline: 2,
-    fontSize: 11.5,
+    paddingInline: space.px2,
+    fontSize: textSize.caption1,
     fontWeight: 600,
     fontVariantNumeric: "tabular-nums",
-    lineHeight: 1,
-    borderRadius: 9999,
+    lineHeight: textLeading.caption1,
+    borderRadius: radius.full,
   },
   dayToday: {
     color: t.primaryFg,
@@ -688,24 +655,27 @@ const styles = create({
     alignItems: "center",
     minWidth: 0,
   },
+  // 重ねたジャケットのずらし幅。18〜20px のジャケットは 8、15px のジャケットは 4 だけ重ねる。
   miniOverlap: {
-    marginLeft: -6,
+    marginLeft: -8,
   },
   compactOverlap: {
-    marginLeft: -5,
+    marginLeft: -4,
   },
   extraDesktop: {
-    marginLeft: 4,
-    fontSize: 10,
+    marginLeft: space.px4,
+    fontSize: textSize.caption2,
     fontWeight: 600,
     fontVariantNumeric: "tabular-nums",
+    lineHeight: textLeading.caption2,
     color: t.muted,
   },
   extraCompact: {
-    marginLeft: 3,
-    fontSize: 9.5,
+    marginLeft: space.px4,
+    fontSize: textSize.caption2,
     fontWeight: 600,
     fontVariantNumeric: "tabular-nums",
+    lineHeight: textLeading.caption2,
     color: t.muted,
     whiteSpace: "nowrap",
   },
@@ -713,6 +683,8 @@ const styles = create({
     display: "block",
     flexShrink: 0,
     objectFit: "cover",
+    borderRadius: corner.artSmall,
+    cornerShape: "squircle",
   },
   coverFallback: {
     display: "grid",
@@ -720,5 +692,7 @@ const styles = create({
     placeItems: "center",
     color: t.muted,
     backgroundColor: t.hover,
+    borderRadius: corner.artSmall,
+    cornerShape: "squircle",
   },
 });

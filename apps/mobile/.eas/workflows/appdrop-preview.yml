@@ -1,0 +1,33 @@
+name: Share Preview via AppDrop
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  build_ios:
+    name: Build iOS Preview
+    type: build
+    params:
+      platform: ios
+      profile: preview
+
+  build_android:
+    name: Build Android Preview
+    type: build
+    params:
+      platform: android
+      profile: preview
+
+  appdrop_ios:
+    name: Publish iOS to AppDrop
+    needs: [build_ios]
+    type: appdrop
+    params:
+      build_id: ${{ needs.build_ios.outputs.build_id }}
+
+  appdrop_android:
+    name: Publish Android to AppDrop
+    needs: [build_android]
+    type: appdrop
+    params:
+      build_id: ${{ needs.build_android.outputs.build_id }}

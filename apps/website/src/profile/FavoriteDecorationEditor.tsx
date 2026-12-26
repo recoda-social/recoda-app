@@ -7,8 +7,10 @@ import { Textarea } from "@ui-sdk/react/textarea";
 import { FAVORITE_COLORS, FAVORITE_COMMENT_MAX } from "db/constants";
 import { chatMedia, chatTokens as t } from "#/chat/tokens.stylex";
 import type { FavoriteDecoration } from "#/lib/profile";
+import { corner, gap, inset, space } from "#/design/layout.stylex";
 import { motion } from "#/motion.stylex";
 import { FAVORITE_COLOR_META } from "./favorite-colors";
+import { textLeading, textSize } from "#/design/typography.stylex";
 
 const PRESET_EMOJIS = ["🎧", "✨", "🌙", "🔥", "💿", "🎸", "🎹", "🌧️", "🌅", "💫"] as const;
 const NO_COLOR_VALUE = "__none__";
@@ -151,60 +153,72 @@ const styles = create({
   stack: {
     display: "flex",
     flexDirection: "column",
-    gap: 16,
+    gap: gap.group,
   },
   label: {
-    fontSize: 13,
+    display: "block",
+    marginBottom: space.px8,
+    fontSize: textSize.footnote,
     fontWeight: 600,
+    lineHeight: textLeading.footnote,
     color: t.text,
   },
   textarea: {
     width: "100%",
-    paddingBlock: 10,
-    paddingInline: 12,
+    padding: inset.compact,
     fontFamily: "inherit",
     fontSize: {
-      default: 14,
-      [chatMedia.touch]: 16,
+      default: textSize.subheadline,
+      [chatMedia.touch]: textSize.callout,
     },
-    lineHeight: 1.55,
+    lineHeight: {
+      default: textLeading.subheadline,
+      [chatMedia.touch]: textLeading.callout,
+    },
     color: t.text,
     resize: "vertical",
     backgroundColor: t.surface,
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: corner.control,
+    cornerShape: "squircle",
   },
   hint: {
-    fontSize: 12,
+    marginTop: space.px4,
+    marginBottom: 0,
+    fontSize: textSize.caption1,
     fontVariantNumeric: "tabular-nums",
+    lineHeight: textLeading.caption1,
     color: t.muted,
   },
   emojiRow: {
     display: "flex",
-    gap: 8,
+    gap: gap.inline,
     alignItems: "center",
   },
   emojiInput: {
     width: 96,
     height: 36,
     paddingBlock: 0,
-    paddingInline: 10,
-    fontSize: 16,
+    paddingInline: inset.compact,
+    fontSize: textSize.callout,
+    lineHeight: textLeading.callout,
     color: t.text,
     textAlign: "center",
     backgroundColor: t.surface,
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: corner.control,
+    cornerShape: "squircle",
   },
   clearBtn: {
     height: 32,
     paddingBlock: 0,
-    paddingInline: 10,
-    fontSize: 12,
+    paddingInline: space.px12,
+    fontSize: textSize.caption1,
+    lineHeight: textLeading.caption1,
     color: t.muted,
     cursor: "pointer",
     backgroundColor: {
@@ -218,7 +232,8 @@ const styles = create({
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 8,
+    borderRadius: corner.control,
+    cornerShape: "squircle",
     transform: {
       default: null,
       ":active": {
@@ -234,8 +249,8 @@ const styles = create({
   presetGrid: {
     display: "flex",
     flexWrap: "wrap",
-    gap: 6,
-    marginTop: 6,
+    gap: gap.inline,
+    marginTop: space.px8,
   },
   presetBtn: {
     display: "grid",
@@ -243,7 +258,8 @@ const styles = create({
     width: 34,
     height: 34,
     padding: 0,
-    fontSize: 16,
+    fontSize: textSize.callout,
+    lineHeight: textLeading.callout,
     cursor: "pointer",
     backgroundColor: {
       default: t.surface,
@@ -255,7 +271,8 @@ const styles = create({
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 9,
+    borderRadius: corner.control,
+    cornerShape: "squircle",
     transform: {
       default: null,
       ":active": {
@@ -275,7 +292,7 @@ const styles = create({
   colorGroup: {
     display: "flex",
     flexWrap: "wrap",
-    gap: 6,
+    gap: gap.inline,
   },
   hiddenRadio: {
     position: "absolute",
@@ -290,13 +307,14 @@ const styles = create({
   colorChip: {
     position: "relative",
     display: "inline-flex",
-    gap: 6,
+    gap: gap.tight,
     alignItems: "center",
-    height: 30,
+    height: 32,
     paddingBlock: 0,
-    paddingInline: 10,
-    fontSize: 12,
+    paddingInline: space.px12,
+    fontSize: textSize.caption1,
     fontWeight: 500,
+    lineHeight: textLeading.caption1,
     color: t.text,
     touchAction: "manipulation",
     cursor: "pointer",
@@ -312,7 +330,7 @@ const styles = create({
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 9999,
+    borderRadius: corner.full,
     transform: {
       default: null,
       ":active": {
@@ -332,7 +350,7 @@ const styles = create({
   colorDot: {
     width: 10,
     height: 10,
-    borderRadius: 9999,
+    borderRadius: corner.full,
   },
   colorDotNone: {
     width: 10,
@@ -341,6 +359,6 @@ const styles = create({
     borderColor: t.borderStrong,
     borderStyle: "dashed",
     borderWidth: 1,
-    borderRadius: 9999,
+    borderRadius: corner.full,
   },
 });

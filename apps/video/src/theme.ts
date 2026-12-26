@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { staticFile } from "remotion";
 
 /** ダーク UI のトークン。v4 準拠の深い黒・低コントラスト面で暗部の階調を揃える。 */
 export const color = {
@@ -25,19 +26,15 @@ export const uiFont =
 export const headingFont = '"Bricolage Grotesque Variable", "Zen Kaku Gothic New", sans-serif';
 export const japaneseFont = '"Zen Kaku Gothic New", sans-serif';
 
-/** 夜の映画的なトーンに抑えたジャケットアート。彩度と明度を抑えて黒背景に馴染ませる。 */
+/** 生成済みのオリジナルジャケットアート。 */
 const ART = {
-  coast:
-    "radial-gradient(circle at 74% 26%, rgba(196, 212, 224, 0.55) 0%, transparent 34%), linear-gradient(180deg, #2b3f4d 0%, #1d2d3a 52%, #111b24 100%)",
-  forest:
-    "radial-gradient(circle at 52% 30%, rgba(176, 188, 152, 0.42) 0%, transparent 42%), linear-gradient(155deg, #22352c 0%, #15231d 58%, #0c1411 100%)",
-  pastel:
-    "radial-gradient(circle at 30% 30%, rgba(170, 156, 206, 0.48) 0%, transparent 40%), radial-gradient(circle at 74% 68%, rgba(204, 158, 146, 0.36) 0%, transparent 42%), linear-gradient(140deg, #2c2638 0%, #1b1a24 100%)",
-  window:
-    "radial-gradient(circle at 36% 40%, rgba(214, 186, 162, 0.46) 0%, transparent 38%), linear-gradient(115deg, #3c2a30 0%, #261c22 54%, #151216 100%)",
-  room: "radial-gradient(circle at 34% 68%, rgba(210, 214, 206, 0.35) 0%, transparent 42%), linear-gradient(100deg, #343836 0%, #232625 56%, #141616 100%)",
-  dusk: "radial-gradient(circle at 24% 24%, rgba(214, 168, 118, 0.5) 0%, transparent 32%), linear-gradient(180deg, #28244a 0%, #44253b 48%, #131c2a 100%)",
-};
+  coast: "streaming/art-05.jpg",
+  forest: "streaming/art-09.jpg",
+  pastel: "streaming/art-10.jpg",
+  window: "streaming/art-03.jpg",
+  room: "streaming/art-01.jpg",
+  dusk: "streaming/art-07.jpg",
+} as const;
 
 export type ArtVariant = keyof typeof ART;
 
@@ -49,7 +46,9 @@ export function artStyle(variant: ArtVariant, size: number, radius: number): CSS
     height: size,
     overflow: "hidden",
     backgroundColor: "#141416",
-    backgroundImage: `linear-gradient(160deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 45%, rgba(0, 0, 0, 0.35) 100%), ${ART[variant]}`,
+    backgroundImage: `url(${staticFile(ART[variant])})`,
+    backgroundSize: "cover",
+    backgroundPosition: "center",
     borderRadius: radius,
     boxShadow: "inset 0 0 0 1px rgba(255, 255, 255, 0.1)",
   };

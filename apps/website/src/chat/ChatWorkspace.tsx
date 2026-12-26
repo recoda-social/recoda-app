@@ -1,4 +1,5 @@
 import { create, props } from "@stylexjs/stylex";
+import { inset } from "#/design/layout.stylex";
 import { useEffect } from "react";
 import type { Me } from "#/lib/auth";
 import { ReelProvider } from "#/reel/ReelProvider";
@@ -39,7 +40,7 @@ function ReviewComposerForm() {
   );
 }
 
-function ChatShell({ user }: { user: Me }) {
+function ChatShell() {
   const { setKeyboardOpen } = useChat().actions;
   const { preloadAppleMusic } = usePreviewPlayer().actions;
 
@@ -71,7 +72,7 @@ function ChatShell({ user }: { user: Me }) {
           <main {...props(styles.main)}>
             <div {...props(styles.mainInner)}>
               {writingReview ? null : <ListeningDayShelf />}
-              <ChatThread user={user} />
+              <ChatThread />
             </div>
           </main>
         </div>
@@ -109,7 +110,7 @@ export function ChatWorkspace({ user }: { user: Me }) {
         <ListeningLogProvider>
           <DraftAssistProvider>
             <ChatTopChrome.Provider>
-              <ChatShell user={user} />
+              <ChatShell />
             </ChatTopChrome.Provider>
           </DraftAssistProvider>
         </ListeningLogProvider>
@@ -172,22 +173,16 @@ const styles = create({
     flexDirection: "column",
     width: "min(100%, 760px)",
     minHeight: "100%",
-    paddingTop: {
-      default: 24,
-      [chatMedia.compact]: 12,
-    },
-    paddingRight: {
-      default: 16,
-      [chatMedia.compact]: 12,
-    },
+    // 画面の端からの余白は、上と左右で inset.page にそろえる（ComposerDock の左右と同じ）。
+    paddingTop: inset.page,
+    paddingRight: inset.page,
+    // 下は、上に重なる入力欄（ComposerDock の marginTop -56 / -50）の分を足した値にする。
+    // 値を変えたら ChatThread の exchangeLatest の minHeight も合わせる。
     paddingBottom: {
       default: 88,
       [chatMedia.compact]: 66,
     },
-    paddingLeft: {
-      default: 16,
-      [chatMedia.compact]: 12,
-    },
+    paddingLeft: inset.page,
     marginBlock: 0,
     marginInline: "auto",
   },

@@ -6,12 +6,14 @@
     "dev": "remotion studio",
     "render": "remotion render RecodaIntro out/recoda-intro.mp4",
     "render:4k": "remotion render RecodaIntro out/recoda-intro-4k.mp4 --scale=2",
+    "render:launch": "remotion render RecodaLaunchVideo out/recoda-launch.mp4",
+    "render:launch:vertical": "remotion render RecodaLaunchVideoVertical out/recoda-launch-vertical.mp4",
     "still": "remotion still RecodaIntro out/still.png"
   },
   "dependencies": {
-    "@fontsource-variable/bricolage-grotesque": "catalog:",
     "@fontsource/zen-kaku-gothic-new": "catalog:",
     "@remotion/cli": "catalog:",
+    "budoux": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
     "remotion": "catalog:"

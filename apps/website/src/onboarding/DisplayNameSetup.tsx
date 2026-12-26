@@ -6,8 +6,10 @@ import { USER_NAME_MAX } from "db/constants";
 import { useState } from "react";
 import { useAuth } from "#/auth/AuthContext";
 import { chatMedia, chatTokens as t } from "#/chat/tokens.stylex";
+import { corner, gap, inset, space } from "#/design/layout.stylex";
 import { motion } from "#/motion.stylex";
 import { useSetDisplayName } from "./use-set-display-name";
+import { textLeading, textSize } from "#/design/typography.stylex";
 
 function countChars(value: string) {
   return Array.from(value.trim()).length;
@@ -115,69 +117,64 @@ const styles = create({
     display: "grid",
     placeItems: "center",
     minHeight: "100dvh",
-    paddingBlock: 24,
-    paddingInline: {
-      default: 24,
-      [chatMedia.compact]: 16,
-    },
+    padding: inset.hero,
     color: t.text,
     backgroundColor: t.bg,
   },
   card: {
     display: "flex",
     flexDirection: "column",
-    gap: 20,
+    // 見出し・入力・ログアウトの 3 つのまとまりを、gap.section で分ける。
+    // 1 枚のカードだけの画面で、ダイアログと同じ形にする。
+    gap: gap.section,
     width: "min(420px, 100%)",
-    paddingBlock: {
-      default: 28,
-      [chatMedia.compact]: 22,
-    },
-    paddingInline: {
-      default: 24,
-      [chatMedia.compact]: 18,
-    },
+    padding: inset.dialog,
     backgroundColor: t.surface,
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 20,
+    borderRadius: corner.dialog,
+    cornerShape: "squircle",
   },
   heading: {
     display: "flex",
     flexDirection: "column",
-    gap: 6,
+    gap: gap.tight,
   },
   title: {
     margin: 0,
-    fontSize: 20,
+    fontSize: textSize.title3,
     fontWeight: 600,
+    lineHeight: textLeading.title3,
     letterSpacing: "-0.01em",
   },
   description: {
     margin: 0,
-    fontSize: 13,
-    lineHeight: 1.6,
+    fontSize: textSize.footnote,
+    lineHeight: textLeading.footnote,
     color: t.muted,
   },
   form: {
     display: "flex",
     flexDirection: "column",
-    gap: 16,
+    gap: gap.group,
   },
   label: {
     display: "block",
-    marginBottom: 6,
-    fontSize: 13,
+    marginBottom: space.px8,
+    fontSize: textSize.footnote,
     fontWeight: 500,
+    lineHeight: textLeading.footnote,
   },
   input: {
     boxSizing: "border-box",
     width: "100%",
     height: 42,
     paddingBlock: 0,
-    paddingInline: 12,
+    paddingInline: inset.compact,
     // iOS Safari は 16px 未満の入力欄にフォーカスすると画面を拡大するため、16px にする。
-    fontSize: 16,
+    fontSize: textSize.callout,
+    lineHeight: textLeading.callout,
     color: t.text,
     outline: {
       default: "none",
@@ -188,25 +185,30 @@ const styles = create({
     borderColor: t.borderStrong,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: corner.control,
+    cornerShape: "squircle",
   },
   hint: {
-    marginTop: 6,
-    fontSize: 12,
+    marginTop: space.px4,
+    marginBottom: 0,
+    fontSize: textSize.caption1,
     fontVariantNumeric: "tabular-nums",
+    lineHeight: textLeading.caption1,
     color: t.muted,
     textAlign: "right",
   },
   error: {
     margin: 0,
-    marginTop: 6,
-    fontSize: 12,
+    marginTop: space.px4,
+    fontSize: textSize.caption1,
+    lineHeight: textLeading.caption1,
     color: t.danger,
   },
   primaryBtn: {
     height: 44,
-    fontSize: 15,
+    fontSize: textSize.subheadline,
     fontWeight: 600,
+    lineHeight: textLeading.subheadline,
     color: t.primaryFg,
     cursor: {
       default: "pointer",
@@ -214,7 +216,8 @@ const styles = create({
     },
     backgroundColor: t.primary,
     borderStyle: "none",
-    borderRadius: 12,
+    borderRadius: corner.control,
+    cornerShape: "squircle",
     opacity: {
       default: 1,
       ":disabled": 0.5,
@@ -237,9 +240,10 @@ const styles = create({
     alignItems: "center",
   },
   textBtn: {
-    paddingBlock: 4,
-    paddingInline: 8,
-    fontSize: 13,
+    paddingBlock: space.px4,
+    paddingInline: space.px8,
+    fontSize: textSize.footnote,
+    lineHeight: textLeading.footnote,
     color: t.muted,
     textDecorationLine: {
       default: "none",

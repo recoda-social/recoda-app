@@ -1,0 +1,12 @@
+diff --git a/scripts/ios/precompiled_modules.rb b/scripts/ios/precompiled_modules.rb
+index 1111111..2222222 100644
+--- a/scripts/ios/precompiled_modules.rb
++++ b/scripts/ios/precompiled_modules.rb
+@@ -834,6 +834,7 @@
+         clear_platform_source_attributes(spec_json)
+ 
+         # Remove subspecs and testspecs (source file groupings / test files not in tarball)
++        spec_json.delete('default_subspecs')
+         spec_json.delete('subspecs')
+         spec_json.delete('testspecs')
+ 

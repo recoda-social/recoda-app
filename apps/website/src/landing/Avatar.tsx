@@ -1,5 +1,6 @@
 import { create, props } from "@stylexjs/stylex";
 import type { StyleXStyles } from "@stylexjs/stylex";
+import { textLeading, textSize } from "#/design/typography.stylex";
 
 const styles = create({
   base: {
@@ -10,8 +11,9 @@ const styles = create({
     placeItems: "center",
     width: "1.75rem",
     height: "1.75rem",
-    fontSize: "0.75rem",
+    fontSize: textSize.caption1,
     fontWeight: 780,
+    lineHeight: textLeading.caption1,
     color: "#fff",
     backgroundImage: "linear-gradient(135deg, #1f2632, #8184ad)",
     borderRadius: "50%",
@@ -20,7 +22,7 @@ const styles = create({
 
 type AvatarProps = {
   children: string;
-  style?: StyleXStyles<{ width?: string; height?: string; fontSize?: string }>;
+  style?: StyleXStyles<{ width?: string; height?: string; fontSize?: string; lineHeight?: string }>;
 };
 
 export function Avatar({ children, style }: AvatarProps) {

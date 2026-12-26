@@ -2,8 +2,10 @@ import { create, props } from "@stylexjs/stylex";
 import { Button } from "@ui-sdk/react/button";
 import { MusicNoteIcon } from "#/chat/icons";
 import { chatMedia, chatTokens as t } from "#/chat/tokens.stylex";
+import { corner, gap, inset, space } from "#/design/layout.stylex";
 import { motion } from "#/motion.stylex";
 import { usePreviewPlayer } from "#/songs/preview-player";
+import { textLeading, textSize } from "#/design/typography.stylex";
 
 export function AppleMusicConnection() {
   const { state, actions } = usePreviewPlayer();
@@ -54,25 +56,22 @@ const styles = create({
   card: {
     display: "flex",
     flexWrap: "wrap",
-    gap: 12,
+    gap: gap.stack,
     alignItems: "center",
     justifyContent: "space-between",
-    paddingBlock: 14,
-    paddingInline: {
-      default: 20,
-      [chatMedia.compact]: 14,
-    },
+    padding: inset.card,
     backgroundColor: t.surface,
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 16,
+    borderRadius: corner.card,
+    cornerShape: "squircle",
   },
   info: {
     display: "flex",
     flexGrow: 1,
     flexShrink: 1,
-    gap: 12,
+    gap: gap.inline,
     alignItems: "center",
     minWidth: 0,
   },
@@ -87,47 +86,51 @@ const styles = create({
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: corner.art,
+    cornerShape: "squircle",
   },
   copy: {
     display: "flex",
     flexDirection: "column",
-    gap: 2,
+    gap: space.px2,
     minWidth: 0,
   },
   headingRow: {
     display: "flex",
-    gap: 8,
+    gap: gap.inline,
     alignItems: "center",
   },
   heading: {
     margin: 0,
-    fontSize: 14,
+    fontSize: textSize.subheadline,
     fontWeight: 600,
+    lineHeight: textLeading.subheadline,
     color: t.text,
   },
   statusBadge: {
-    paddingBlock: 1,
-    paddingInline: 6,
-    fontSize: 11,
+    paddingBlock: space.px2,
+    paddingInline: space.px8,
+    fontSize: textSize.caption2,
     fontWeight: 600,
+    lineHeight: textLeading.caption2,
     color: t.primaryFg,
     backgroundColor: t.primary,
-    borderRadius: 9999,
+    borderRadius: corner.full,
   },
   desc: {
     margin: 0,
-    fontSize: 12,
-    lineHeight: 1.5,
+    fontSize: textSize.caption1,
+    lineHeight: textLeading.caption1,
     color: t.muted,
   },
   primaryBtn: {
     flexShrink: 0,
     height: 34,
     paddingBlock: 0,
-    paddingInline: 14,
-    fontSize: 13,
+    paddingInline: space.px12,
+    fontSize: textSize.footnote,
     fontWeight: 600,
+    lineHeight: textLeading.footnote,
     color: t.primaryFg,
     cursor: {
       default: "pointer",
@@ -136,7 +139,8 @@ const styles = create({
     backgroundColor: t.primary,
     borderStyle: "none",
     borderWidth: 0,
-    borderRadius: 10,
+    borderRadius: corner.control,
+    cornerShape: "squircle",
     opacity: {
       default: 1,
       ":disabled": 0.5,
@@ -157,9 +161,10 @@ const styles = create({
     flexShrink: 0,
     height: 34,
     paddingBlock: 0,
-    paddingInline: 12,
-    fontSize: 13,
+    paddingInline: space.px12,
+    fontSize: textSize.footnote,
     fontWeight: 500,
+    lineHeight: textLeading.footnote,
     color: t.text,
     cursor: "pointer",
     backgroundColor: {
@@ -172,7 +177,8 @@ const styles = create({
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: corner.control,
+    cornerShape: "squircle",
     transform: {
       default: null,
       ":active": {

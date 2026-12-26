@@ -9,8 +9,19 @@
     "apps/website": {
       "entry": ["vitest.unit.config.ts"]
     },
+    "apps/mobile": {
+      "entry": ["src/app/**/*.{ts,tsx}", "vitest.oracle.config.ts"],
+      "ignoreDependencies": ["@rnrepo/build-tools", "babel-plugin-react-compiler"]
+    },
     "packages/db": {
       "entry": ["scripts/*.ts"]
+    },
+    "packages/tokens": {},
+    "packages/app-core": {
+      "entry": ["src/*.ts"]
+    },
+    "packages/musickit": {
+      "entry": ["src/specs/*.nitro.ts"]
     }
   }
 }

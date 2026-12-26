@@ -3,6 +3,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { PostView } from "#/lib/posts";
+import { requestDeviceTiltPermission } from "./blind-cd-device-tilt";
 import { getCachedBlindCdSnapshot, renderBlindCdSnapshot } from "./blind-cd-snapshot";
 import { useDiscover } from "./DiscoverContext";
 
@@ -51,6 +52,8 @@ function BlindCdFeedCard({ post }: { post: PostView }) {
   };
 
   const handleClick = () => {
+    // 開いた 3D ステージで端末の傾きを使えるよう、このタップの中で許可を求めておく
+    requestDeviceTiltPermission();
     resetTilt();
     const rect = imgRef.current?.getBoundingClientRect() ?? null;
     selectPost({

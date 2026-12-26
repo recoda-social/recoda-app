@@ -41,3 +41,10 @@ local.db*
 
 # Vitest Browser Mode の出力・キャッシュ
 .vitest
+
+# Apple 秘密鍵・ローカルシークレット
+*.p8
+.secrets/
+
+# スキルのスクリプトが取得した内容のキャッシュ
+.agents/skills/*/scripts/.cache/

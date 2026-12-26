@@ -1,0 +1,265 @@
+{
+  "cxxNamespace": ["musickit"],
+  "ios": {
+    "iosModuleName": "NitroMusicKit"
+  },
+  "android": {
+    "androidNamespace": ["musickit"],
+    "androidCxxLibName": "NitroMusicKit"
+  },
+  "autolinking": {
+    "MusicAuthorization_Static": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridMusicAuthorization_Static"
+      }
+    },
+    "MusicSubscription_Static": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridMusicSubscription_Static"
+      }
+    },
+    "Song_Static": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridSong_Static"
+      }
+    },
+    "Album_Static": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridAlbum_Static"
+      }
+    },
+    "Artist_Static": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridArtist_Static"
+      }
+    },
+    "Playlist_Static": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridPlaylist_Static"
+      }
+    },
+    "MusicCatalogSearchRequest_Static": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridMusicCatalogSearchRequest_Static"
+      }
+    },
+    "MusicCatalogResourceRequest_Static": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridMusicCatalogResourceRequest_Static"
+      }
+    },
+    "MusicCatalogResourceRequestOption_Static": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridMusicCatalogResourceRequestOption_Static"
+      }
+    },
+    "Genre_Static": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridGenre_Static"
+      }
+    },
+    "Station_Static": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridStation_Static"
+      }
+    },
+    "MusicVideo_Static": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridMusicVideo_Static"
+      }
+    },
+    "RecordLabel_Static": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridRecordLabel_Static"
+      }
+    },
+    "Curator_Static": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridCurator_Static"
+      }
+    },
+    "RadioShow_Static": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridRadioShow_Static"
+      }
+    },
+    "Track_Static": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridTrack_Static"
+      }
+    },
+    "Playlist_Entry_Static": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridPlaylist_Entry_Static"
+      }
+    },
+    "Playlist_Entry_Item_Static": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridPlaylist_Entry_Item_Static"
+      }
+    },
+    "PlayParameters_Static": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridPlayParameters_Static"
+      }
+    },
+    "PartialMusicAsyncProperty_Curator_Static": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridPartialMusicAsyncProperty_Curator_Static"
+      }
+    },
+    "PartialMusicAsyncProperty_RadioShow_Static": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridPartialMusicAsyncProperty_RadioShow_Static"
+      }
+    },
+    "MusicPlayer_Queue_Entry_Item_Static": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridMusicPlayer_Queue_Entry_Item_Static"
+      }
+    },
+    "MusicPlayer_Queue_Entry_Static": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridMusicPlayer_Queue_Entry_Static"
+      }
+    },
+    "MusicPlayer_Queue_Static": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridMusicPlayer_Queue_Static"
+      }
+    },
+    "ApplicationMusicPlayer_Queue_Static": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridApplicationMusicPlayer_Queue_Static"
+      }
+    },
+    "MusicPlayer_Transition_Static": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridMusicPlayer_Transition_Static"
+      }
+    },
+    "ApplicationMusicPlayer_Static": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridApplicationMusicPlayer_Static"
+      }
+    },
+    "SystemMusicPlayer_Static": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridSystemMusicPlayer_Static"
+      }
+    },
+    "MusicLibraryRequest_Static": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridMusicLibraryRequest_Static"
+      }
+    },
+    "MusicLibrarySectionedRequest_Static": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridMusicLibrarySectionedRequest_Static"
+      }
+    },
+    "MusicLibrarySearchRequest_Static": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridMusicLibrarySearchRequest_Static"
+      }
+    },
+    "MusicLibrary_Static": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridMusicLibrary_Static"
+      }
+    },
+    "RecentlyPlayedMusicItem_Static": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridRecentlyPlayedMusicItem_Static"
+      }
+    },
+    "MusicPersonalRecommendation_Static": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridMusicPersonalRecommendation_Static"
+      }
+    },
+    "MusicPersonalRecommendation_Item_Static": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridMusicPersonalRecommendation_Item_Static"
+      }
+    },
+    "MusicPersonalRecommendationsRequest_Static": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridMusicPersonalRecommendationsRequest_Static"
+      }
+    },
+    "MusicCatalogChartsRequest_Static": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridMusicCatalogChartsRequest_Static"
+      }
+    },
+    "MusicRecentlyPlayedRequest_Static": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridMusicRecentlyPlayedRequest_Static"
+      }
+    },
+    "MusicCatalogSearchSuggestionsRequest_Static": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridMusicCatalogSearchSuggestionsRequest_Static"
+      }
+    },
+    "MusicTokenRequestOptions_Static": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridMusicTokenRequestOptions_Static"
+      }
+    },
+    "MusicTokenProvider_Static": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridMusicTokenProvider_Static"
+      }
+    },
+    "MusicDataRequest_Static": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridMusicDataRequest_Static"
+      }
+    }
+  },
+  "ignorePaths": ["node_modules"]
+}

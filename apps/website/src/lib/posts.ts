@@ -55,23 +55,6 @@ export const blindPostsPreviewQuery = queryOptions({
   staleTime: Number.POSITIVE_INFINITY,
 });
 
-export type BlindQuotaView = InferResponseType<typeof client.api.posts.blind.quota.$get, 200>;
-
-/** ブラインドCDの当日開封残数を取得する（未ログインでも可）。 */
-function fetchBlindQuota() {
-  return readApi(client.api.posts.blind.quota.$get());
-}
-
-export const blindQuotaQuery = queryOptions({
-  queryKey: ["posts", "blind", "quota"],
-  queryFn: toQueryFn(() => fetchBlindQuota()),
-});
-
-/** ログインユーザーがブラインドCDを 1 枚開封したことを記録する。 */
-export function consumeBlindOpen(postId: string) {
-  return readApi(client.api.posts[":id"]["blind-open"].$post({ param: { id: postId } }));
-}
-
 export type SharedPostView = InferResponseType<
   (typeof client.api.posts)[":id"]["shared"]["$get"],
   200

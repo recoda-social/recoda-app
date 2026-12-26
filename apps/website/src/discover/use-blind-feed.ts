@@ -20,17 +20,18 @@ export function useBlindFeed() {
   const [reloadSeed, setReloadSeed] = useState(0);
 
   const inFlightRef = useRef(false);
+  const generationRef = useRef(0);
   const seenIdsRef = useRef<Array<string>>([]);
   const pinnedPostRef = useRef<PostView | null>(null);
 
   useEffect(() => {
-    let cancelled = false;
+    const generation = ++generationRef.current;
     inFlightRef.current = true;
     seenIdsRef.current = [];
 
     const run = async () => {
       const result = await fetchBlindPosts({ limit: BATCH_SIZE, exclude: [] });
-      if (cancelled) {
+      if (generationRef.current !== generation) {
         return;
       }
       inFlightRef.current = false;
@@ -51,8 +52,9 @@ export function useBlindFeed() {
 
     void run();
     return () => {
-      cancelled = true;
+      generationRef.current += 1;
       inFlightRef.current = false;
+      setIsFetchingMore(false);
     };
   }, [reloadSeed]);
 
@@ -60,10 +62,14 @@ export function useBlindFeed() {
     if (!hasMore || inFlightRef.current) {
       return;
     }
+    const generation = generationRef.current;
     inFlightRef.current = true;
     setIsFetchingMore(true);
 
     void fetchBlindPosts({ limit: BATCH_SIZE, exclude: seenIdsRef.current }).then((result) => {
+      if (generationRef.current !== generation) {
+        return;
+      }
       inFlightRef.current = false;
       setIsFetchingMore(false);
       if (result instanceof Error) {

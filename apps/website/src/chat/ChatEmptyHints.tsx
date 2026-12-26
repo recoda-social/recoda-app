@@ -1,9 +1,11 @@
 import { create, props } from "@stylexjs/stylex";
 import { Button } from "@ui-sdk/react/button";
+import { gap, space } from "#/design/layout.stylex";
 import { motion } from "#/motion.stylex";
 import { useChat } from "./ChatContext";
 import { useDraftAssist } from "./DraftAssistContext";
 import { chatMedia, chatTokens as t } from "./tokens.stylex";
+import { textLeading, textSize } from "#/design/typography.stylex";
 
 export function ChatEmptyHints() {
   const { state: chatState } = useChat();
@@ -44,7 +46,7 @@ const styles = create({
   hintBar: {
     display: "flex",
     flexWrap: "wrap",
-    gap: 6,
+    gap: gap.inline,
     alignItems: "center",
     minHeight: 28,
     opacity: 1,
@@ -66,10 +68,11 @@ const styles = create({
     alignItems: "center",
     height: 26,
     paddingBlock: 0,
-    paddingInline: 10,
+    paddingInline: space.px8,
     fontFamily: "inherit",
-    fontSize: 12,
+    fontSize: textSize.caption1,
     fontWeight: 500,
+    lineHeight: textLeading.caption1,
     color: t.muted,
     cursor: "pointer",
     backgroundColor: {

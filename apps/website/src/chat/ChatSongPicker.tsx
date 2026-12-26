@@ -2,11 +2,13 @@ import { create, props } from "@stylexjs/stylex";
 import { Button } from "@ui-sdk/react/button";
 import { useEffect, useRef } from "react";
 import { artworkUrl } from "#/lib/musickit";
+import { corner, gap, inset, space } from "#/design/layout.stylex";
 import { motion } from "#/motion.stylex";
 import { useChat } from "./ChatContext";
 import { MusicNoteIcon } from "./icons";
 import { chatMedia, chatPopover, chatTokens as t } from "./tokens.stylex";
 import { useComposerPopoverHeight } from "./use-composer-popover-height";
+import { textLeading, textSize } from "#/design/typography.stylex";
 
 /** @ / で開く曲の検索候補ポップオーバー。メニューが閉じている間は何も描画しない。 */
 export function ChatSongPicker() {
@@ -155,19 +157,14 @@ const styles = create({
     zIndex: 50,
     display: "flex",
     flexDirection: "column",
-    gap: {
-      default: 6,
-      [chatMedia.compact]: 2,
-    },
+    gap: gap.tight,
     width: {
       default: "min(500px, calc(100vw - 32px))",
       [chatMedia.compact]: "100%",
     },
     maxHeight: chatPopover.maxHeight,
-    padding: {
-      default: 8,
-      [chatMedia.compact]: 6,
-    },
+    // 曲の行（corner.row）を inset.snug で囲み、角丸を corner.popover にして同心にする。
+    padding: inset.snug,
     overflow: "hidden",
     color: t.text,
     colorScheme: "light dark",
@@ -175,34 +172,32 @@ const styles = create({
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: {
-      default: 16,
-      [chatMedia.compact]: 14,
-    },
+    borderRadius: corner.popover,
+    cornerShape: "squircle",
     boxShadow: t.shadow,
   },
   triggerPopoverMaxHeight: (maxHeight: number) => ({
     maxHeight,
   }),
+  // 左端を曲の行のジャケットの左端（inset.snug）にそろえる。
   triggerStatus: {
     flexShrink: 0,
-    paddingBlock: {
-      default: 4,
-      [chatMedia.compact]: 2,
-    },
-    paddingInline: {
-      default: 12,
-      [chatMedia.compact]: 8,
-    },
+    paddingBlock: space.px4,
+    paddingInline: inset.snug,
     fontSize: {
-      default: 12,
-      [chatMedia.compact]: 11,
+      default: textSize.caption1,
+      [chatMedia.compact]: textSize.caption2,
+    },
+    lineHeight: {
+      default: textLeading.caption1,
+      [chatMedia.compact]: textLeading.caption2,
     },
     color: t.muted,
   },
   triggerFooter: {
     flexShrink: 0,
-    paddingTop: 6,
+    // 区切り線から下のボタンまでを、ボタンから枠までと同じ inset.snug にする。
+    paddingTop: inset.snug,
     borderTopColor: t.border,
     borderTopStyle: "solid",
     borderTopWidth: 1,
@@ -213,10 +208,11 @@ const styles = create({
     justifyContent: "center",
     width: "100%",
     minHeight: 36,
-    paddingBlock: 6,
-    paddingInline: 12,
-    fontSize: 13,
+    paddingBlock: 0,
+    paddingInline: space.px12,
+    fontSize: textSize.footnote,
     fontWeight: 500,
+    lineHeight: textLeading.footnote,
     color: t.text,
     cursor: "pointer",
     backgroundColor: {
@@ -230,7 +226,9 @@ const styles = create({
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 10,
+    // 枠（corner.popover）から inset.snug 内側なので、曲の行と同じ corner.row にして同心にする。
+    borderRadius: corner.row,
+    cornerShape: "squircle",
     transform: {
       default: null,
       ":active": {
@@ -244,17 +242,14 @@ const styles = create({
     },
   },
   triggerEmpty: {
-    paddingBlock: {
-      default: 20,
-      [chatMedia.compact]: 12,
-    },
-    paddingInline: {
-      default: 12,
-      [chatMedia.compact]: 10,
-    },
+    padding: inset.card,
     fontSize: {
-      default: 13,
-      [chatMedia.compact]: 12,
+      default: textSize.footnote,
+      [chatMedia.compact]: textSize.caption1,
+    },
+    lineHeight: {
+      default: textLeading.footnote,
+      [chatMedia.compact]: textLeading.caption1,
     },
     color: t.muted,
     textAlign: "center",
@@ -265,36 +260,20 @@ const styles = create({
     flexGrow: 1,
     flexShrink: 1,
     flexDirection: "column",
-    gap: {
-      default: 8,
-      [chatMedia.compact]: 2,
-    },
+    gap: gap.tight,
     minHeight: 0,
-    padding: {
-      default: 4,
-      [chatMedia.compact]: 2,
-    },
     overflowY: "auto",
     overscrollBehaviorY: "contain",
   },
   triggerItem: {
     display: "flex",
     flexShrink: 0,
-    gap: {
-      default: 12,
-      [chatMedia.compact]: 10,
-    },
+    gap: gap.inline,
     alignItems: "center",
     width: "100%",
     height: "auto",
-    minHeight: {
-      default: 56,
-      [chatMedia.compact]: 44,
-    },
-    padding: {
-      default: 10,
-      [chatMedia.compact]: 6,
-    },
+    // 行の高さはジャケット写真 + 上下の inset.snug で決め、写真から枠までを上下左右でそろえる。
+    padding: inset.snug,
     fontFamily: "inherit",
     color: "inherit",
     textAlign: "left",
@@ -306,10 +285,8 @@ const styles = create({
     },
     borderStyle: "none",
     borderWidth: 0,
-    borderRadius: {
-      default: 12,
-      [chatMedia.compact]: 10,
-    },
+    borderRadius: corner.row,
+    cornerShape: "squircle",
     transition: `background-color 100ms ${motion.easeOut}`,
   },
   triggerItemHighlighted: {
@@ -333,32 +310,27 @@ const styles = create({
       [chatMedia.compact]: 32,
     },
     objectFit: "cover",
-    borderRadius: {
-      default: 7,
-      [chatMedia.compact]: 6,
-    },
+    borderRadius: corner.art,
+    cornerShape: "squircle",
   },
   triggerItemText: {
     display: "flex",
     flex: "1",
     flexDirection: "column",
-    gap: {
-      default: 2,
-      [chatMedia.compact]: 1,
-    },
+    gap: space.px2,
     minWidth: 0,
   },
   triggerItemTitle: {
     overflow: "hidden",
     textOverflow: "ellipsis",
     fontSize: {
-      default: 14,
-      [chatMedia.compact]: 13,
+      default: textSize.subheadline,
+      [chatMedia.compact]: textSize.footnote,
     },
     fontWeight: 500,
     lineHeight: {
-      default: null,
-      [chatMedia.compact]: 1.3,
+      default: textLeading.subheadline,
+      [chatMedia.compact]: textLeading.footnote,
     },
     whiteSpace: "nowrap",
   },
@@ -367,23 +339,25 @@ const styles = create({
     overflow: "hidden",
     textOverflow: "ellipsis",
     fontSize: {
-      default: 12,
-      [chatMedia.compact]: 11,
+      default: textSize.caption1,
+      [chatMedia.compact]: textSize.caption2,
     },
     lineHeight: {
-      default: null,
-      [chatMedia.compact]: 1.3,
+      default: textLeading.caption1,
+      [chatMedia.compact]: textLeading.caption2,
     },
     color: t.muted,
     whiteSpace: "nowrap",
   },
   triggerBadge: {
     flexShrink: 0,
-    paddingBlock: 2,
-    paddingInline: 6,
-    fontSize: 11,
+    paddingBlock: space.px2,
+    paddingInline: space.px8,
+    fontSize: textSize.caption2,
+    lineHeight: textLeading.caption2,
     color: t.muted,
     backgroundColor: t.hover,
-    borderRadius: 6,
+    borderRadius: corner.controlSmall,
+    cornerShape: "squircle",
   },
 });

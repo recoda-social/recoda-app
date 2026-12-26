@@ -1,8 +1,5 @@
 import { bindings, defineConfig, triggers } from "cf/config";
 import { loadEnv } from "vite-plus";
-// cf-worker の import attribute は Worker エントリーポイントの名前空間インポートを要求する。
-// oxlint-disable-next-line import/no-namespace
-import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
 const configDir = import.meta.dirname;
 
@@ -22,12 +19,16 @@ export default defineConfig(({ isPreview, mode }) => {
     worker: {
       name: WORKER_NAME,
       compatibilityDate: "2026-11-13",
-      entrypoint,
+      entrypoint: "./src/index.ts",
+      // ローカルの workerd は、外への fetch に CF-Worker ヘッダーを付ける。値の既定は app.example.com で、
+      // Apple はこの値のリクエストを 403 にするので、Sign in with Apple の公開鍵を取得できない。
+      // cf dev は domains の先頭をこのヘッダーの値にする。本番の設定は変えないように、開発のときだけ指定する。
+      domains: mode === "development" ? ["recoda-social.workers.dev"] : undefined,
       // 画面の URL（/、/search など）は SPA の index.html を返し、/api/* と /posts/* だけを Worker で処理する。
       // /posts/* は、index.html にリンクプレビューのメタタグを入れて返す（docs/adr/0028-share-gate-with-shared-at.md）。
       assets: {
         notFoundHandling: "single-page-application",
-        runWorkerFirst: ["/api/*", "/posts/*"],
+        runWorkerFirst: ["/api/*", "/posts/*", "/.well-known/*"],
       },
       // Workers Logs に呼び出しごとの記録（CPU 時間を含む）を残す。
       // OAuth のコールバックの URL には認可コードが入るので、クエリ文字列は記録しない。
@@ -54,6 +55,11 @@ export default defineConfig(({ isPreview, mode }) => {
         STRIPE_SECRET_KEY: bindings.secret(),
         STRIPE_WEBHOOK_SECRET: bindings.secret(),
         STRIPE_PREMIUM_PRICE_ID: bindings.secret(),
+        // モバイル認証（Sign in with Apple）および IAP（RevenueCat）
+        APPLE_SIGNIN_CLIENT_ID: bindings.secret(),
+        APPLE_SIGNIN_CLIENT_SECRET: bindings.secret(),
+        REVENUECAT_WEBHOOK_SECRET: bindings.secret(),
+        ANDROID_SHA256_CERT_FINGERPRINTS: bindings.text(""),
         // ユーザーごとの回数制限（docs/adr/0017-rate-limit-per-user.md）。namespace はアカウント内で一意の番号。
         // 回数は Cloudflare の拠点ごとに数えるので、上限は目安である。
         WRITE_RATE_LIMIT: bindings.rateLimit({

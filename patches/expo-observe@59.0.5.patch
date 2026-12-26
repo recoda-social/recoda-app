@@ -1,0 +1,14 @@
+diff --git a/ios/ExpoObserve/IntegrationClient.swift b/ios/ExpoObserve/IntegrationClient.swift
+index 900d0162013740750b426ff99e5b78da02f62c8b..fc67408563f4168f51abc90445d82d77c275e328 100644
+--- a/ios/ExpoObserve/IntegrationClient.swift
++++ b/ios/ExpoObserve/IntegrationClient.swift
+@@ -151,6 +151,9 @@ extension ObserveAttributeValue {
+       return value
+     case .bool(let value):
+       return value
++    // ExpoObserveInterface is a prebuilt XCFramework, so this enum is not frozen here.
++    @unknown default:
++      return String(describing: self)
+     }
+   }
+ }

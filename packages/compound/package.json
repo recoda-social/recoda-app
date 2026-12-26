@@ -19,6 +19,6 @@
     "vite-plus": "catalog:"
   },
   "peerDependencies": {
-    "react": "catalog:"
+    "react": "^19.3.0"
   }
 }

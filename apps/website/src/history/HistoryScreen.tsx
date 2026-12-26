@@ -4,6 +4,7 @@ import { Button } from "@ui-sdk/react/button";
 import { useEffect } from "react";
 import { MusicNoteIcon } from "#/chat/icons";
 import { chatMedia, chatTokens as t } from "#/chat/tokens.stylex";
+import { corner, gap, inset, space } from "#/design/layout.stylex";
 import type { Me } from "#/lib/auth";
 import { artworkUrl } from "#/lib/musickit";
 import type { AppleSong } from "#/lib/musickit";
@@ -15,7 +16,9 @@ import { MiniPlayerBar } from "#/songs/MiniPlayerBar";
 import { PreviewToggle } from "#/songs/PreviewToggle";
 import { useRootBackground } from "#/lib/use-root-background";
 import { usePreviewPlayer } from "#/songs/preview-player";
-import { useHistoryPosts } from "./use-history-posts";
+import { useHistory } from "./HistoryContext";
+import { HistoryProvider } from "./HistoryProvider";
+import { textLeading, textSize } from "#/design/typography.stylex";
 
 function HistorySongItem({ post, catalogSong }: { post: PostView; catalogSong?: AppleSong }) {
   const songTitle = post.song?.title ?? "（曲名なし）";
@@ -50,11 +53,11 @@ function HistorySongItem({ post, catalogSong }: { post: PostView; catalogSong?: 
   );
 }
 
-function HistoryList({ publicId }: { publicId: string }) {
-  const history = useHistoryPosts(publicId);
-  const { groups, catalogSongs } = history;
+function HistoryList() {
+  const { state, actions } = useHistory();
+  const { groups, catalogSongs, isPending, errorMessage, hasNextPage, isFetchingNextPage } = state;
 
-  if (history.isPending) {
+  if (isPending) {
     return (
       <div {...props(styles.stateText)} aria-busy="true">
         履歴を読み込んでいます…
@@ -62,10 +65,10 @@ function HistoryList({ publicId }: { publicId: string }) {
     );
   }
 
-  if (history.error) {
+  if (errorMessage) {
     return (
       <div role="alert" {...props(styles.errorText)}>
-        {history.error.message}
+        {errorMessage}
       </div>
     );
   }
@@ -101,15 +104,15 @@ function HistoryList({ publicId }: { publicId: string }) {
         );
       })}
 
-      {history.hasNextPage ? (
+      {hasNextPage ? (
         <div {...props(styles.moreWrap)}>
           <Button
             type="button"
-            disabled={history.isFetchingNextPage}
-            onClick={history.fetchNextPage}
+            disabled={isFetchingNextPage}
+            onClick={actions.loadMore}
             {...props(styles.moreBtn)}
           >
-            {history.isFetchingNextPage ? "読み込み中…" : "さらに読み込む"}
+            {isFetchingNextPage ? "読み込み中…" : "さらに読み込む"}
           </Button>
         </div>
       ) : null}
@@ -126,27 +129,29 @@ export function HistoryScreen({ user }: { user: Me }) {
   }, [preloadAppleMusic]);
 
   return (
-    <div {...props(styles.shell)}>
-      <div {...props(styles.stickyHeader)}>
-        <AppShell.Topbar>
-          <div {...props(styles.leftNav)}>
-            <Button render={<Link to="/profile" />} {...props(styles.backBtn)}>
-              <ArrowLeftIcon />
-              <span>アカウント</span>
-            </Button>
-          </div>
-          <AppShell.SignOutButton />
-        </AppShell.Topbar>
-        <MiniPlayerBar />
-      </div>
-
-      <main {...props(styles.main)}>
-        <div {...props(styles.inner)}>
-          <h1 {...props(styles.title)}>投稿履歴</h1>
-          <HistoryList publicId={user.publicId} />
+    <HistoryProvider publicId={user.publicId}>
+      <div {...props(styles.shell)}>
+        <div {...props(styles.stickyHeader)}>
+          <AppShell.Topbar>
+            <div {...props(styles.leftNav)}>
+              <Button render={<Link to="/profile" />} {...props(styles.backBtn)}>
+                <ArrowLeftIcon />
+                <span>アカウント</span>
+              </Button>
+            </div>
+            <AppShell.SignOutButton />
+          </AppShell.Topbar>
+          <MiniPlayerBar />
         </div>
-      </main>
-    </div>
+
+        <main {...props(styles.main)}>
+          <div {...props(styles.inner)}>
+            <h1 {...props(styles.title)}>投稿履歴</h1>
+            <HistoryList />
+          </div>
+        </main>
+      </div>
+    </HistoryProvider>
   );
 }
 
@@ -166,21 +171,22 @@ const styles = create({
   },
   leftNav: {
     display: "flex",
-    gap: 12,
+    gap: gap.stack,
     alignItems: "center",
   },
   backBtn: {
     display: "inline-flex",
-    gap: 6,
+    gap: gap.tight,
     alignItems: "center",
     height: {
       default: 30,
       [chatMedia.compact]: 28,
     },
     paddingBlock: 0,
-    paddingInline: 10,
-    fontSize: 13,
+    paddingInline: space.px12,
+    fontSize: textSize.footnote,
     fontWeight: 500,
+    lineHeight: textLeading.footnote,
     color: t.text,
     textDecoration: "none",
     cursor: "pointer",
@@ -194,7 +200,8 @@ const styles = create({
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 8,
+    borderRadius: corner.controlSmall,
+    cornerShape: "squircle",
     transform: {
       default: null,
       ":active": {
@@ -214,55 +221,55 @@ const styles = create({
   inner: {
     display: "flex",
     flexDirection: "column",
-    gap: 20,
+    gap: gap.section,
     width: "min(100%, 720px)",
-    paddingTop: 24,
-    paddingRight: "max(16px, env(safe-area-inset-right, 0px))",
+    paddingTop: gap.section,
+    paddingRight: `max(${inset.page}, env(safe-area-inset-right, 0px))`,
     paddingBottom: "max(48px, env(safe-area-inset-bottom, 0px))",
-    paddingLeft: "max(16px, env(safe-area-inset-left, 0px))",
+    paddingLeft: `max(${inset.page}, env(safe-area-inset-left, 0px))`,
     marginBlock: 0,
     marginInline: "auto",
   },
   title: {
     margin: 0,
-    fontSize: 20,
+    fontSize: textSize.title3,
     fontWeight: 600,
+    lineHeight: textLeading.title3,
     letterSpacing: "-0.01em",
   },
   groupList: {
     display: "flex",
     flexDirection: "column",
-    gap: 16,
+    gap: gap.group,
   },
   group: {
     display: "flex",
     flexDirection: "column",
-    gap: 4,
+    gap: gap.tight,
   },
   dateHeading: {
-    paddingBlock: 2,
-    paddingInline: 8,
+    paddingBlock: space.px2,
+    paddingInline: space.px8,
     margin: 0,
-    fontSize: 11,
+    fontSize: textSize.caption2,
     fontWeight: 600,
     fontVariantNumeric: "tabular-nums",
+    lineHeight: textLeading.caption2,
     color: t.muted,
   },
   items: {
     display: "flex",
     flexDirection: "column",
-    gap: 2,
+    gap: space.px2,
     padding: 0,
     margin: 0,
     listStyle: "none",
   },
   item: {
     display: "flex",
-    gap: 4,
+    gap: gap.tight,
     alignItems: "center",
-    paddingBlock: 2,
-    paddingRight: 4,
-    paddingLeft: 2,
+    padding: inset.tight,
     backgroundColor: {
       default: "transparent",
       ":hover": {
@@ -270,27 +277,29 @@ const styles = create({
         [chatMedia.hover]: t.hover,
       },
     },
-    borderRadius: 10,
+    borderRadius: corner.row,
+    cornerShape: "squircle",
     transition: `background-color 140ms ${motion.easeOut}`,
   },
   itemLink: {
     display: "flex",
     flex: "1",
-    gap: 9,
+    gap: gap.inline,
     alignItems: "center",
     minWidth: 0,
-    paddingBlock: 4,
-    paddingInline: 6,
+    padding: inset.tight,
     color: "inherit",
     textDecoration: "none",
-    borderRadius: 8,
+    borderRadius: corner.attachment,
+    cornerShape: "squircle",
   },
   art: {
     flexShrink: 0,
     width: 32,
     height: 32,
     objectFit: "cover",
-    borderRadius: 6,
+    borderRadius: corner.art,
+    cornerShape: "squircle",
   },
   artFallback: {
     display: "grid",
@@ -302,23 +311,23 @@ const styles = create({
     display: "flex",
     flex: "1",
     flexDirection: "column",
-    gap: 1,
+    gap: space.px2,
     minWidth: 0,
   },
   songTitle: {
     overflow: "hidden",
     textOverflow: "ellipsis",
-    fontSize: 13,
+    fontSize: textSize.footnote,
     fontWeight: 500,
-    lineHeight: 1.35,
+    lineHeight: textLeading.footnote,
     color: t.text,
     whiteSpace: "nowrap",
   },
   songArtist: {
     overflow: "hidden",
     textOverflow: "ellipsis",
-    fontSize: 11.5,
-    lineHeight: 1.3,
+    fontSize: textSize.caption2,
+    lineHeight: textLeading.caption2,
     color: t.muted,
     whiteSpace: "nowrap",
   },
@@ -346,7 +355,7 @@ const styles = create({
     },
     borderStyle: "none",
     borderWidth: 0,
-    borderRadius: 9999,
+    borderRadius: corner.full,
     transform: {
       default: null,
       ":active": {
@@ -360,50 +369,53 @@ const styles = create({
     },
   },
   stateText: {
-    paddingBlock: 24,
-    paddingInline: 12,
-    fontSize: 13,
+    paddingBlock: space.px24,
+    paddingInline: space.px8,
+    fontSize: textSize.footnote,
+    lineHeight: textLeading.footnote,
     color: t.muted,
     textAlign: "center",
   },
   errorText: {
-    paddingBlock: 12,
-    paddingInline: 10,
-    fontSize: 13,
+    paddingBlock: space.px12,
+    paddingInline: space.px8,
+    fontSize: textSize.footnote,
+    lineHeight: textLeading.footnote,
     color: t.danger,
   },
   emptyBox: {
     display: "flex",
     flexDirection: "column",
-    gap: 6,
-    paddingBlock: 24,
-    paddingInline: 12,
+    gap: gap.tight,
+    paddingBlock: space.px24,
+    paddingInline: space.px8,
   },
   emptyTitle: {
     margin: 0,
-    fontSize: 13,
+    fontSize: textSize.footnote,
     fontWeight: 600,
+    lineHeight: textLeading.footnote,
     color: t.text,
   },
   emptyDesc: {
     margin: 0,
-    fontSize: 12,
-    lineHeight: 1.55,
+    fontSize: textSize.caption1,
+    lineHeight: textLeading.caption1,
     color: t.muted,
   },
   moreWrap: {
     display: "flex",
     justifyContent: "center",
-    paddingTop: 4,
-    paddingBottom: 4,
+    paddingBlock: space.px4,
   },
   moreBtn: {
     width: "100%",
     height: 32,
     paddingBlock: 0,
-    paddingInline: 12,
-    fontSize: 12,
+    paddingInline: space.px12,
+    fontSize: textSize.caption1,
     fontWeight: 500,
+    lineHeight: textLeading.caption1,
     color: t.muted,
     cursor: "pointer",
     backgroundColor: {
@@ -416,7 +428,8 @@ const styles = create({
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 8,
+    borderRadius: corner.control,
+    cornerShape: "squircle",
     transition: `background-color 140ms ${motion.easeOut}, color 140ms ${motion.easeOut}`,
   },
 });

@@ -1,6 +1,7 @@
 import { create, props } from "@stylexjs/stylex";
 import { Logo } from "./Logo";
 import { fontTokens, landingMedia } from "./tokens.stylex";
+import { textLeading, textSize } from "#/design/typography.stylex";
 
 const styles = create({
   footer: {
@@ -31,8 +32,9 @@ const styles = create({
       "@media (max-width: 980px)": "flex-start",
     },
     fontFamily: fontTokens.body,
-    fontSize: "0.78rem",
+    fontSize: textSize.caption1,
     fontWeight: 600,
+    lineHeight: textLeading.caption1,
     color: "#596070",
   },
   footerLink: {
@@ -59,8 +61,9 @@ const styles = create({
       default: "flex-end",
       "@media (max-width: 980px)": "flex-start",
     },
-    fontSize: "1.25rem",
+    fontSize: textSize.title3,
     fontWeight: 720,
+    lineHeight: textLeading.title3,
     color: "#11151f",
   },
 });

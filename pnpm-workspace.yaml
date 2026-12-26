@@ -7,6 +7,7 @@ catalogMode: prefer
 
 catalog:
   "@better-auth/drizzle-adapter": ^1.7.30
+  "@better-auth/expo": ^1.7.31
   "@better-auth/stripe": ^1.7.30
   "@cloudflare/oxlint-config": ^0.2.0
   "@cloudflare/vite-plugin": 2.0.1
@@ -35,8 +36,9 @@ catalog:
   "@ui-sdk/react": 0.1.0-beta.24
   "@vitejs/plugin-react": ^6.3.1
   "@vitest/browser-playwright": 5.1.2
-  better-auth: ^1.7.30
+  better-auth: ^1.7.31
   budoux: ^0.10.5
+  cannon-es: ^0.20.0
   cf: ^1.0.0
   drizzle-kit: 1.0.0-rc.5
   drizzle-orm: 1.0.0-rc.5
@@ -51,9 +53,9 @@ catalog:
   oxc-transform-react: ~0.156.0
   playwright: ^1.65.2
   react: ^19.3.1
-  remotion: 4.0.549
+  remotion: 4.0.550
   react-dom: ^19.3.1
-  typescript: ^7.0.2
+  typescript: ^7.1.2
   vite: npm:@voidzero-dev/vite-plus-core@8.4.4000
   vite-plus: 1.11.0
   vitest: 5.1.2
@@ -61,10 +63,51 @@ catalog:
   three: ^0.187.0
   "@types/three": ^0.187.0
   "@tanstack/react-virtual": ^3.15.0
+  "@legendapp/list": ^3.10.0
+  "@rnrepo/build-tools": ^0.2.2
+  "@rnrepo/expo-config-plugin": ^0.3.6
+  expo-apple-authentication: ~59.0.0
+  expo-audio: ~59.0.4
+  expo-build-properties: ~59.0.2
+  expo-dev-client: ~59.0.4
+  expo-observe: ~59.0.5
+  expo-secure-store: ~59.0.1
+  expo-sharing: ~59.0.4
+  expo-sqlite: ~59.0.3
+  expo-updates: ~59.0.3
+  react-native-audio-api: ^1.0.2
+  react-native-keyboard-controller: 1.25.0
+  react-native-nitro-fetch: ^1.11.0
+  react-native-nitro-modules: ^0.37.2
+  nitrogen: 0.37.2
+  react-native-pulsar: ^1.7.0
+  react-native-skia: ^3.15.1
+  react-native-unistyles: ^3.9.1
+  api: workspace:*
+  app-core: workspace:*
+  compound: workspace:*
+  db: workspace:*
+  musickit: workspace:*
+  tokens: workspace:*
+  babel-plugin-react-compiler: ^1.0.0
+  react-native-webgpu: ^0.28.0
+  expo-asset: ~59.0.2
+  expo-file-system: ~59.0.3
 overrides:
   typescript: "catalog:"
   vite@*: "catalog:"
   vitest@*: "catalog:"
+patchedDependencies:
+  expo-modules-autolinking@59.0.5: patches/expo-modules-autolinking@59.0.5.patch
+  # worklets の Bundle Mode に要る Metro のパッチ（react-native-worklets 0.14 の bundleMode/patches から。
+  # Metro 0.88.2 には、metro は 0.87.1 の、metro-runtime は 0.88.2 のパッチを当てる）。worklets を上げたら外す
+  metro@0.88.2: patches/metro@0.88.2.patch
+  metro-runtime@0.88.2: patches/metro-runtime@0.88.2.patch
+  # worklets の Babel プラグインは、binding.constant が true の import だけを、worklet を動かすスレッドで import し直す。
+  # @babel/traverse 7.29 は名前付き import の binding.constant を常に false にするので、どの import も転送されず、
+  # 閉包へ写される（関数は JS スレッドへの Remote Function になる）。書き換えが無いことで見分けるようにする
+  react-native-worklets@0.14.1: patches/react-native-worklets@0.14.1.patch
+  expo-observe@59.0.5: patches/expo-observe@59.0.5.patch
 allowBuilds:
   esbuild: true
   lightningcss: true
@@ -89,3 +132,32 @@ minimumReleaseAgeExclude:
   - "@voidzero-dev/vite-plus-win32-x64-msvc@1.11.0"
   - tsrs@7.1.0-rc.5
   - vite-plus@1.11.0
+  - "@better-auth/core@1.7.31"
+  - "@better-auth/expo@1.7.31"
+  - "@expo/cli@59.0.5"
+  - "@expo/config-plugins@59.0.3"
+  - "@expo/config@59.0.3"
+  - "@expo/image-utils@0.13.1"
+  - "@expo/inline-modules@0.3.3"
+  - "@expo/local-build-cache-provider@59.0.3"
+  - "@expo/metro-config@59.0.5"
+  - "@expo/plist@0.11.1"
+  - "@expo/prebuild-config@59.0.3"
+  - "@expo/router-server@59.0.4"
+  - "@expo/ui@59.0.4"
+  - "@legendapp/list@3.10.0"
+  - babel-preset-expo@59.0.4
+  - expo-asset@59.0.2
+  - expo-audio@59.0.3
+  - expo-constants@59.0.1
+  - expo-file-system@59.0.3
+  - expo-image@59.0.4
+  - expo-linking@59.0.1
+  - expo-modules-autolinking@59.0.5
+  - expo-modules-core@59.0.5
+  - expo-observe@59.0.4
+  - expo-router@59.0.5
+  - expo-sharing@59.0.3
+  - expo-splash-screen@59.0.3
+  - expo-updates@59.0.1
+  - expo@59.0.5

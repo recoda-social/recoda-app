@@ -263,11 +263,13 @@ export function FloatingNotes({
   bubble,
   target,
   stopAt,
+  noteColor = color.muted,
 }: {
   frame: number;
   bubble: { x: number; y: number; w: number; h: number };
   target: Point;
   stopAt: number;
+  noteColor?: string;
 }) {
   const nowMs = (frame / FPS) * 1000;
   const stopMs = (stopAt / FPS) * 1000;
@@ -322,7 +324,7 @@ export function FloatingNotes({
               display: "inline-flex",
               alignItems: "center",
               justifyContent: "center",
-              color: color.muted,
+              color: noteColor,
               opacity,
               transform: `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) rotate(${rot.toFixed(2)}deg) scale(${scale.toFixed(3)})`,
             }}

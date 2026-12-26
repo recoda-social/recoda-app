@@ -2,11 +2,12 @@ import { create, keyframes, props } from "@stylexjs/stylex";
 import { Avatar, AvatarFallback, AvatarImage } from "@ui-sdk/react/avatar";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { useAuth } from "#/auth/AuthContext";
 import { BudouxText } from "#/landing/BudouxText";
-import type { Me } from "#/lib/auth";
 import { artworkUrl } from "#/lib/musickit";
 import type { AppleSong } from "#/lib/musickit";
 import type { PostView } from "#/lib/posts";
+import { corner, gap, inset, radius, space } from "#/design/layout.stylex";
 import { motion } from "#/motion.stylex";
 import { useReel } from "#/reel/ReelContext";
 import { ResultDeck } from "#/reel/ResultDeck";
@@ -22,6 +23,7 @@ import { useSimilarPostsLoading } from "./use-similar-posts-loading";
 import { chatMedia, chatTokens as t } from "./tokens.stylex";
 import type { ChatTurn } from "./types";
 import { useWritingReview } from "./use-writing-review";
+import { textLeading, textSize } from "#/design/typography.stylex";
 
 function initials(name: string) {
   return Array.from(name.trim()).slice(0, 2).join("") || "U";
@@ -54,7 +56,9 @@ function SongCard({ song }: { song: AppleSong }) {
   );
 }
 
-function UserTurnMessage({ user, song, content }: { user: Me; song: AppleSong; content: string }) {
+function UserTurnMessage({ song, content }: { song: AppleSong; content: string }) {
+  const { user } = useAuth().state;
+  const userName = user?.name ?? "";
   const articleRef = useRef<HTMLElement | null>(null);
 
   // 投稿直後のユーザーメッセージを、画面下のコンポーザー位置から定位置まで滑らかに上昇させる（FLIP / WAAPI）。
@@ -120,17 +124,17 @@ function UserTurnMessage({ user, song, content }: { user: Me; song: AppleSong; c
         </div>
       </div>
       <Avatar {...props(styles.avatar)}>
-        {user.image ? (
+        {user?.image ? (
           <AvatarImage
             src={user.image}
-            alt={user.name}
+            alt={userName}
             referrerPolicy="no-referrer"
             {...props(styles.avatarImg)}
           />
         ) : null}
         <AvatarFallback>
-          <span aria-hidden="true">{initials(user.name)}</span>
-          <span data-slot="visually-hidden">{user.name}</span>
+          <span aria-hidden="true">{initials(userName)}</span>
+          <span data-slot="visually-hidden">{userName}</span>
         </AvatarFallback>
       </Avatar>
     </article>
@@ -374,7 +378,7 @@ function PrivateWelcome() {
   );
 }
 
-export function ChatThread({ user }: { user: Me }) {
+export function ChatThread() {
   const { state } = useChat();
   const latestRef = useRef<HTMLDivElement | null>(null);
   const exchanges = useMemo(() => groupExchanges(state.turns), [state.turns]);
@@ -456,11 +460,7 @@ export function ChatThread({ user }: { user: Me }) {
             ref={latest ? latestRef : undefined}
             {...props(styles.exchange, latest && styles.exchangeLatest)}
           >
-            <ExchangeTurn
-              user={user}
-              exchange={exchange}
-              waitingForReply={latest && state.isSubmitting}
-            />
+            <ExchangeTurn exchange={exchange} waitingForReply={latest && state.isSubmitting} />
           </div>
         );
       })}
@@ -473,11 +473,9 @@ export function ChatThread({ user }: { user: Me }) {
  * 音符を動かすかどうかを、投稿の状態と似た投稿のクエリの状態から導く（#127）。
  */
 function ExchangeTurn({
-  user,
   exchange,
   waitingForReply,
 }: {
-  user: Me;
   exchange: ChatExchange;
   waitingForReply: boolean;
 }) {
@@ -490,7 +488,7 @@ function ExchangeTurn({
   return (
     <SearchingNotes.Provider active={notesActive}>
       {exchange.user ? (
-        <UserTurnMessage user={user} song={exchange.user.song} content={exchange.user.content} />
+        <UserTurnMessage song={exchange.user.song} content={exchange.user.content} />
       ) : null}
       {exchange.reply?.kind === "assistant" ? (
         <AssistantSimilarReply
@@ -535,16 +533,14 @@ const styles = create({
   welcome: {
     display: "flex",
     flexDirection: "column",
-    gap: {
-      default: 14,
-      [chatMedia.compact]: 10,
-    },
+    gap: gap.stack,
     alignItems: "center",
+    // 画面の中央に置く案内なので、広い画面では上下を大きく空け、狭い画面では入力欄に場所を譲る。
     paddingBlock: {
-      default: 40,
-      [chatMedia.compact]: 16,
+      default: space.px40,
+      [chatMedia.compact]: space.px16,
     },
-    paddingInline: 12,
+    paddingInline: space.px12,
     marginBlock: "auto",
     marginInline: 0,
     textAlign: "center",
@@ -576,20 +572,21 @@ const styles = create({
   welcomeTitle: {
     margin: 0,
     fontSize: {
-      default: "clamp(22px, 3vw, 28px)",
-      [chatMedia.compact]: 20,
+      default: textSize.title1,
+      [chatMedia.compact]: textSize.title3,
     },
     fontWeight: 600,
+    lineHeight: {
+      default: textLeading.title1,
+      [chatMedia.compact]: textLeading.title3,
+    },
     letterSpacing: "-0.02em",
   },
   welcomeDesc: {
     maxWidth: 480,
     margin: 0,
-    fontSize: {
-      default: 14,
-      [chatMedia.compact]: 13,
-    },
-    lineHeight: 1.65,
+    fontSize: textSize.footnote,
+    lineHeight: textLeading.footnote,
     color: t.muted,
   },
   welcomeDescDesktop: {
@@ -605,37 +602,42 @@ const styles = create({
     },
   },
   inlineCode: {
-    paddingBlock: 1,
-    paddingInline: 6,
+    paddingBlock: space.px2,
+    paddingInline: space.px4,
     fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
-    fontSize: 13,
+    fontSize: textSize.footnote,
+    lineHeight: textLeading.footnote,
     color: t.text,
     backgroundColor: t.surface,
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 6,
+    borderRadius: radius.r4,
+    cornerShape: "squircle",
   },
   thread: {
     display: "flex",
     flexDirection: "column",
-    gap: 24,
+    gap: gap.section,
   },
   exchange: {
     display: "flex",
     flexDirection: "column",
-    gap: 24,
+    gap: gap.section,
     // 上端へ送ったとき、main の上の余白（ChatWorkspace の mainInner の paddingTop）を残す。
-    scrollMarginTop: { default: 24, [chatMedia.compact]: 12 },
+    scrollMarginTop: inset.page,
   },
   // 最新の組は、少なくともスクロール領域の高さ（上下の余白を除く）を持たせる。中身が短くても上端まで送れるようにするため。
   // 100cqh は ChatWorkspace の main（containerType: size）の高さ。引く値は mainInner の paddingTop + paddingBottom。
   exchangeLatest: {
-    minHeight: { default: "calc(100cqh - 112px)", [chatMedia.compact]: "calc(100cqh - 78px)" },
+    minHeight: {
+      default: `calc(100cqh - ${inset.page} - 88px)`,
+      [chatMedia.compact]: `calc(100cqh - ${inset.page} - 66px)`,
+    },
   },
   turn: {
     display: "flex",
-    gap: 12,
+    gap: gap.stack,
     alignItems: "flex-start",
   },
   turnUser: {
@@ -669,7 +671,8 @@ const styles = create({
     width: 32,
     height: 32,
     overflow: "hidden",
-    fontSize: 12,
+    fontSize: textSize.caption1,
+    lineHeight: textLeading.caption1,
     borderRadius: 9999,
   },
   avatarSm: {
@@ -680,7 +683,8 @@ const styles = create({
     width: 24,
     height: 24,
     overflow: "hidden",
-    fontSize: 11,
+    fontSize: textSize.caption2,
+    lineHeight: textLeading.caption2,
     borderRadius: 9999,
   },
   avatarImg: {
@@ -694,7 +698,8 @@ const styles = create({
     width: 32,
     height: 32,
     objectFit: "cover",
-    borderRadius: 9,
+    borderRadius: corner.art,
+    cornerShape: "squircle",
   },
   userBubbleWrap: {
     position: "relative",
@@ -705,59 +710,65 @@ const styles = create({
     zIndex: 1,
     display: "flex",
     flexDirection: "column",
-    gap: 10,
-    paddingBlock: 12,
-    paddingInline: 14,
+    gap: gap.inline,
+    // 中の曲のカード（corner.attachment）を inset.compact で囲むので、入力欄の枠と同じ corner.composer にして同心にする。
+    padding: inset.compact,
     backgroundColor: t.surface,
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 18,
+    borderRadius: corner.composer,
+    cornerShape: "squircle",
   },
   userText: {
     margin: 0,
-    fontSize: 15,
-    lineHeight: 1.6,
+    fontSize: textSize.subheadline,
+    lineHeight: textLeading.subheadline,
     wordBreak: "break-word",
     whiteSpace: "pre-wrap",
   },
-  // ジャケット写真から枠までの間隔を上下左右で揃え、角丸はジャケットの角丸 + padding にする。
+  // ジャケット写真から枠までの間隔を上下左右で揃え、角丸はジャケットの角丸 + padding（corner.attachment）にする。
+  // 入力欄の上の曲のカード（ChatComposer の attachment）と同じ形にする。
   songCard: {
     display: "flex",
-    gap: 10,
+    gap: gap.inline,
     alignItems: "center",
-    padding: 8,
+    padding: inset.tight,
     backgroundColor: t.surfaceElevated,
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 14,
+    borderRadius: corner.attachment,
+    cornerShape: "squircle",
   },
   songCardArt: {
     flexShrink: 0,
     width: 44,
     height: 44,
     objectFit: "cover",
-    borderRadius: 6,
+    borderRadius: corner.art,
+    cornerShape: "squircle",
   },
   songCardMeta: {
     display: "flex",
     flex: "1",
     flexDirection: "column",
-    gap: 2,
+    gap: space.px2,
     minWidth: 0,
   },
   songCardTitle: {
     overflow: "hidden",
     textOverflow: "ellipsis",
-    fontSize: 14,
+    fontSize: textSize.subheadline,
     fontWeight: 600,
+    lineHeight: textLeading.subheadline,
     whiteSpace: "nowrap",
   },
   songCardArtist: {
     overflow: "hidden",
     textOverflow: "ellipsis",
-    fontSize: 12,
+    fontSize: textSize.caption1,
+    lineHeight: textLeading.caption1,
     color: t.muted,
     whiteSpace: "nowrap",
   },
@@ -808,37 +819,38 @@ const styles = create({
     display: "flex",
     flex: "1",
     flexDirection: "column",
-    gap: 12,
+    gap: gap.stack,
     minWidth: 0,
-    paddingTop: 4,
+    paddingTop: space.px4,
   },
   assistantHeader: {
     display: "flex",
     flexWrap: "wrap",
-    gap: 8,
+    gap: gap.inline,
     alignItems: "center",
     justifyContent: "space-between",
   },
   assistantLead: {
     margin: 0,
-    fontSize: 15,
-    lineHeight: 1.6,
+    fontSize: textSize.subheadline,
+    lineHeight: textLeading.subheadline,
   },
   similarList: {
     display: "flex",
     flexDirection: "column",
-    gap: 10,
+    gap: gap.stack,
   },
   similarCard: {
     display: "flex",
     flexDirection: "column",
-    gap: 10,
-    padding: 14,
+    gap: gap.stack,
+    padding: inset.card,
     backgroundColor: t.surface,
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 14,
+    borderRadius: corner.card,
+    cornerShape: "squircle",
   },
   similarCardEnter: {
     animationName: {
@@ -878,7 +890,7 @@ const styles = create({
   },
   similarSong: {
     display: "flex",
-    gap: 10,
+    gap: gap.inline,
     alignItems: "center",
   },
   similarArt: {
@@ -886,47 +898,52 @@ const styles = create({
     width: 40,
     height: 40,
     objectFit: "cover",
-    borderRadius: 8,
+    borderRadius: corner.art,
+    cornerShape: "squircle",
   },
   similarSongMeta: {
     display: "flex",
     flex: "1",
     flexDirection: "column",
-    gap: 2,
+    gap: space.px2,
     minWidth: 0,
   },
   similarTitle: {
     overflow: "hidden",
     textOverflow: "ellipsis",
-    fontSize: 14,
+    fontSize: textSize.subheadline,
     fontWeight: 600,
+    lineHeight: textLeading.subheadline,
     color: t.text,
     whiteSpace: "nowrap",
   },
   similarArtist: {
     overflow: "hidden",
     textOverflow: "ellipsis",
-    fontSize: 12,
+    fontSize: textSize.caption1,
+    lineHeight: textLeading.caption1,
     color: t.muted,
     whiteSpace: "nowrap",
   },
   similarQuote: {
     margin: 0,
-    fontSize: 14,
-    lineHeight: 1.65,
+    fontSize: textSize.subheadline,
+    lineHeight: textLeading.subheadline,
     wordBreak: "break-word",
     whiteSpace: "pre-wrap",
   },
   similarAuthor: {
     display: "flex",
-    gap: 8,
+    gap: gap.inline,
     alignItems: "center",
-    fontSize: 12,
+    fontSize: textSize.caption1,
+    lineHeight: textLeading.caption1,
     color: t.muted,
   },
   errorText: {
     margin: 0,
-    fontSize: 14,
+    fontSize: textSize.subheadline,
+    lineHeight: textLeading.subheadline,
     color: t.danger,
   },
 });

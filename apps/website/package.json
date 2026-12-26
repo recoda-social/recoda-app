@@ -13,7 +13,6 @@
     "preview": "vp preview"
   },
   "dependencies": {
-    "@better-auth/stripe": "catalog:",
     "@fontsource-variable/bricolage-grotesque": "catalog:",
     "@fontsource-variable/figtree": "catalog:",
     "@fontsource/zen-kaku-gothic-new": "catalog:",
@@ -26,6 +25,7 @@
     "@ui-sdk/core": "catalog:",
     "@ui-sdk/react": "catalog:",
     "api": "workspace:*",
+    "app-core": "workspace:*",
     "better-auth": "catalog:",
     "budoux": "catalog:",
     "compound": "workspace:*",
@@ -34,7 +34,8 @@
     "hono": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "three": "catalog:"
+    "three": "catalog:",
+    "tokens": "workspace:*"
   },
   "devDependencies": {
     "@stylexjs/unplugin": "catalog:",

@@ -11,6 +11,7 @@ type Rules = NonNullable<OxlintConfig["rules"]>;
 export const jsPlugins: Array<JsPlugin> = [
   { name: "composition", specifier: "lint-config/composition" },
   { name: "errore", specifier: "lint-config/errore" },
+  { name: "directives", specifier: "lint-config/directives" },
 ];
 
 // vercel-composition-patterns の検査で使う import の制限。

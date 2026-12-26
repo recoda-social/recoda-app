@@ -1,6 +1,7 @@
 import { create, keyframes, props } from "@stylexjs/stylex";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { artworkUrl } from "#/lib/musickit";
+import { radius, space } from "#/design/layout.stylex";
 import { motion } from "#/motion.stylex";
 import { preloadArtworks } from "./artwork-preload";
 import type { ReelPost } from "./reel-posts";
@@ -164,8 +165,8 @@ const styles = create({
     width: 168,
     height: 150,
     padding: 0,
-    marginTop: 4,
-    marginLeft: 6,
+    marginTop: space.px4,
+    marginLeft: space.px8,
     touchAction: "manipulation",
     cursor: "pointer",
     backgroundColor: "transparent",
@@ -175,12 +176,14 @@ const styles = create({
   },
   card: {
     position: "absolute",
-    top: 10,
-    left: 20,
+    // 168×150 の枠の中で、扇に広げた 3 枚がはみ出さない位置。
+    top: space.px12,
+    left: space.px20,
     width: 124,
     height: 124,
     objectFit: "cover",
-    borderRadius: 12,
+    borderRadius: radius.r12,
+    cornerShape: "squircle",
     boxShadow: "0 10px 30px rgba(0, 0, 0, 0.18), 0 2px 6px rgba(0, 0, 0, 0.12)",
     animationDuration: `${CARD_MS}ms`,
     animationFillMode: "both",

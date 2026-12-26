@@ -1,4 +1,5 @@
 import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2";
+import { expo } from "@better-auth/expo";
 import { betterAuth } from "better-auth/minimal";
 import { stripe } from "@better-auth/stripe";
 import { oAuthProxy } from "better-auth/plugins";
@@ -46,6 +47,26 @@ const stripePlugin = stripeClient
     })
   : null;
 
+type SocialProvidersConfig = {
+  google: { clientId: string; clientSecret: string };
+  apple?: { clientId: string; clientSecret: string; appBundleIdentifier: string };
+};
+
+const socialProviders: SocialProvidersConfig = {
+  google: {
+    clientId: requireEnv("GOOGLE_CLIENT_ID"),
+    clientSecret: requireEnv("GOOGLE_CLIENT_SECRET"),
+  },
+};
+
+if (process.env.APPLE_SIGNIN_CLIENT_ID && process.env.APPLE_SIGNIN_CLIENT_SECRET) {
+  socialProviders.apple = {
+    clientId: process.env.APPLE_SIGNIN_CLIENT_ID,
+    clientSecret: process.env.APPLE_SIGNIN_CLIENT_SECRET,
+    appBundleIdentifier: "social.recoda.app",
+  };
+}
+
 export const auth = betterAuth({
   // アプリの URL は、リクエストのホスト名から決める。ホスト名が allowedHosts に無ければ fallback を使う。
   // 本番（app）、Preview（<Preview 名>-app）、ローカル（Vite の開発サーバー）の URL がそれぞれ違うため。
@@ -58,10 +79,20 @@ export const auth = betterAuth({
     ],
     fallback: PRODUCTION_URL,
   },
+  trustedOrigins: [
+    "recoda://",
+    "exp://",
+    "https://appleid.apple.com",
+    PRODUCTION_URL,
+    "https://*-app.recoda-social.workers.dev",
+    "http://localhost:3000",
+    ...devAllowedHosts.map((host) => `https://${host}`),
+  ],
   // Preview の URL は Preview ごとに変わるが、Google にはリダイレクト URI を完全一致で登録する必要がある。
   // そこで Preview のログインは本番を経由させ、Google には本番の URI だけを登録する（ADR 0008）。
   // OAUTH_PROXY_SECRET を設定した環境（本番と Preview）だけで有効にする。ローカルは自分の URI で直接ログインする。
   plugins: [
+    expo(),
     ...(process.env.OAUTH_PROXY_SECRET
       ? [oAuthProxy({ productionURL: PRODUCTION_URL, secret: process.env.OAUTH_PROXY_SECRET })]
       : []),
@@ -72,13 +103,8 @@ export const auth = betterAuth({
     usePlural: true,
     schema: { users, sessions, accounts, verifications, subscriptions },
   }),
-  // パスワードのハッシュ計算は Workers の CPU 制限（10ms）を超えるおそれがあるので、Google だけにする。
-  socialProviders: {
-    google: {
-      clientId: requireEnv("GOOGLE_CLIENT_ID"),
-      clientSecret: requireEnv("GOOGLE_CLIENT_SECRET"),
-    },
-  },
+  // パスワードのハッシュ計算は Workers の CPU 制限（10ms）を超えるおそれがあるので、OAuth だけにする。
+  socialProviders,
   user: {
     additionalFields: {
       // URL に使う ID。登録時にランダムな値を入れ、その後は変えない。

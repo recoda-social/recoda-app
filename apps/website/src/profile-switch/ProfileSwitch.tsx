@@ -15,9 +15,11 @@ import type { ReactNode } from "react";
 import { CheckIcon, ChevronDownIcon } from "#/chat/icons";
 import { chatMedia, chatTokens as t } from "#/chat/tokens.stylex";
 import type { ManagedProfile } from "#/lib/admin";
+import { corner, gap, inset, space } from "#/design/layout.stylex";
 import { motion } from "#/motion.stylex";
 import { defineCompound } from "compound";
 import { useProfileSwitch } from "./ProfileSwitchContext";
+import { textLeading, textSize } from "#/design/typography.stylex";
 
 /** 切り替えを使えるとき（管理者本人か、代理のプロフィールに切り替え中）だけ、children を描く。 */
 function Available({ children }: { children: ReactNode }) {
@@ -197,7 +199,7 @@ const styles = create({
   trigger: {
     display: "inline-flex",
     flexShrink: 0,
-    gap: 4,
+    gap: gap.tight,
     alignItems: "center",
     maxWidth: 180,
     height: {
@@ -205,9 +207,10 @@ const styles = create({
       [chatMedia.compact]: 28,
     },
     paddingBlock: 0,
-    paddingInline: 10,
-    fontSize: 12,
+    paddingInline: space.px12,
+    fontSize: textSize.caption1,
     fontWeight: 500,
+    lineHeight: textLeading.caption1,
     color: t.text,
     cursor: "pointer",
     backgroundColor: {
@@ -220,7 +223,8 @@ const styles = create({
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 8,
+    borderRadius: corner.controlSmall,
+    cornerShape: "squircle",
     transform: {
       default: null,
       ":active": {
@@ -239,7 +243,7 @@ const styles = create({
     width: 6,
     height: 6,
     backgroundColor: t.primary,
-    borderRadius: 9999,
+    borderRadius: corner.full,
   },
   triggerLabel: {
     overflow: "hidden",
@@ -247,13 +251,14 @@ const styles = create({
     whiteSpace: "nowrap",
   },
   // 押したトリガーから広がるように、transform-origin をトリガーの位置に合わせる。
+  // 項目（corner.control）を inset.tight で囲むので、角丸は corner.menu にする。項目の間も inset と同じ 4 にする。
   menu: {
     display: "flex",
     flexDirection: "column",
-    gap: 2,
+    gap: gap.tight,
     width: "min(280px, calc(100vw - 24px))",
     maxHeight: "min(70dvh, var(--available-height))",
-    padding: 6,
+    padding: inset.tight,
     overflowY: "auto",
     color: t.text,
     outline: "none",
@@ -261,7 +266,8 @@ const styles = create({
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 16,
+    borderRadius: corner.menu,
+    cornerShape: "squircle",
     boxShadow: t.shadow,
     opacity: {
       "@starting-style": 0,
@@ -285,19 +291,20 @@ const styles = create({
     },
   },
   groupLabel: {
-    paddingBlock: 6,
-    paddingInline: 10,
-    fontSize: 11.5,
+    // 文字の左端を、項目の文字（inset.snug）にそろえる。
+    paddingBlock: space.px4,
+    paddingInline: inset.snug,
+    fontSize: textSize.caption2,
     fontWeight: 600,
+    lineHeight: textLeading.caption2,
     color: t.muted,
   },
   item: {
     display: "grid",
     gridTemplateColumns: "1fr 14px",
-    gap: 10,
+    gap: gap.inline,
     alignItems: "center",
-    paddingBlock: 8,
-    paddingInline: 10,
+    padding: inset.snug,
     color: t.text,
     textDecoration: "none",
     cursor: {
@@ -309,7 +316,8 @@ const styles = create({
       default: "transparent",
       ":is([data-highlighted])": t.hover,
     },
-    borderRadius: 10,
+    borderRadius: corner.control,
+    cornerShape: "squircle",
     opacity: {
       default: 1,
       ":is([data-disabled])": 0.45,
@@ -317,26 +325,27 @@ const styles = create({
   },
   linkItem: {
     display: "block",
-    fontSize: 13.5,
+    fontSize: textSize.footnote,
     fontWeight: 500,
+    lineHeight: textLeading.footnote,
   },
   itemText: {
     display: "flex",
     flexDirection: "column",
-    gap: 2,
+    gap: space.px2,
     minWidth: 0,
   },
   itemTitle: {
     overflow: "hidden",
     textOverflow: "ellipsis",
-    fontSize: 13.5,
+    fontSize: textSize.footnote,
     fontWeight: 600,
-    lineHeight: "18px",
+    lineHeight: textLeading.footnote,
     whiteSpace: "nowrap",
   },
   itemDesc: {
-    fontSize: 12,
-    lineHeight: 1.5,
+    fontSize: textSize.caption1,
+    lineHeight: textLeading.caption1,
     color: t.muted,
   },
   itemCheck: {
@@ -347,10 +356,12 @@ const styles = create({
     color: t.primary,
   },
   note: {
-    paddingBlock: 6,
-    paddingInline: 10,
+    // 文字の左端を、項目の文字（inset.snug）にそろえる。
+    paddingBlock: space.px4,
+    paddingInline: inset.snug,
     margin: 0,
-    fontSize: 12,
+    fontSize: textSize.caption1,
+    lineHeight: textLeading.caption1,
     color: t.muted,
   },
   error: {
@@ -358,7 +369,7 @@ const styles = create({
   },
   separator: {
     height: 1,
-    marginBlock: 4,
+    marginBlock: space.px4,
     backgroundColor: t.border,
   },
 });

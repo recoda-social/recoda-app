@@ -1,0 +1,9 @@
+appId: social.recoda.app
+---
+- launchApp
+- assertVisible: "投稿"
+- tapOn: "CD"
+- assertVisible: "SEALED"
+- tapOn: "履歴"
+- tapOn: "プロフィール"
+- tapOn: "投稿"

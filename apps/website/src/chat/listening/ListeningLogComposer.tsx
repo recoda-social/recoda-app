@@ -36,6 +36,7 @@ import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { artworkUrl } from "#/lib/musickit";
 import { useMediaQuery } from "#/lib/use-media-query";
+import { corner, gap, inset, radius, space } from "#/design/layout.stylex";
 import { motion } from "#/motion.stylex";
 import {
   CalendarIcon,
@@ -54,6 +55,7 @@ import { BottomSheetDrawer } from "./BottomSheetDrawer";
 import { formatJapaneseDate, shiftDateKey } from "./calendar-utils";
 import { useListeningLog } from "./ListeningLogContext";
 import { createCompoundContext, defineCompound } from "compound";
+import { textLeading, textSize } from "#/design/typography.stylex";
 
 type TargetDatePickerContextValue = {
   state: {
@@ -475,14 +477,14 @@ const styles = create({
   modeSwitch: {
     position: "relative",
     display: "inline-flex",
-    gap: 2,
-    padding: 2,
+    gap: space.px2,
+    padding: space.px2,
     pointerEvents: "auto",
     backgroundColor: t.bg,
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 9999,
+    borderRadius: radius.full,
     isolation: "isolate",
   },
   // 位置は left ではなく transform で動かす（レイアウトを計算し直さずに GPU で動く）。
@@ -495,7 +497,7 @@ const styles = create({
     width: "var(--segmented-control-indicator-width)",
     height: "var(--segmented-control-indicator-height)",
     backgroundColor: t.primary,
-    borderRadius: 9999,
+    borderRadius: radius.full,
     transform: "translateX(var(--segmented-control-indicator-left))",
     transition: {
       default: `transform 180ms ${motion.easeInOut}, width 180ms ${motion.easeInOut}`,
@@ -507,20 +509,21 @@ const styles = create({
   },
   modeBtn: {
     display: "inline-flex",
-    gap: 5,
+    gap: gap.tight,
     alignItems: "center",
     height: 26,
     paddingBlock: 0,
-    paddingInline: 10,
+    paddingInline: space.px8,
     fontFamily: "inherit",
-    fontSize: 12,
+    fontSize: textSize.caption1,
     fontWeight: 500,
+    lineHeight: textLeading.caption1,
     color: t.muted,
     cursor: "pointer",
     backgroundColor: "transparent",
     borderStyle: "none",
     borderWidth: 0,
-    borderRadius: 9999,
+    borderRadius: radius.full,
     // 背景が着くのと同時に色が変わるよう、背景と同じ長さと曲線にする。
     transition: {
       default: `color 180ms ${motion.easeInOut}`,
@@ -530,17 +533,19 @@ const styles = create({
   modeBtnActive: {
     color: t.primaryFg,
   },
+  // ChatComposer の visibilityTrigger と同じ寸法にそろえる。
   datePillTrigger: {
     display: "inline-flex",
-    gap: 5,
+    gap: gap.tight,
     alignItems: "center",
     height: 28,
     paddingBlock: 0,
-    paddingInline: 10,
+    paddingInline: space.px8,
     fontFamily: "inherit",
-    fontSize: 12,
+    fontSize: textSize.caption1,
     fontWeight: 500,
     fontVariantNumeric: "tabular-nums",
+    lineHeight: textLeading.caption1,
     color: t.text,
     pointerEvents: "auto",
     cursor: "pointer",
@@ -555,7 +560,7 @@ const styles = create({
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 9999,
+    borderRadius: radius.full,
     transform: {
       default: null,
       ":active": {
@@ -568,18 +573,21 @@ const styles = create({
       [chatMedia.reducedMotion]: "background-color 120ms ease",
     },
   },
+  // 狭い画面ではボトムシートに切り替わるので、このポップオーバーは広い画面（inset.compact = 12）でだけ出る。
+  // 中のボタン（corner.control）+ 12 で角丸が同心になる corner.popover にする。
   datePopover: {
     display: "flex",
     flexDirection: "column",
-    gap: 10,
+    gap: gap.stack,
     width: "min(290px, calc(100vw - 24px))",
-    padding: 12,
+    padding: inset.compact,
     color: t.text,
     backgroundColor: t.surfaceElevated,
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 16,
+    borderRadius: corner.popover,
+    cornerShape: "squircle",
     boxShadow: t.shadow,
     opacity: {
       "@starting-style": 0,
@@ -605,13 +613,14 @@ const styles = create({
   },
   datePopoverTitle: {
     margin: 0,
-    fontSize: 13.5,
+    fontSize: textSize.footnote,
     fontWeight: 600,
+    lineHeight: textLeading.footnote,
   },
   quickDays: {
     display: "grid",
     gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-    gap: 6,
+    gap: gap.inline,
   },
   // ボトムシート（compact）では指で押すため、Apple HIG の 44pt に合わせる。
   quickDayBtn: {
@@ -620,13 +629,17 @@ const styles = create({
       [chatMedia.compact]: 44,
     },
     paddingBlock: 0,
-    paddingInline: 8,
+    paddingInline: space.px12,
     fontFamily: "inherit",
     fontSize: {
-      default: 12.5,
-      [chatMedia.compact]: 14,
+      default: textSize.footnote,
+      [chatMedia.compact]: textSize.subheadline,
     },
     fontWeight: 500,
+    lineHeight: {
+      default: textLeading.footnote,
+      [chatMedia.compact]: textLeading.subheadline,
+    },
     color: t.text,
     cursor: "pointer",
     backgroundColor: {
@@ -640,7 +653,8 @@ const styles = create({
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 9,
+    borderRadius: corner.control,
+    cornerShape: "squircle",
     transform: {
       default: null,
       ":active": {
@@ -661,7 +675,7 @@ const styles = create({
   miniCalendar: {
     display: "flex",
     flexDirection: "column",
-    gap: 6,
+    gap: gap.inline,
     width: "100%",
     padding: 0,
     backgroundColor: "transparent",
@@ -673,17 +687,18 @@ const styles = create({
     display: "flex",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingTop: 2,
+    paddingTop: space.px2,
   },
   miniMonthTitle: {
     margin: 0,
-    fontSize: 12.5,
+    fontSize: textSize.footnote,
     fontWeight: 600,
     fontVariantNumeric: "tabular-nums",
+    lineHeight: textLeading.footnote,
   },
   miniMonthNav: {
     display: "inline-flex",
-    gap: 2,
+    gap: space.px2,
   },
   miniNavBtn: {
     display: "grid",
@@ -709,7 +724,8 @@ const styles = create({
     },
     borderStyle: "none",
     borderWidth: 0,
-    borderRadius: 7,
+    borderRadius: corner.controlSmall,
+    cornerShape: "squircle",
     transform: {
       default: null,
       ":active": {
@@ -725,15 +741,16 @@ const styles = create({
   miniGrid: {
     width: "100%",
     tableLayout: "fixed",
-    borderSpacing: 2,
+    borderSpacing: space.px2,
     borderCollapse: "separate",
   },
   miniWeekday: {
     width: "auto",
     height: "auto",
-    paddingBlock: 2,
-    fontSize: 10.5,
+    paddingBlock: space.px2,
+    fontSize: textSize.caption2,
     fontWeight: 600,
+    lineHeight: textLeading.caption2,
     color: t.muted,
     textAlign: "center",
   },
@@ -755,9 +772,10 @@ const styles = create({
     },
     padding: 0,
     fontFamily: "inherit",
-    fontSize: 12,
+    fontSize: textSize.caption1,
     fontWeight: 500,
     fontVariantNumeric: "tabular-nums",
+    lineHeight: textLeading.caption1,
     color: t.text,
     cursor: "pointer",
     backgroundColor: {
@@ -770,7 +788,8 @@ const styles = create({
     },
     borderStyle: "none",
     borderWidth: 0,
-    borderRadius: 8,
+    borderRadius: corner.controlSmall,
+    cornerShape: "squircle",
   },
   miniDayMuted: {
     opacity: 0.35,
@@ -783,25 +802,31 @@ const styles = create({
     color: t.primaryFg,
     backgroundColor: t.primary,
   },
+  // ComposerDock の枠（corner.composer、余白 inset.compact）の中に置くので、角丸は corner.composer − inset.compact
+  // = corner.attachment にして同心にする。
   logInputRow: {
     display: "flex",
-    gap: 9,
+    gap: gap.inline,
     alignItems: "center",
-    paddingBlock: 7,
-    paddingInline: 10,
+    padding: inset.snug,
     color: t.muted,
     backgroundColor: t.bg,
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: corner.attachment,
+    cornerShape: "squircle",
   },
   logInput: {
     width: "100%",
     fontFamily: "inherit",
     fontSize: {
-      default: 14,
-      [chatMedia.touch]: 16,
+      default: textSize.subheadline,
+      [chatMedia.touch]: textSize.callout,
+    },
+    lineHeight: {
+      default: textLeading.subheadline,
+      [chatMedia.touch]: textLeading.callout,
     },
     color: t.text,
     outline: "none",
@@ -809,22 +834,21 @@ const styles = create({
     borderStyle: "none",
     borderWidth: 0,
   },
+  // 曲の行（corner.row）を inset.snug で囲み、角丸を corner.popover にして同心にする。
   searchPopover: {
     display: "flex",
     flexDirection: "column",
-    gap: {
-      default: 4,
-      [chatMedia.compact]: 2,
-    },
+    gap: gap.tight,
     width: "var(--anchor-width)",
     maxHeight: chatPopover.maxHeight,
-    padding: 6,
+    padding: inset.snug,
     overflow: "hidden",
     backgroundColor: t.surfaceElevated,
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 14,
+    borderRadius: corner.popover,
+    cornerShape: "squircle",
     boxShadow: t.shadow,
     opacity: {
       "@starting-style": 0,
@@ -851,14 +875,15 @@ const styles = create({
     flexGrow: 1,
     flexShrink: 1,
     flexDirection: "column",
-    gap: 2,
+    gap: space.px2,
     minHeight: 0,
     overflowY: "auto",
     overscrollBehaviorY: "contain",
   },
   searchFooter: {
     flexShrink: 0,
-    paddingTop: 6,
+    // 区切り線の上（searchPopover の gap.tight）と下の間隔をそろえる。
+    paddingTop: space.px4,
     borderTopColor: t.border,
     borderTopStyle: "solid",
     borderTopWidth: 1,
@@ -868,11 +893,12 @@ const styles = create({
     alignItems: "center",
     justifyContent: "center",
     width: "100%",
-    minHeight: 36,
-    paddingBlock: 6,
-    paddingInline: 12,
-    fontSize: 13,
+    height: 36,
+    paddingBlock: 0,
+    paddingInline: space.px12,
+    fontSize: textSize.footnote,
     fontWeight: 500,
+    lineHeight: textLeading.footnote,
     color: t.text,
     cursor: "pointer",
     backgroundColor: {
@@ -886,7 +912,9 @@ const styles = create({
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 10,
+    // 曲の行と同じ位置（ポップオーバーの角の内側 inset.snug）に置くので、行と同じ corner.row で同心にする。
+    borderRadius: corner.row,
+    cornerShape: "squircle",
     transform: {
       default: null,
       ":active": {
@@ -900,17 +928,19 @@ const styles = create({
     },
   },
   statusText: {
-    padding: 12,
-    fontSize: 12.5,
+    padding: space.px12,
+    fontSize: textSize.caption1,
+    lineHeight: textLeading.caption1,
     color: t.muted,
     textAlign: "center",
   },
+  // ジャケット（corner.art）から行の端までを上下左右で inset.snug にそろえ、角丸は corner.row で同心にする。
   resultRow: {
     display: "flex",
-    gap: 10,
+    gap: gap.inline,
     alignItems: "center",
     width: "100%",
-    padding: 7,
+    padding: inset.snug,
     fontFamily: "inherit",
     color: t.text,
     textAlign: "left",
@@ -921,7 +951,8 @@ const styles = create({
     },
     borderStyle: "none",
     borderWidth: 0,
-    borderRadius: 9,
+    borderRadius: corner.row,
+    cornerShape: "squircle",
   },
   resultRowActive: {
     backgroundColor: t.highlight,
@@ -935,7 +966,8 @@ const styles = create({
     width: 32,
     height: 32,
     objectFit: "cover",
-    borderRadius: 6,
+    borderRadius: corner.art,
+    cornerShape: "squircle",
   },
   artFallback: {
     display: "grid",
@@ -947,32 +979,33 @@ const styles = create({
     display: "flex",
     flex: "1",
     flexDirection: "column",
-    gap: 1,
+    gap: space.px2,
     minWidth: 0,
   },
   metaTitle: {
     overflow: "hidden",
     textOverflow: "ellipsis",
-    fontSize: 13,
+    fontSize: textSize.footnote,
     fontWeight: 600,
-    lineHeight: 1.3,
+    lineHeight: textLeading.footnote,
     whiteSpace: "nowrap",
   },
   metaArtist: {
     overflow: "hidden",
     textOverflow: "ellipsis",
-    fontSize: 11.5,
-    lineHeight: 1.25,
+    fontSize: textSize.caption2,
+    lineHeight: textLeading.caption2,
     color: t.muted,
     whiteSpace: "nowrap",
   },
   addBadge: {
     display: "inline-flex",
     flexShrink: 0,
-    gap: 4,
+    gap: gap.tight,
     alignItems: "center",
-    fontSize: 12,
+    fontSize: textSize.caption1,
     fontWeight: 500,
+    lineHeight: textLeading.caption1,
     color: t.muted,
   },
 });

@@ -17,6 +17,7 @@ import type { KeyboardEvent, ReactNode } from "react";
 import { defineCompound } from "compound";
 import { artworkUrl } from "#/lib/musickit";
 import { useMediaQuery } from "#/lib/use-media-query";
+import { corner, gap, inset, space } from "#/design/layout.stylex";
 import { motion } from "#/motion.stylex";
 import { PreviewToggle } from "#/songs/PreviewToggle";
 import { useChat } from "./ChatContext";
@@ -36,6 +37,7 @@ import {
   SparklesIcon,
 } from "./icons";
 import { chatMedia, chatTokens as t } from "./tokens.stylex";
+import { textLeading, textSize } from "#/design/typography.stylex";
 
 function Form({ children }: { children: ReactNode }) {
   const { actions } = useChat();
@@ -409,33 +411,26 @@ const styles = create({
   form: {
     display: "flex",
     flexDirection: "column",
+    // 入力欄の上下の余白（space.px4）と足して、要素どうしの見た目の間隔を枠の余白（inset.compact）にそろえる。
     gap: {
-      default: 8,
-      [chatMedia.compact]: 4,
+      default: gap.inline,
+      [chatMedia.compact]: gap.tight,
     },
   },
   attachment: {
     display: "inline-flex",
-    gap: {
-      default: 10,
-      [chatMedia.compact]: 8,
-    },
+    gap: gap.inline,
     alignItems: "center",
     alignSelf: "flex-start",
     maxWidth: "100%",
-    // ジャケット写真から枠までの間隔を上下左右で揃え、角丸はジャケットの角丸 + padding にする。
-    padding: {
-      default: 6,
-      [chatMedia.compact]: 4,
-    },
+    // ジャケット写真から枠までの間隔を上下左右で揃え、角丸はジャケットの角丸 + padding（corner.attachment）にする。
+    padding: inset.tight,
     backgroundColor: t.surfaceElevated,
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: {
-      default: 12,
-      [chatMedia.compact]: 10,
-    },
+    borderRadius: corner.attachment,
+    cornerShape: "squircle",
     opacity: {
       "@starting-style": 0,
       default: 1,
@@ -464,25 +459,28 @@ const styles = create({
       [chatMedia.compact]: 30,
     },
     objectFit: "cover",
-    borderRadius: 6,
+    borderRadius: corner.art,
+    cornerShape: "squircle",
   },
   attachmentMeta: {
     display: "flex",
     flexDirection: "column",
-    gap: 1,
+    gap: space.px2,
     minWidth: 0,
   },
   attachmentTitle: {
     overflow: "hidden",
     textOverflow: "ellipsis",
-    fontSize: 13,
+    fontSize: textSize.footnote,
     fontWeight: 600,
+    lineHeight: textLeading.footnote,
     whiteSpace: "nowrap",
   },
   attachmentArtist: {
     overflow: "hidden",
     textOverflow: "ellipsis",
-    fontSize: 12,
+    fontSize: textSize.caption1,
+    lineHeight: textLeading.caption1,
     color: t.muted,
     whiteSpace: "nowrap",
   },
@@ -539,20 +537,17 @@ const styles = create({
       default: 200,
       [chatMedia.compact]: 120,
     },
-    paddingBlock: {
-      default: 4,
-      [chatMedia.compact]: 2,
-    },
+    paddingBlock: space.px4,
     // 文字の左端を、上の曲のカードと下のボタンの左端に揃える。
     paddingInline: 0,
     fontFamily: "inherit",
     fontSize: {
-      default: 15,
-      [chatMedia.touch]: 16,
+      default: textSize.subheadline,
+      [chatMedia.touch]: textSize.callout,
     },
     lineHeight: {
-      default: 1.55,
-      [chatMedia.compact]: 1.45,
+      default: textLeading.subheadline,
+      [chatMedia.touch]: textLeading.callout,
     },
     color: t.text,
     resize: "none",
@@ -568,36 +563,34 @@ const styles = create({
   },
   toolbar: {
     display: "flex",
-    gap: 10,
+    gap: gap.inline,
     alignItems: "center",
     justifyContent: "space-between",
   },
   tools: {
     display: "flex",
-    gap: 6,
+    gap: gap.inline,
     alignItems: "center",
   },
   toolBtn: {
     display: "inline-flex",
-    gap: {
-      default: 6,
-      [chatMedia.compact]: 4,
-    },
+    gap: gap.tight,
     alignItems: "center",
     height: {
       default: 32,
       [chatMedia.compact]: 30,
     },
     paddingBlock: 0,
-    paddingInline: {
-      default: 11,
-      [chatMedia.compact]: 10,
-    },
+    paddingInline: space.px12,
     fontSize: {
-      default: 13,
-      [chatMedia.compact]: 12,
+      default: textSize.footnote,
+      [chatMedia.compact]: textSize.caption1,
     },
     fontWeight: 500,
+    lineHeight: {
+      default: textLeading.footnote,
+      [chatMedia.compact]: textLeading.caption1,
+    },
     color: t.text,
     cursor: "pointer",
     backgroundColor: {
@@ -626,14 +619,15 @@ const styles = create({
   // 日付の選択（ListeningComposer の datePillTrigger）と同じチップの形にする。
   visibilityTrigger: {
     display: "inline-flex",
-    gap: 5,
+    gap: gap.tight,
     alignItems: "center",
     height: 28,
     paddingBlock: 0,
-    paddingInline: 10,
+    paddingInline: space.px8,
     fontFamily: "inherit",
-    fontSize: 12,
+    fontSize: textSize.caption1,
     fontWeight: 500,
+    lineHeight: textLeading.caption1,
     color: t.text,
     whiteSpace: "nowrap",
     pointerEvents: "auto",
@@ -667,9 +661,10 @@ const styles = create({
   visibilityMenu: {
     display: "flex",
     flexDirection: "column",
-    gap: 2,
+    gap: space.px2,
     width: "min(300px, calc(100vw - 24px))",
-    padding: 6,
+    // 項目（corner.control）を inset.tight で囲み、角丸を corner.menu にして同心にする。
+    padding: inset.tight,
     color: t.text,
     // 入力欄の上の帯（ComposerDock.Header）は pointer-events: none で、メニューはその中に描かれる。
     // 受け取らないと、項目を押しても後ろの画面に届き、外を押したとみなされて閉じるだけになる。
@@ -679,7 +674,8 @@ const styles = create({
     borderColor: t.border,
     borderStyle: "solid",
     borderWidth: 1,
-    borderRadius: 16,
+    borderRadius: corner.menu,
+    cornerShape: "squircle",
     boxShadow: t.shadow,
     opacity: {
       "@starting-style": 0,
@@ -703,27 +699,29 @@ const styles = create({
       [chatMedia.reducedMotion]: "opacity 120ms ease",
     },
   },
+  // 左端を項目のアイコンの左端（inset.snug）にそろえる。
   visibilityMenuLabel: {
-    paddingBlock: 6,
-    paddingInline: 10,
-    fontSize: 11.5,
+    paddingBlock: space.px4,
+    paddingInline: inset.snug,
+    fontSize: textSize.caption2,
     fontWeight: 600,
+    lineHeight: textLeading.caption2,
     color: t.muted,
   },
   visibilityItem: {
     display: "grid",
     gridTemplateColumns: "16px 1fr 14px",
-    gap: 10,
+    gap: gap.inline,
     alignItems: "start",
-    paddingBlock: 8,
-    paddingInline: 10,
+    padding: inset.snug,
     cursor: "pointer",
     outline: "none",
     backgroundColor: {
       default: "transparent",
       ":is([data-highlighted])": t.hover,
     },
-    borderRadius: 10,
+    borderRadius: corner.control,
+    cornerShape: "squircle",
   },
   visibilityItemIcon: {
     display: "grid",
@@ -734,17 +732,17 @@ const styles = create({
   visibilityItemText: {
     display: "flex",
     flexDirection: "column",
-    gap: 2,
+    gap: space.px2,
     minWidth: 0,
   },
   visibilityItemTitle: {
-    fontSize: 13.5,
+    fontSize: textSize.footnote,
     fontWeight: 600,
-    lineHeight: "18px",
+    lineHeight: textLeading.footnote,
   },
   visibilityItemDesc: {
-    fontSize: 12,
-    lineHeight: 1.5,
+    fontSize: textSize.caption1,
+    lineHeight: textLeading.caption1,
     color: t.muted,
   },
   visibilityItemCheck: {
@@ -780,15 +778,13 @@ const styles = create({
   submitGroup: {
     display: "flex",
     flexShrink: 0,
-    gap: {
-      default: 10,
-      [chatMedia.compact]: 8,
-    },
+    gap: gap.inline,
     alignItems: "center",
   },
   counter: {
-    fontSize: 12,
+    fontSize: textSize.caption1,
     fontVariantNumeric: "tabular-nums",
+    lineHeight: textLeading.caption1,
     color: t.muted,
   },
   counterOver: {

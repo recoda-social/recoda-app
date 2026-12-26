@@ -1,6 +1,7 @@
 import { create, props } from "@stylexjs/stylex";
 import { BudouxText } from "./BudouxText";
 import { fontTokens, landingTokens as t } from "./tokens.stylex";
+import { textLeading, textSize } from "#/design/typography.stylex";
 
 const styles = create({
   howItWorks: {
@@ -25,25 +26,26 @@ const styles = create({
   },
   kicker: {
     fontFamily: fontTokens.mono,
-    fontSize: "0.84rem",
+    fontSize: textSize.footnote,
     fontWeight: 760,
+    lineHeight: textLeading.footnote,
     color: "#8177ec",
     letterSpacing: "0.08em",
   },
   sectionTitle: {
     margin: 0,
     fontFamily: fontTokens.heading,
-    fontSize: "clamp(2rem, 4vw, 2.75rem)",
+    fontSize: textSize.largeTitle,
     fontWeight: 700,
-    lineHeight: 1.35,
+    lineHeight: textLeading.largeTitle,
     letterSpacing: "0.04em",
   },
   bodyText: {
     margin: 0,
     fontFamily: fontTokens.body,
-    fontSize: "1.02rem",
+    fontSize: textSize.callout,
     fontWeight: 400,
-    lineHeight: 2.05,
+    lineHeight: textLeading.callout,
     color: "#242936",
     letterSpacing: "0.03em",
   },
